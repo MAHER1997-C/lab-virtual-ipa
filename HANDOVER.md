@@ -14,3 +14,5 @@
   produk, pembatasan produk, logout, admin ditolak) lulus.
 - Penting: sumber materi lengkap tidak boleh dipublikasikan di GitHub
   Pages tanpa proteksi Worker. Lihat README dan PROJECT_STATUS.md.
+
+- Produksi Direct Upload sukses: SD `29e8ec5d`, SMP `e6d206ec`, SMA `8bae4b01`. PR #1; commit implementasi `a55382c`.
