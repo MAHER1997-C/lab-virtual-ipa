@@ -1,0 +1,2423 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Lab Virtual 3D IPAS SD: Bumi &amp; Antariksa</title>
+    <meta name="theme-color" content="#1e1b4b">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+    <link rel="stylesheet" href="assets/lab-ui.css">
+
+    <!-- Font Inter untuk tipografi bersih & ramah anak SD -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Three.js r128 & OrbitControls CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Variabel Tema Adaptif (Space Dark vs Sky Light) */
+        :root {
+            --bg-gradient: radial-gradient(circle at 50% 42%, #131c44 0%, #090e26 52%, #030612 100%);
+            --card-bg: rgba(15, 23, 52, 0.78);
+            --card-shadow: 0 18px 42px rgba(2, 6, 23, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --surface-soft: rgba(255, 255, 255, 0.08);
+            --surface-hover: rgba(255, 255, 255, 0.16);
+            --slider-track: rgba(255, 255, 255, 0.18);
+        }
+
+        body.theme-sky {
+            --bg-gradient: radial-gradient(circle at 50% 35%, #f0f9ff 0%, #e0f2fe 45%, #bae6fd 100%);
+            --card-bg: rgba(255, 255, 255, 0.88);
+            --card-shadow: 0 16px 38px rgba(14, 116, 144, 0.14), 0 4px 12px rgba(15, 23, 42, 0.05);
+            --text-main: #0f172a;
+            --text-muted: #475569;
+            --surface-soft: rgba(15, 23, 42, 0.06);
+            --surface-hover: rgba(15, 23, 42, 0.11);
+            --slider-track: rgba(14, 165, 233, 0.25);
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-gradient);
+            color: var(--text-main);
+            transition: background 0.5s ease, color 0.3s ease;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        /* Kontainer Kanvas 3D */
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            touch-action: none;
+        }
+
+        /* Kartu Glassmorphism Outline-Free dengan Soft Drop Shadow */
+        .adaptive-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            box-shadow: var(--card-shadow);
+            transition: background 0.35s ease, box-shadow 0.35s ease, transform 0.3s ease, opacity 0.3s ease;
+        }
+
+        .adaptive-soft {
+            background: var(--surface-soft);
+            transition: background 0.2s ease;
+        }
+
+        .adaptive-soft:hover {
+            background: var(--surface-hover);
+        }
+
+        .text-adaptive-main { color: var(--text-main); }
+        .text-adaptive-muted { color: var(--text-muted); }
+
+        /* Range Slider Modern */
+        input[type="range"].lab-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 7px;
+            border-radius: 999px;
+            background: var(--slider-track);
+            outline: none;
+            cursor: pointer;
+        }
+
+        input[type="range"].lab-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #38bdf8, #6366f1);
+            box-shadow: 0 2px 10px rgba(56, 189, 248, 0.55), 0 0 0 3px rgba(255, 255, 255, 0.9);
+            cursor: pointer;
+            transition: transform 0.15s ease;
+        }
+
+        input[type="range"].lab-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.18);
+        }
+
+        input[type="range"].lab-slider::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            border: 3px solid rgba(255, 255, 255, 0.9);
+            border-radius: 50%;
+            background: linear-gradient(135deg, #38bdf8, #6366f1);
+            cursor: pointer;
+        }
+
+        /* Pin / Hotspot 3D Melayang */
+        .pin-marker {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            pointer-events: auto;
+            cursor: pointer;
+            z-index: 15;
+            transition: opacity 0.2s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .pin-dot {
+            width: 30px;
+            height: 30px;
+            border-radius: 9999px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 800;
+            color: #ffffff;
+            box-shadow: 0 6px 16px rgba(2, 6, 23, 0.35), 0 0 0 3px rgba(255, 255, 255, 0.92);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .pin-marker:hover .pin-dot,
+        .pin-marker.active .pin-dot {
+            transform: scale(1.24);
+            box-shadow: 0 0 22px rgba(56, 189, 248, 0.65), 0 0 0 4px #ffffff;
+        }
+
+        .pin-tooltip {
+            position: absolute;
+            left: 50%;
+            bottom: calc(100% + 8px);
+            transform: translateX(-50%) translateY(4px);
+            white-space: nowrap;
+            padding: 5px 12px;
+            border-radius: 9999px;
+            font-size: 11.5px;
+            font-weight: 700;
+            background: rgba(15, 23, 42, 0.92);
+            color: #ffffff;
+            box-shadow: 0 8px 20px rgba(2, 6, 23, 0.35);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+        }
+
+        .pin-marker:hover .pin-tooltip,
+        .pin-marker.active .pin-tooltip {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* Sembunyikan Scrollbar */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* Animasi Kuis & Konfeti */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-6px); }
+            40% { transform: translateX(6px); }
+            60% { transform: translateX(-4px); }
+            80% { transform: translateX(4px); }
+        }
+        .animate-shake { animation: shake 0.38s ease-in-out; }
+
+        @keyframes pulseGlow {
+            0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55); }
+            70% { box-shadow: 0 0 0 14px rgba(16, 185, 129, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+        }
+        .pulse-correct { animation: pulseGlow 0.65s ease-out; }
+
+        .confetti-piece {
+            position: fixed;
+            width: 9px;
+            height: 9px;
+            border-radius: 3px;
+            pointer-events: none;
+            z-index: 60;
+            animation: confettiFall 1.15s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+        }
+        @keyframes confettiFall {
+            0% { transform: translate(0, 0) rotate(0deg) scale(1); opacity: 1; }
+            100% { transform: translate(var(--tx), var(--ty)) rotate(360deg) scale(0.35); opacity: 0; }
+        }
+    </style>
+</head>
+<body class="theme-space">
+
+    <!-- Kontainer Kanvas Three.js -->
+    <div id="canvas-container"></div>
+
+    <!-- Lapisan Overlay Pin 3D -->
+    <div id="pins-layer" class="fixed inset-0 pointer-events-none z-10 overflow-hidden"></div>
+
+    <!-- Header Mengambang: Brand, Tab 4 Modul, & Tombol Aksi -->
+    <header class="fixed top-3 left-3 right-3 sm:top-4 sm:left-5 sm:right-5 z-30 flex flex-col xl:flex-row items-center justify-between gap-2.5 pointer-events-none">
+
+        <!-- Kiri: Brand & Tombol Mobile -->
+        <div class="w-full xl:w-auto flex items-center justify-between gap-2 pointer-events-auto">
+            <div class="adaptive-card rounded-2xl px-3.5 py-2 sm:px-4 sm:py-2.5 flex items-center gap-3">
+                <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-sky-400 via-indigo-500 to-violet-600 flex items-center justify-center shadow-md shadow-indigo-500/30 shrink-0">
+                    <!-- Ikon Planet SVG -->
+                    <svg class="w-5 h-5 sm:w-6 sm:h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="6" />
+                        <ellipse cx="12" cy="12" rx="10.5" ry="3.5" transform="rotate(-24 12 12)" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-xs sm:text-sm font-extrabold tracking-tight text-adaptive-main leading-tight">Lab Virtual 3D IPAS SD</h1>
+                    <p class="text-[11px] font-bold text-sky-400 leading-tight" id="brand-subtitle">Seri 3: Bumi &amp; Antariksa • Kelas 5 &amp; 6</p>
+                </div>
+            </div>
+
+            <!-- Tombol Aksi Mobile -->
+            <div class="flex items-center gap-1.5 xl:hidden">
+                <button onclick="toggleQuizMode()" id="btn-quiz-mobile" class="adaptive-card active:scale-95 transition-all rounded-2xl px-3 py-2.5 text-xs font-extrabold text-amber-500 flex items-center gap-1.5">
+                    <span>★</span>
+                    <span id="quiz-label-mobile">Kuis</span>
+                </button>
+                <button onclick="toggleFullscreen()" title="Layar Penuh" class="adaptive-card active:scale-95 transition-all rounded-2xl p-2.5 text-adaptive-main">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Tengah: 4 Tab Switcher Modul -->
+        <nav class="w-full xl:w-auto flex justify-center pointer-events-auto">
+            <div class="adaptive-card rounded-2xl p-1.5 flex items-center gap-1 overflow-x-auto no-scrollbar max-w-full">
+                <button onclick="switchModule('tatasurya')" id="tab-tatasurya" class="module-tab shrink-0 px-3 py-2 sm:px-3.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-1.5">
+                    <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                    <span>1. Tata Surya</span>
+                </button>
+                <button onclick="switchModule('gerhana')" id="tab-gerhana" class="module-tab shrink-0 px-3 py-2 sm:px-3.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-1.5">
+                    <span class="w-2.5 h-2.5 rounded-full bg-indigo-400"></span>
+                    <span>2. Gerhana</span>
+                </button>
+                <button onclick="switchModule('siklusair')" id="tab-siklusair" class="module-tab shrink-0 px-3 py-2 sm:px-3.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-1.5">
+                    <span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>
+                    <span>3. Siklus Air</span>
+                </button>
+                <button onclick="switchModule('lapisanbumi')" id="tab-lapisanbumi" class="module-tab shrink-0 px-3 py-2 sm:px-3.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-1.5">
+                    <span class="w-2.5 h-2.5 rounded-full bg-orange-500"></span>
+                    <span>4. Lapisan Bumi</span>
+                </button>
+            </div>
+        </nav>
+
+        <!-- Kanan Desktop: Mode Kuis & Layar Penuh -->
+        <div class="hidden xl:flex items-center gap-2 pointer-events-auto">
+            <button onclick="toggleQuizMode()" id="btn-quiz-desktop" class="adaptive-card hover:brightness-110 active:scale-95 transition-all rounded-2xl px-4 py-2.5 text-sm font-extrabold text-amber-500 flex items-center gap-2">
+                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                </svg>
+                <span id="quiz-label-desktop">Mode Kuis</span>
+            </button>
+            <button onclick="toggleFullscreen()" title="Layar Penuh untuk Proyektor" class="adaptive-card hover:brightness-110 active:scale-95 transition-all rounded-2xl px-3.5 py-2.5 text-sm font-bold text-adaptive-main flex items-center gap-1.5">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+                </svg>
+                <span>Layar Penuh</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Badge Status Gerhana Live (Hanya muncul pada Modul 2 saat bukan Mode Kuis) -->
+    <div id="eclipse-status-badge" class="hidden fixed top-28 xl:top-24 left-1/2 -translate-x-1/2 z-20 adaptive-card rounded-full px-5 py-2 flex items-center gap-2.5 pointer-events-none">
+        <span id="eclipse-status-dot" class="w-3 h-3 rounded-full bg-sky-400"></span>
+        <span id="eclipse-status-text" class="text-xs sm:text-sm font-extrabold text-adaptive-main whitespace-nowrap">Posisi Normal (Tidak Gerhana)</span>
+    </div>
+
+    <!-- Banner Mode Kuis Cepat -->
+    <section id="quiz-panel" class="fixed top-28 xl:top-24 left-3 right-3 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 sm:w-[560px] z-30 adaptive-card rounded-3xl p-4 sm:p-5 transition-all duration-300 opacity-0 -translate-y-4 pointer-events-none">
+        <div class="flex items-center justify-between gap-2 mb-2">
+            <div class="flex items-center gap-2">
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 shadow-sm">MODE KUIS CEPAT</span>
+                <span id="quiz-progress" class="text-xs font-bold text-adaptive-muted">Soal 1 / 5</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+                <span class="text-xs font-semibold text-adaptive-muted">Skor:</span>
+                <span id="quiz-score" class="px-2.5 py-0.5 rounded-xl bg-emerald-500/20 text-emerald-400 font-extrabold text-sm">0 / 5</span>
+            </div>
+        </div>
+
+        <p id="quiz-question" class="text-sm sm:text-base font-extrabold text-adaptive-main leading-snug mb-2.5">
+            Klik objek 3D atau pin (?) yang sesuai dengan pertanyaan!
+        </p>
+
+        <div id="quiz-feedback" class="hidden rounded-2xl p-3 text-xs sm:text-sm font-bold mb-2.5"></div>
+
+        <div class="flex items-center justify-between gap-2">
+            <span id="quiz-hint" class="text-[11px] font-semibold text-adaptive-muted">Klik langsung objek 3D atau pin (?) di layar.</span>
+            <button id="btn-restart-quiz" onclick="restartQuiz()" class="hidden px-4 py-2 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-500 text-white text-xs sm:text-sm font-bold shadow-md hover:brightness-110 active:scale-95 transition-all">
+                Ulangi Kuis ↻
+            </button>
+        </div>
+    </section>
+
+    <!-- Kartu Informasi Objek (Info Card) -->
+    <section id="info-card" class="fixed z-30 bottom-24 left-3 right-3 sm:left-auto sm:right-5 sm:bottom-24 sm:w-80 md:w-96 adaptive-card rounded-3xl p-5 transition-all duration-300 opacity-0 translate-y-6 pointer-events-none">
+        <div class="flex items-start justify-between gap-3 mb-3">
+            <div class="flex items-center gap-3">
+                <div id="info-badge" class="w-10 h-10 rounded-2xl flex items-center justify-center text-white font-extrabold text-base shadow-md shrink-0">1</div>
+                <div>
+                    <span id="info-category" class="inline-block text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-500 mb-1">Kategori</span>
+                    <h2 id="info-title" class="text-lg font-extrabold text-adaptive-main leading-tight">Nama Objek</h2>
+                </div>
+            </div>
+            <button onclick="closeInfoCard()" title="Tutup Info" class="w-8 h-8 rounded-xl adaptive-soft flex items-center justify-center text-adaptive-muted hover:text-adaptive-main transition-colors shrink-0">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+
+        <div class="space-y-2.5 text-sm">
+            <div class="adaptive-soft rounded-2xl p-3.5">
+                <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-sky-400 mb-1">Penjelasan</h3>
+                <p id="info-function" class="text-adaptive-main text-xs sm:text-sm leading-relaxed font-medium opacity-95"></p>
+            </div>
+
+            <div class="rounded-2xl p-3.5 bg-gradient-to-br from-amber-500/15 to-orange-500/10">
+                <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-amber-500 mb-1">Fakta Seru!</h3>
+                <p id="info-fact" class="text-adaptive-main text-xs sm:text-sm leading-relaxed font-medium opacity-95"></p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Floating Panel Kontrol Bawah (Dock) -->
+    <footer class="fixed bottom-3 left-3 right-3 sm:bottom-4 z-20 flex justify-center pointer-events-none">
+        <div class="adaptive-card rounded-2xl px-2.5 py-2 sm:px-3.5 sm:py-2.5 flex flex-wrap items-center justify-center gap-2 sm:gap-2.5 max-w-full pointer-events-auto">
+
+            <!-- Play / Pause Animasi -->
+            <button id="btn-play-pause" onclick="toggleAnimation()" class="shrink-0 px-3.5 py-2 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-500 text-white text-xs sm:text-sm font-bold shadow-md shadow-sky-500/25 active:scale-95 transition-all flex items-center gap-1.5">
+                <svg id="icon-pause" class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                    <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" />
+                </svg>
+                <svg id="icon-play" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 20 20">
+                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd" />
+                </svg>
+                <span id="label-play-pause">Jeda</span>
+            </button>
+
+            <!-- Kontrol Khusus Modul 1: Kecepatan Orbit (0x - 3x) -->
+            <div id="ctrl-tatasurya" class="flex items-center gap-2.5 adaptive-soft rounded-xl px-3 py-1.5">
+                <label for="slider-orbit" class="text-[11px] sm:text-xs font-bold text-adaptive-main whitespace-nowrap">Kecepatan Orbit</label>
+                <input id="slider-orbit" type="range" min="0" max="3" step="0.1" value="1.0" class="lab-slider w-24 sm:w-32">
+                <span id="val-orbit" class="text-[11px] font-extrabold text-sky-400 w-8 text-right">1.0x</span>
+            </div>
+
+            <!-- Kontrol Khusus Modul 2: Posisi Bulan (0° - 360°) + 2 Preset -->
+            <div id="ctrl-gerhana" class="hidden flex flex-wrap items-center justify-center gap-2">
+                <div class="flex items-center gap-2 adaptive-soft rounded-xl px-3 py-1.5">
+                    <label for="slider-moon" class="text-[11px] sm:text-xs font-bold text-adaptive-main whitespace-nowrap">Posisi Bulan</label>
+                    <input id="slider-moon" type="range" min="0" max="360" step="1" value="180" class="lab-slider w-24 sm:w-28">
+                    <span id="val-moon" class="text-[11px] font-extrabold text-indigo-400 w-9 text-right">180°</span>
+                </div>
+                <button onclick="setEclipsePreset('matahari')" class="px-2.5 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-400 text-[11px] sm:text-xs font-extrabold active:scale-95 transition-all">
+                    ☀ Gerhana Matahari
+                </button>
+                <button onclick="setEclipsePreset('bulan')" class="px-2.5 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-400 text-[11px] sm:text-xs font-extrabold active:scale-95 transition-all">
+                    🌕 Gerhana Bulan
+                </button>
+            </div>
+
+            <!-- Kontrol Khusus Modul 3: Intensitas Panas & Hujan -->
+            <div id="ctrl-siklusair" class="hidden flex items-center gap-2.5 adaptive-soft rounded-xl px-3 py-1.5">
+                <label for="slider-weather" class="text-[11px] sm:text-xs font-bold text-adaptive-main whitespace-nowrap">Intensitas Panas &amp; Hujan</label>
+                <input id="slider-weather" type="range" min="20" max="200" step="10" value="100" class="lab-slider w-24 sm:w-32">
+                <span id="val-weather" class="text-[11px] font-extrabold text-sky-500 w-10 text-right">100%</span>
+            </div>
+
+            <!-- Kontrol Khusus Modul 4: Mode Bedah (Exploded View) -->
+            <div id="ctrl-lapisanbumi" class="hidden flex items-center gap-2.5 adaptive-soft rounded-xl px-3 py-1.5">
+                <label for="slider-explode" class="text-[11px] sm:text-xs font-bold text-adaptive-main whitespace-nowrap">Mode Bedah (Exploded)</label>
+                <input id="slider-explode" type="range" min="0" max="100" step="1" value="0" class="lab-slider w-24 sm:w-32">
+                <span id="val-explode" class="text-[11px] font-extrabold text-orange-500 w-9 text-right">0%</span>
+            </div>
+
+            <!-- Toggle Pin -->
+            <button id="btn-pins" onclick="togglePins()" class="shrink-0 px-3 py-2 rounded-xl adaptive-soft text-adaptive-main text-xs sm:text-sm font-bold active:scale-95 transition-all flex items-center gap-1.5">
+                <span id="dot-pins" class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                <span id="label-pins" class="hidden sm:inline">Pin Aktif</span>
+            </button>
+
+            <!-- Reset Kamera -->
+            <button onclick="resetCameraView()" title="Reset Kamera 360°" class="shrink-0 px-3 py-2 rounded-xl adaptive-soft text-adaptive-main text-xs sm:text-sm font-bold active:scale-95 transition-all flex items-center gap-1.5">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                <span class="hidden sm:inline">Reset</span>
+            </button>
+        </div>
+    </footer>
+
+    <!-- Toast Notifikasi Ringan (Pengganti alert) -->
+    <div id="toast-box" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-slate-900/95 text-white text-xs font-bold shadow-lg opacity-0 pointer-events-none transition-opacity duration-300"></div>
+
+    <!-- Fallback jika WebGL tidak tersedia -->
+    <div id="webgl-error" class="hidden fixed inset-0 z-50 flex items-center justify-center p-6 bg-slate-950/90">
+        <div class="adaptive-card rounded-3xl p-6 max-w-md text-center">
+            <h2 class="text-lg font-extrabold text-rose-400 mb-2">WebGL Tidak Tersedia</h2>
+            <p class="text-sm text-slate-300">Browser Anda saat ini belum mendukung tampilan 3D WebGL. Silakan buka di Chrome, Edge, atau Safari terbaru.</p>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * =====================================================================
+         * DATA EDUKASI 4 MODUL BUMI & ANTARIKSA (IPAS SD KELAS 5 & 6)
+         * =====================================================================
+         */
+        const MODULES_DATA = {
+            tatasurya: {
+                title: 'Tata Surya',
+                theme: 'space',
+                defaultCamera: { pos: new THREE.Vector3(0, 15.2, 23.5), target: new THREE.Vector3(0, 0, 0) },
+                items: [
+                    {
+                        id: 'matahari', number: 1, name: 'Matahari & Korona', category: 'Bintang Pusat Tata Surya', color: '#f59e0b',
+                        desc: 'Matahari adalah bintang raksasa berupa bola gas panas yang menjadi pusat Tata Surya, dikelilingi lapisan cahaya korona. Gravitasi Matahari menjaga 8 planet dan sabuk asteroid tetap beredar pada orbitnya.',
+                        fact: 'Suhu permukaan Matahari sekitar 5.500 °C, sedangkan lapisan atmosfer korona di sekelilingnya bisa mencapai jutaan °C!',
+                        quiz: 'Klik bintang raksasa bercahaya korona di tengah yang menjadi pusat Tata Surya!'
+                    },
+                    {
+                        id: 'merkurius', number: 2, name: 'Merkurius', category: 'Planet Dalam (Berbatu)', color: '#94a3b8',
+                        desc: 'Planet Dalam (Terestrial) terkecil sekaligus paling dekat dengan Matahari. Permukaannya padat berbatu dan penuh kawah seperti Bulan.',
+                        fact: 'Satu kali revolusi Merkurius mengelilingi Matahari sangat singkat, hanya butuh 88 hari Bumi!',
+                        quiz: 'Klik Planet Dalam berbatu terkecil yang orbitnya paling dekat dengan Matahari!'
+                    },
+                    {
+                        id: 'venus', number: 3, name: 'Venus', category: 'Planet Dalam (Berbatu)', color: '#eab308',
+                        desc: 'Planet Dalam kedua dari Matahari yang diselimuti awan tebal karbon dioksida sehingga memerangkap panas dan menjadikannya planet paling panas di Tata Surya.',
+                        fact: 'Venus berotasi berlawanan arah dibanding planet lain (dari timur ke barat) dan sering tampak terang sebagai Bintang Kejora.',
+                        quiz: 'Klik Planet Dalam kedua dari Matahari yang menjadi planet terpanas dan dijuluki Bintang Kejora!'
+                    },
+                    {
+                        id: 'bumi', number: 4, name: 'Bumi (Rotasi & Revolusi)', category: 'Planet Dalam (Berbatu)', color: '#0ea5e9',
+                        desc: 'Planet Dalam ketiga dari Matahari yang memiliki kehidupan, air cair, dan atmosfer oksigen. Bumi berotasi pada porosnya selama 24 jam (menyebabkan siang-malam) dan berevolusi mengelilingi Matahari selama 365¼ hari (menyebabkan pergantian musim).',
+                        fact: 'Sekitar 71% permukaan Bumi ditutupi lautan, dan Bumi ditemani satu satelit alami yaitu Bulan yang ikut mengorbit Bumi!',
+                        quiz: 'Klik Planet Dalam biru ketiga yang mengalami rotasi 24 jam, revolusi 365 hari, dan ditemani Bulan!'
+                    },
+                    {
+                        id: 'mars', number: 5, name: 'Mars', category: 'Planet Dalam (Berbatu)', color: '#ef4444',
+                        desc: 'Planet Dalam keempat dari Matahari yang berpermukaan batuan merah karena kaya debu oksida besi (besi berkarat). Mars merupakan batas terakhir kelompok Planet Dalam.',
+                        fact: 'Di Mars terdapat gunung berapi tertinggi di Tata Surya bernama Olympus Mons yang tingginya hampir 3 kali Gunung Everest!',
+                        quiz: 'Klik Planet Dalam keempat berwarna merah yang terletak tepat di sisi dalam Sabuk Asteroid!'
+                    },
+                    {
+                        id: 'sabuk_asteroid', number: 6, name: 'Sabuk Asteroid', category: 'Batas Planet Dalam & Luar', color: '#a8a29e',
+                        desc: 'Sabuk Asteroid adalah cincin jutaan bongkahan batu dan logam luar angkasa yang mengorbit Matahari di antara orbit Mars dan Jupiter. Sabuk ini memisahkan Planet Dalam (berbatu) dan Planet Luar (raksasa gas).',
+                        fact: 'Asteroid terbesar di Sabuk Asteroid bernama Ceres, yang ukurannya cukup besar hingga digolongkan sebagai planet kerdil!',
+                        quiz: 'Klik cincin partikel batu Sabuk Asteroid yang terletak di antara orbit Mars dan Jupiter!'
+                    },
+                    {
+                        id: 'jupiter', number: 7, name: 'Jupiter', category: 'Planet Luar (Raksasa Gas)', color: '#f97316',
+                        desc: 'Planet Luar kelima sekaligus planet terbesar di Tata Surya. Sebagai Raksasa Gas, Jupiter tersusun dari gas hidrogen dan helium serta tidak memiliki permukaan daratan padat.',
+                        fact: 'Jupiter memiliki badai raksasa bernama Bintik Merah Besar yang ukurannya lebih besar dari seluruh planet Bumi, serta rotasi tercepat (±10 jam)!',
+                        quiz: 'Klik Planet Luar raksasa gas bergaris yang ukurannya paling besar di seluruh Tata Surya!'
+                    },
+                    {
+                        id: 'saturnus', number: 8, name: 'Saturnus', category: 'Planet Luar (Raksasa Gas)', color: '#d97706',
+                        desc: 'Planet Luar keenam bertipe Raksasa Gas yang sangat terkenal karena sistem cincinnya yang lebar, terang, dan miring mengelilingi tubuh planet.',
+                        fact: 'Cincin Saturnus tersusun dari miliaran bongkahan es dan batu yang berkilau memantulkan cahaya Matahari!',
+                        quiz: 'Klik Planet Luar raksasa gas keenam yang memiliki cincin lebar dan indah!'
+                    },
+                    {
+                        id: 'uranus', number: 9, name: 'Uranus', category: 'Planet Luar (Raksasa Es)', color: '#06b6d4',
+                        desc: 'Planet Luar ketujuh berwarna biru kehijauan yang termasuk Raksasa Gas & Es karena mengandung gas metana dingin di atmosfernya.',
+                        fact: 'Uranus berotasi dengan sumbu miring ekstrem (sekitar 98°), seolah-olah menggelinding di sepanjang lintasan orbitnya!',
+                        quiz: 'Klik Planet Luar raksasa es ketujuh yang berwarna biru muda (cyan)!'
+                    },
+                    {
+                        id: 'neptunus', number: 10, name: 'Neptunus', category: 'Planet Luar (Raksasa Es)', color: '#2563eb',
+                        desc: 'Planet Luar kedelapan berwarna biru tua yang paling jauh dari Matahari. Suhunya sangat dingin dan memiliki badai angin terkencang di Tata Surya.',
+                        fact: 'Karena orbitnya sangat lebar, satu kali revolusi Neptunus mengelilingi Matahari membutuhkan waktu 165 tahun Bumi!',
+                        quiz: 'Klik Planet Luar biru tua paling jauh dari Matahari!'
+                    }
+                ]
+            },
+            gerhana: {
+                title: 'Gerhana Matahari & Bulan',
+                theme: 'space',
+                defaultCamera: { pos: new THREE.Vector3(0.5, 6.4, 13.8), target: new THREE.Vector3(0, 0, 0) },
+                items: [
+                    {
+                        id: 'g_matahari', number: 1, name: 'Matahari', category: 'Sumber Cahaya Utama', color: '#f59e0b',
+                        desc: 'Matahari memancarkan cahaya lurus ke segala arah. Ketika Bumi atau Bulan menghalangi cahaya ini, terbentuklah kerucut bayangan Umbra dan Penumbra di ruang angkasa.',
+                        fact: 'Meski diameter Matahari 400 kali lebih besar dari Bulan, jaraknya juga 400 kali lebih jauh, sehingga dari Bumi keduanya tampak hampir sama besar!',
+                        quiz: 'Klik bola bercahaya di sisi kiri yang menjadi sumber cahaya utama penyebab bayangan gerhana!'
+                    },
+                    {
+                        id: 'g_bumi', number: 2, name: 'Bumi', category: 'Planet Tempat Kita Tinggal', color: '#0ea5e9',
+                        desc: 'Bumi yang disinari Matahari selalu membentuk bayangan gelap (Umbra) dan bayangan kabur (Penumbra) di sisi belakangnya. Saat Bulan masuk ke bayangan Bumi, terjadilah Gerhana Bulan.',
+                        fact: 'Saat Gerhana Matahari Total, wilayah Bumi yang terkena ujung kerucut Umbra Bulan berubah gelap seperti malam di siang bolong!',
+                        quiz: 'Klik planet di tengah yang menjadi poros orbit Bulan!'
+                    },
+                    {
+                        id: 'g_bulan', number: 3, name: 'Bulan', category: 'Satelit Alami Bumi', color: '#cbd5e1',
+                        desc: 'Bulan mengelilingi Bumi setiap sekitar 29,5 hari. Posisi Bulan yang berubah-ubah menciptakan fase Bulan (Bulan Baru, Sabit, Separuh, Purnama) serta Gerhana Matahari & Bulan saat sejajar.',
+                        fact: 'Saat Gerhana Bulan Total, cahaya Matahari yang dibelokkan atmosfer Bumi membuat Bulan tampak berwarna merah tembaga (Blood Moon)!',
+                        quiz: 'Klik satelit alami kecil yang mengelilingi Bumi dan dapat menghalangi cahaya Matahari!'
+                    },
+                    {
+                        id: 'g_umbra', number: 4, name: 'Bayangan Umbra', category: 'Bayangan Inti Gelap', color: '#6366f1',
+                        desc: 'Umbra adalah kerucut bayangan inti yang paling gelap di belakang Bumi atau Bulan karena seluruh cahaya Matahari terhalang sepenuhnya. Area yang masuk Umbra mengalami Gerhana Total.',
+                        fact: 'Kerucut Umbra makin mengecil ke ujungnya. Jika Bulan masuk seluruhnya ke Umbra Bumi, terjadilah Gerhana Bulan Total!',
+                        quiz: 'Klik kerucut bayangan inti paling gelap (Umbra) di bagian dalam belakang Bumi!'
+                    },
+                    {
+                        id: 'g_penumbra', number: 5, name: 'Bayangan Penumbra', category: 'Bayangan Kabur Luar', color: '#64748b',
+                        desc: 'Penumbra adalah kerucut bayangan samar/kabur yang menyelimuti bagian luar Umbra karena hanya sebagian cahaya Matahari yang terhalang. Wilayah di Penumbra mengalami Gerhana Sebagian atau Gerhana Penumbra.',
+                        fact: 'Saat Gerhana Matahari Sebagian, pengamat di wilayah Penumbra masih melihat sebagian piringan Matahari berbentuk seperti sabit!',
+                        quiz: 'Klik lapisan kerucut bayangan kabur bagian luar (Penumbra) yang mengelilingi Umbra!'
+                    }
+                ]
+            },
+            siklusair: {
+                title: 'Siklus Air (Diorama 3D)',
+                theme: 'sky',
+                defaultCamera: { pos: new THREE.Vector3(0.2, 5.2, 11.6), target: new THREE.Vector3(0, 0.75, 0) },
+                items: [
+                    {
+                        id: 'evaporasi', number: 1, name: 'Evaporasi (Penguapan)', category: 'Tahap 1 Siklus Air', color: '#0ea5e9',
+                        pinPos: new THREE.Vector3(-2.35, 1.45, 0.55),
+                        camOffset: new THREE.Vector3(-1.2, 1.8, 4.8),
+                        desc: 'Air laut, sungai, dan danau yang terkena panas sinar Matahari berubah wujud menjadi uap air yang ringan lalu naik ke atmosfer langit.',
+                        fact: 'Sekitar 86% uap air di atmosfer Bumi berasal dari penguapan (evaporasi) permukaan lautan yang luas!',
+                        quiz: 'Tunjukkan tahap Evaporasi (penguapan air laut naik ke langit karena panas Matahari)!'
+                    },
+                    {
+                        id: 'transpirasi', number: 2, name: 'Transpirasi (Penguapan Tumbuhan)', category: 'Tahap 2 Siklus Air', color: '#10b981',
+                        pinPos: new THREE.Vector3(1.15, 1.75, 1.35),
+                        camOffset: new THREE.Vector3(1.4, 1.6, 4.6),
+                        desc: 'Tumbuhan di daratan dan perbukitan juga melepaskan uap air dari pori-pori daun (stomata) ke udara karena panas Matahari. Proses penguapan dari makhluk hidup ini disebut Transpirasi.',
+                        fact: 'Satu pohon dewasa yang rimbun dapat melepaskan ratusan liter uap air ke udara setiap harinya untuk membantu membentuk awan!',
+                        quiz: 'Klik tahap Transpirasi saat pepohonan hijau di bukit melepaskan uap air berwarna hijau muda ke langit!'
+                    },
+                    {
+                        id: 'kondensasi', number: 3, name: 'Kondensasi (Pengembunan)', category: 'Tahap 3 Siklus Air', color: '#6366f1',
+                        pinPos: new THREE.Vector3(-0.35, 3.9, -0.2),
+                        camOffset: new THREE.Vector3(0.5, 1.2, 5.0),
+                        desc: 'Di langit yang bersuhu dingin, uap air dari evaporasi dan transpirasi mendingin lalu berubah kembali menjadi jutaan titik air halus yang berkumpul membentuk awan.',
+                        fact: 'Satu awan mendung besar yang tampak ringan melayang di langit ternyata bisa memiliki berat ratusan ton air!',
+                        quiz: 'Klik tahap Kondensasi saat uap air mendingin dan berkumpul membentuk awan di langit!'
+                    },
+                    {
+                        id: 'presipitasi', number: 4, name: 'Presipitasi (Hujan)', category: 'Tahap 4 Siklus Air', color: '#2563eb',
+                        pinPos: new THREE.Vector3(2.0, 2.85, -0.35),
+                        camOffset: new THREE.Vector3(1.8, 1.5, 4.8),
+                        desc: 'Saat titik-titik air di dalam awan mendung semakin banyak dan berat, udara tidak lagi sanggup menahannya sehingga jatuh ke Bumi sebagai air hujan.',
+                        fact: 'Di daerah bersuhu sangat dingin di bawah 0 °C, presipitasi bisa turun dalam bentuk salju atau butiran hujan es!',
+                        quiz: 'Klik tahap Presipitasi saat awan mendung menjatuhkan tetesan hujan ke pegunungan!'
+                    },
+                    {
+                        id: 'infiltrasi', number: 5, name: 'Infiltrasi (Air Tanah & Sungai)', category: 'Tahap 5 Siklus Air', color: '#06b6d4',
+                        pinPos: new THREE.Vector3(0.75, -0.45, 2.25),
+                        camOffset: new THREE.Vector3(1.1, 1.2, 4.8),
+                        desc: 'Sebagian air hujan meresap ke dalam pori-pori tanah (Infiltrasi) menjadi cadangan air tanah yang mengalir di bawah permukaan menuju laut, sementara sebagian lagi mengalir melalui sungai.',
+                        fact: 'Akar pepohonan membantu tanah menyerap air hujan (infiltrasi) lebih banyak sehingga mencegah banjir saat hujan dan kekeringan saat kemarau!',
+                        quiz: 'Klik tahap Infiltrasi saat air hujan meresap ke dalam tanah dan mengalir sebagai air tanah bercahaya kembali ke laut!'
+                    }
+                ]
+            },
+            lapisanbumi: {
+                title: 'Lapisan Bumi',
+                theme: 'sky',
+                defaultCamera: { pos: new THREE.Vector3(4.8, 3.6, 8.0), target: new THREE.Vector3(0, 0, 0) },
+                items: [
+                    {
+                        id: 'atmosfer', number: 1, name: 'Atmosfer (Lapisan Udara)', category: 'Selimut Gas Pelindung', color: '#38bdf8',
+                        layerIndex: -0.35,
+                        basePinPos: new THREE.Vector3(-2.55, 2.35, 1.15),
+                        camOffset: new THREE.Vector3(-2.0, 1.8, 5.8),
+                        desc: 'Lapisan gas udara tipis berwarna biru yang menyelimuti seluruh planet Bumi. Ketebalan utama atmosfer mencapai ±500 km (lapisan cuaca troposfer 0–12 km) dengan suhu rata-rata ±15 °C di permukaan hingga -55 °C di puncak troposfer.',
+                        fact: 'Atmosfer menyediakan oksigen untuk bernapas, menjaga suhu Bumi tetap hangat, serta membakar meteor sebelum jatuh ke permukaan!',
+                        quiz: 'Klik lapisan halo biru tipis di bagian paling luar yang menyelimuti seluruh Bumi!'
+                    },
+                    {
+                        id: 'kerak', number: 2, name: 'Kerak Bumi (Crust)', category: 'Lapisan Padat Terluar', color: '#0ea5e9',
+                        layerIndex: 0,
+                        basePinPos: new THREE.Vector3(-1.95, 1.65, 1.65),
+                        camOffset: new THREE.Vector3(-1.5, 1.6, 5.2),
+                        desc: 'Lapisan batuan padat paling luar tempat benua, lautan, dan makhluk hidup berada. Ketebalan Kerak Bumi sekitar 5–70 km (paling tipis di dasar samudra) dengan suhu sekitar 0 °C hingga 400 °C.',
+                        fact: 'Jika Bumi diibaratkan sebuah buah apel, ketebalan Kerak Bumi kira-kira hanya setipis kulit apelnya saja!',
+                        quiz: 'Klik lapisan batuan padat terluar dengan ketebalan 5–70 km tempat benua dan lautan berada!'
+                    },
+                    {
+                        id: 'mantel', number: 3, name: 'Mantel Bumi (Mantle)', category: 'Lapisan Tertebal (±2.900 km)', color: '#ea580c',
+                        layerIndex: 1,
+                        basePinPos: new THREE.Vector3(1.75, 1.45, 1.35),
+                        camOffset: new THREE.Vector3(2.8, 1.5, 4.8),
+                        desc: 'Lapisan paling tebal di bawah kerak (±2.900 km) yang berisi batuan sangat panas dan kental (magma) bersuhu 1.000 °C – 3.700 °C. Magma di dalamnya terus berputar membentuk arus konveksi.',
+                        fact: 'Pergerakan arus konveksi magma di Mantel Bumi inilah yang menggeser lempeng benua, menyebabkan gempa, dan memicu letusan gunung berapi!',
+                        quiz: 'Klik lapisan oranye kemerahan paling tebal (±2.900 km) yang memiliki arus konveksi magma!'
+                    },
+                    {
+                        id: 'intiluar', number: 4, name: 'Inti Luar (Outer Core)', category: 'Logam Cair (±2.200 km)', color: '#f59e0b',
+                        layerIndex: 2,
+                        basePinPos: new THREE.Vector3(1.1, 0.72, 1.05),
+                        camOffset: new THREE.Vector3(2.6, 1.2, 4.4),
+                        desc: 'Lapisan logam besi dan nikel berwujud cair sangat panas yang membungkus inti dalam. Ketebalannya sekitar 2.200 km dengan suhu ekstrem antara 4.000 °C hingga 5.000 °C.',
+                        fact: 'Aliran logam cair yang terus berputar di Inti Luar menciptakan medan magnet raksasa yang melindungi Bumi dari radiasi Matahari!',
+                        quiz: 'Klik lapisan logam cair berwarna oranye terang dengan ketebalan ±2.200 km yang membungkus pusat Bumi!'
+                    },
+                    {
+                        id: 'intidalam', number: 5, name: 'Inti Dalam (Inner Core)', category: 'Pusat Bumi Terpanas', color: '#eab308',
+                        layerIndex: 3,
+                        basePinPos: new THREE.Vector3(0.42, 0.25, 0.55),
+                        camOffset: new THREE.Vector3(2.4, 1.0, 4.0),
+                        desc: 'Pusat terdalam Bumi berupa bola logam besi-nikel padat berpijar dengan jari-jari sekitar 1.220 km dan suhu luar biasa panas mencapai 5.000 °C – 6.000 °C.',
+                        fact: 'Meskipun suhunya hampir sama panasnya dengan permukaan Matahari (5.500 °C), Inti Dalam tetap padat karena tekanan gravitasi yang amat besar!',
+                        quiz: 'Klik bagian Inti Dalam Bumi berupa bola kuning berpijar di pusat terdalam dengan suhu ±5.500 °C!'
+                    }
+                ]
+            }
+        };
+
+        // Variabel Global Three.js
+        let scene, camera, renderer, controls;
+        let clock = new THREE.Clock();
+        let raycaster = new THREE.Raycaster();
+        let pointer = new THREE.Vector2();
+        let pointerDownPos = { x: 0, y: 0 };
+
+        // Grup & Referensi Modul
+        let currentModuleKey = 'tatasurya';
+        let moduleGroups = {};
+        let interactiveMeshes = { tatasurya: [], gerhana: [], siklusair: [], lapisanbumi: [] };
+        let pinElements = {};
+        let starField;
+        let spacePointLight, hemiLight, dirLight;
+
+        // State Aplikasi
+        let isPlaying = true;
+        let showPins = true;
+        let animTime = 0;
+
+        // State Modul 1: Tata Surya
+        let solarRefs = {
+            sunMesh: null,
+            sunHalo: null,
+            sunCoronaInner: null,
+            sunCoronaOuter: null,
+            asteroidBeltGroup: null,
+            orbitSpeed: 1.0,
+            planets: [], // { id, pivot, mesh, moonPivot, speed, angle, radius }
+            itemMeshes: {}
+        };
+
+        // State Modul 2: Gerhana
+        let eclipseRefs = {
+            sunMesh: null,
+            earthMesh: null,
+            moonMesh: null,
+            earthUmbra: null,
+            earthPenumbra: null,
+            moonUmbra: null,
+            moonPenumbra: null,
+            earthShadowSpot: null,
+            earthPenumbraSpot: null,
+            moonAngleDeg: 180, // 180 = Gerhana Matahari (antara Matahari & Bumi), 0/360 = Gerhana Bulan (belakang Bumi)
+            autoOrbit: false
+        };
+
+        // State Modul 3: Siklus Air
+        let waterRefs = {
+            intensity: 1.0,
+            sunRays: null,
+            oceanMesh: null,
+            darkCloudMat: null,
+            vaporParticles: [],
+            transpirationParticles: [],
+            rainParticles: [],
+            flowParticles: [],
+            groundwaterParticles: [],
+            seepageParticles: [],
+            riverCurve: null,
+            groundwaterCurve: null
+        };
+
+        // State Modul 4: Lapisan Bumi
+        let earthRefs = {
+            atmosphereGroup: null,
+            layerGroups: [], // 0: kerak, 1: mantel, 2: intiluar, 3: intidalam
+            magmaRings: [],
+            explodeFactor: 0,
+            targetExplodeFactor: 0,
+            innerCoreMesh: null
+        };
+
+        // Animasi Kamera Halus
+        let cameraAnim = {
+            active: false,
+            startPos: new THREE.Vector3(),
+            endPos: new THREE.Vector3(),
+            startTarget: new THREE.Vector3(),
+            endTarget: new THREE.Vector3(),
+            progress: 0
+        };
+
+        // State Mode Kuis Cepat
+        let quizMode = false;
+        let quizQuestions = [];
+        let currentQuizIndex = 0;
+        let quizScore = 0;
+        let quizLocked = false;
+        let quizTimer = null;
+
+        /**
+         * Inisialisasi utama saat halaman selesai dimuat
+         */
+        window.onload = function () {
+            try {
+                initScene();
+                buildStarField();
+                buildModuleTataSurya();
+                buildModuleGerhana();
+                buildModuleSiklusAir();
+                buildModuleLapisanBumi();
+                setupEventListeners();
+                switchModule('tatasurya');
+                animate();
+            } catch (err) {
+                console.error('WebGL Init Error:', err);
+                document.getElementById('webgl-error').classList.remove('hidden');
+            }
+        };
+
+        /**
+         * Setup Scene, Camera, Renderer, Pencahayaan, & OrbitControls
+         */
+        function initScene() {
+            const container = document.getElementById('canvas-container');
+            scene = new THREE.Scene();
+
+            camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 220);
+            camera.position.set(0, 14.5, 22.5);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.08;
+            container.appendChild(renderer.domElement);
+
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.065;
+            controls.enablePan = true;
+            controls.minDistance = 4.2;
+            controls.maxDistance = 42.0;
+
+            hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x334155, 0.78);
+            scene.add(hemiLight);
+
+            dirLight = new THREE.DirectionalLight(0xffffff, 1.0);
+            dirLight.position.set(8, 12, 10);
+            scene.add(dirLight);
+
+            spacePointLight = new THREE.PointLight(0xfffbeb, 1.8, 60);
+            spacePointLight.position.set(0, 0, 0);
+            scene.add(spacePointLight);
+        }
+
+        /**
+         * Membuat latar belakang bintang 3D untuk modul Ruang Angkasa
+         */
+        function buildStarField() {
+            const count = 700;
+            const positions = new Float32Array(count * 3);
+            const colors = new Float32Array(count * 3);
+            const palette = [new THREE.Color(0xffffff), new THREE.Color(0xbae6fd), new THREE.Color(0xfef08a)];
+
+            for (let i = 0; i < count; i++) {
+                const r = 45 + Math.random() * 55;
+                const theta = Math.random() * Math.PI * 2;
+                const phi = Math.acos(2 * Math.random() - 1);
+                positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+                positions[i * 3 + 1] = r * Math.cos(phi);
+                positions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+
+                const c = palette[i % palette.length];
+                colors[i * 3] = c.r;
+                colors[i * 3 + 1] = c.g;
+                colors[i * 3 + 2] = c.b;
+            }
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+            const mat = new THREE.PointsMaterial({ size: 0.28, vertexColors: true, transparent: true, opacity: 0.85 });
+            starField = new THREE.Points(geo, mat);
+            scene.add(starField);
+        }
+
+        /**
+         * Helper: Membuat tekstur kanvas prosedural (tanpa URL eksternal) untuk Bumi & Jupiter
+         */
+        function createEarthTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 256;
+            const ctx = canvas.getContext('2d');
+
+            // Lautan biru cerah
+            ctx.fillStyle = '#0284c7';
+            ctx.fillRect(0, 0, 512, 256);
+
+            // Benua hijau stylized
+            ctx.fillStyle = '#22c55e';
+            const blobs = [
+                [95, 85, 58, 36], [130, 145, 36, 48], [265, 78, 72, 42],
+                [285, 142, 42, 46], [395, 100, 62, 40], [420, 168, 34, 24]
+            ];
+            blobs.forEach(([x, y, rx, ry]) => {
+                ctx.beginPath();
+                ctx.ellipse(x, y, rx, ry, 0.2, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            // Tutup es kutub utara & selatan
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(0, 0, 512, 18);
+            ctx.fillRect(0, 238, 512, 18);
+
+            // Sedikit awan putih tipis
+            ctx.fillStyle = 'rgba(255,255,255,0.28)';
+            for (let i = 0; i < 14; i++) {
+                ctx.beginPath();
+                ctx.ellipse((i * 41) % 512, 40 + (i * 29) % 175, 28, 7, 0, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        function createJupiterTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 256;
+            canvas.height = 128;
+            const ctx = canvas.getContext('2d');
+            const stripes = ['#d97706', '#fed7aa', '#b45309', '#fdba74', '#9a3412', '#fde68a', '#c2410c'];
+            const h = 128 / stripes.length;
+            stripes.forEach((col, i) => {
+                ctx.fillStyle = col;
+                ctx.fillRect(0, i * h, 256, h + 1);
+            });
+            // Bintik Merah Besar
+            ctx.fillStyle = '#dc2626';
+            ctx.beginPath();
+            ctx.ellipse(150, 78, 22, 11, 0, 0, Math.PI * 2);
+            ctx.fill();
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        function createSunTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 256;
+            canvas.height = 128;
+            const ctx = canvas.getContext('2d');
+            const grad = ctx.createLinearGradient(0, 0, 0, 128);
+            grad.addColorStop(0, '#fef08a');
+            grad.addColorStop(0.5, '#f59e0b');
+            grad.addColorStop(1, '#ea580c');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, 256, 128);
+            // Granulasi & bintik panas permukaan Matahari
+            for (let i = 0; i < 65; i++) {
+                const x = (i * 37) % 256;
+                const y = (i * 23) % 128;
+                const r = 4 + (i % 9);
+                ctx.fillStyle = i % 3 === 0 ? 'rgba(254, 249, 195, 0.45)' : 'rgba(234, 88, 12, 0.35)';
+                ctx.beginPath();
+                ctx.arc(x, y, r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        function createGlowSprite(colorHex, size) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 128;
+            canvas.height = 128;
+            const ctx = canvas.getContext('2d');
+            const grad = ctx.createRadialGradient(64, 64, 4, 64, 64, 64);
+            grad.addColorStop(0, colorHex);
+            grad.addColorStop(0.35, colorHex + 'aa');
+            grad.addColorStop(1, colorHex + '00');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, 128, 128);
+            const tex = new THREE.CanvasTexture(canvas);
+            const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+            const sprite = new THREE.Sprite(mat);
+            sprite.scale.set(size, size, 1);
+            return sprite;
+        }
+
+        function registerClickable(mesh, moduleKey, itemId) {
+            mesh.userData.itemId = itemId;
+            interactiveMeshes[moduleKey].push(mesh);
+        }
+
+        /**
+         * =====================================================================
+         * MODUL 1: TATA SURYA (Matahari + Korona, 8 Planet, & Sabuk Asteroid)
+         * =====================================================================
+         */
+        function buildModuleTataSurya() {
+            const group = new THREE.Group();
+            const earthTex = createEarthTexture();
+            const jupiterTex = createJupiterTexture();
+            const sunTex = createSunTexture();
+
+            // 1. Matahari bercahaya dengan lapisan Korona di tengah
+            const sunMat = new THREE.MeshBasicMaterial({ map: sunTex, color: 0xfffbeb });
+            const sunMesh = new THREE.Mesh(new THREE.SphereGeometry(1.95, 40, 40), sunMat);
+            registerClickable(sunMesh, 'tatasurya', 'matahari');
+            group.add(sunMesh);
+
+            // Lapisan Korona Dalam (translucent glowing shell)
+            const coronaInner = new THREE.Mesh(
+                new THREE.SphereGeometry(2.26, 36, 36),
+                new THREE.MeshBasicMaterial({
+                    color: 0xfbbf24,
+                    transparent: true,
+                    opacity: 0.28,
+                    blending: THREE.AdditiveBlending,
+                    depthWrite: false
+                })
+            );
+            sunMesh.add(coronaInner);
+
+            // Lapisan Korona Luar (aura lembut berpendar)
+            const coronaOuter = new THREE.Mesh(
+                new THREE.SphereGeometry(2.65, 32, 32),
+                new THREE.MeshBasicMaterial({
+                    color: 0xf97316,
+                    transparent: true,
+                    opacity: 0.14,
+                    blending: THREE.AdditiveBlending,
+                    side: THREE.BackSide,
+                    depthWrite: false
+                })
+            );
+            sunMesh.add(coronaOuter);
+
+            const sunHalo = createGlowSprite('#f59e0b', 8.4);
+            sunMesh.add(sunHalo);
+            solarRefs.sunMesh = sunMesh;
+            solarRefs.sunHalo = sunHalo;
+            solarRefs.sunCoronaInner = coronaInner;
+            solarRefs.sunCoronaOuter = coronaOuter;
+            solarRefs.itemMeshes['matahari'] = sunMesh;
+
+            // 2. Konfigurasi 8 Planet (4 Planet Dalam Berbatu + 4 Planet Luar Raksasa Gas/Es)
+            const planetSpecs = [
+                { id: 'merkurius', r: 0.28, dist: 3.3, speed: 1.45, color: 0x94a3b8, angle: 0.4 },
+                { id: 'venus',     r: 0.44, dist: 4.6, speed: 1.05, color: 0xfbbf24, angle: 1.8 },
+                { id: 'bumi',      r: 0.48, dist: 6.1, speed: 0.82, tex: earthTex, hasMoon: true, hasAtmo: true, angle: 3.1 },
+                { id: 'mars',      r: 0.36, dist: 7.5, speed: 0.65, color: 0xef4444, angle: 4.5 },
+                { id: 'jupiter',   r: 1.05, dist: 10.6, speed: 0.42, tex: jupiterTex, angle: 0.9 },
+                { id: 'saturnus',  r: 0.88, dist: 13.4, speed: 0.32, color: 0xfcd34d, hasRing: true, angle: 2.6 },
+                { id: 'uranus',    r: 0.62, dist: 16.0, speed: 0.24, color: 0x22d3ee, hasThinRing: true, angle: 4.1 },
+                { id: 'neptunus',  r: 0.60, dist: 18.2, speed: 0.18, color: 0x3b82f6, angle: 5.5 }
+            ];
+
+            planetSpecs.forEach(p => {
+                // Garis Orbit tipis melingkar
+                const orbitGeo = new THREE.RingGeometry(p.dist - 0.025, p.dist + 0.025, 96);
+                const orbitMat = new THREE.MeshBasicMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.24, side: THREE.DoubleSide });
+                const orbitLine = new THREE.Mesh(orbitGeo, orbitMat);
+                orbitLine.rotation.x = Math.PI / 2;
+                group.add(orbitLine);
+
+                // Pivot Orbit
+                const pivot = new THREE.Group();
+                pivot.rotation.y = p.angle;
+                group.add(pivot);
+
+                // Bola Planet
+                const mat = p.tex
+                    ? new THREE.MeshStandardMaterial({ map: p.tex, roughness: 0.55 })
+                    : new THREE.MeshStandardMaterial({ color: p.color, roughness: 0.5, metalness: 0.08 });
+                const mesh = new THREE.Mesh(new THREE.SphereGeometry(p.r, 28, 28), mat);
+                mesh.position.x = p.dist;
+                registerClickable(mesh, 'tatasurya', p.id);
+                pivot.add(mesh);
+
+                // Halo atmosfer tipis untuk Bumi
+                if (p.hasAtmo) {
+                    const atmo = new THREE.Mesh(
+                        new THREE.SphereGeometry(p.r * 1.13, 24, 24),
+                        new THREE.MeshBasicMaterial({
+                            color: 0x38bdf8,
+                            transparent: true,
+                            opacity: 0.22,
+                            blending: THREE.AdditiveBlending,
+                            depthWrite: false
+                        })
+                    );
+                    mesh.add(atmo);
+                }
+
+                // Bulan kecil mengelilingi Bumi
+                let moonPivot = null;
+                if (p.hasMoon) {
+                    moonPivot = new THREE.Group();
+                    const moon = new THREE.Mesh(
+                        new THREE.SphereGeometry(0.13, 16, 16),
+                        new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.7 })
+                    );
+                    moon.position.x = 0.88;
+                    moonPivot.add(moon);
+                    mesh.add(moonPivot);
+                }
+
+                // Cincin Miring Saturnus (2 pita cincin)
+                if (p.hasRing) {
+                    const ringGeo = new THREE.RingGeometry(p.r * 1.32, p.r * 2.18, 56);
+                    const ringMat = new THREE.MeshBasicMaterial({ color: 0xfde68a, transparent: true, opacity: 0.74, side: THREE.DoubleSide });
+                    const ring = new THREE.Mesh(ringGeo, ringMat);
+                    ring.rotation.x = Math.PI / 2.35;
+                    ring.rotation.y = 0.25;
+                    registerClickable(ring, 'tatasurya', p.id);
+                    mesh.add(ring);
+
+                    const innerRing = new THREE.Mesh(
+                        new THREE.RingGeometry(p.r * 1.15, p.r * 1.28, 48),
+                        new THREE.MeshBasicMaterial({ color: 0xd97706, transparent: true, opacity: 0.45, side: THREE.DoubleSide })
+                    );
+                    innerRing.rotation.x = Math.PI / 2.35;
+                    innerRing.rotation.y = 0.25;
+                    mesh.add(innerRing);
+                }
+
+                // Cincin Vertikal Tipis Uranus
+                if (p.hasThinRing) {
+                    const uRing = new THREE.Mesh(
+                        new THREE.RingGeometry(p.r * 1.35, p.r * 1.55, 36),
+                        new THREE.MeshBasicMaterial({ color: 0xa5f3fc, transparent: true, opacity: 0.42, side: THREE.DoubleSide })
+                    );
+                    uRing.rotation.y = Math.PI / 2.2;
+                    mesh.add(uRing);
+                }
+
+                solarRefs.planets.push({ id: p.id, pivot, mesh, moonPivot, speed: p.speed, radius: p.r });
+                solarRefs.itemMeshes[p.id] = mesh;
+            });
+
+            // 3. Sabuk Asteroid 3D (antara Mars r=7.5 dan Jupiter r=10.6)
+            const asteroidBeltGroup = new THREE.Group();
+            const asteroidCount = 240;
+            const rockGeo = new THREE.DodecahedronGeometry(0.065, 0);
+            const rockMat = new THREE.MeshStandardMaterial({ color: 0xa8a29e, roughness: 0.88, metalness: 0.12, flatShading: true });
+            const instancedAsteroids = new THREE.InstancedMesh(rockGeo, rockMat, asteroidCount);
+            const dummy = new THREE.Object3D();
+
+            for (let i = 0; i < asteroidCount; i++) {
+                const angle = (i / asteroidCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.22;
+                const radius = 8.45 + Math.random() * 1.15;
+                const ySpread = (Math.random() - 0.5) * 0.42;
+                dummy.position.set(Math.cos(angle) * radius, ySpread, Math.sin(angle) * radius);
+                dummy.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI);
+                const sx = 0.65 + Math.random() * 1.35;
+                const sy = 0.55 + Math.random() * 1.15;
+                const sz = 0.65 + Math.random() * 1.35;
+                dummy.scale.set(sx, sy, sz);
+                dummy.updateMatrix();
+                instancedAsteroids.setMatrixAt(i, dummy.matrix);
+            }
+            instancedAsteroids.instanceMatrix.needsUpdate = true;
+            asteroidBeltGroup.add(instancedAsteroids);
+
+            // Cincin debu tipis & collider klik untuk Sabuk Asteroid
+            const beltCollider = new THREE.Mesh(
+                new THREE.RingGeometry(8.35, 9.65, 96),
+                new THREE.MeshBasicMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.08, side: THREE.DoubleSide, depthWrite: false })
+            );
+            beltCollider.rotation.x = Math.PI / 2;
+            registerClickable(beltCollider, 'tatasurya', 'sabuk_asteroid');
+            asteroidBeltGroup.add(beltCollider);
+
+            // Jangkar Pin Sabuk Asteroid (ikut berputar pelan)
+            const beltAnchor = new THREE.Object3D();
+            beltAnchor.position.set(0, 0.15, 9.0);
+            asteroidBeltGroup.add(beltAnchor);
+            solarRefs.itemMeshes['sabuk_asteroid'] = beltAnchor;
+
+            solarRefs.asteroidBeltGroup = asteroidBeltGroup;
+            group.add(asteroidBeltGroup);
+
+            moduleGroups.tatasurya = group;
+            scene.add(group);
+        }
+
+        /**
+         * =====================================================================
+         * MODUL 2: GERHANA MATAHARI & BULAN (Umbra + Penumbra + Status Live)
+         * =====================================================================
+         */
+        function buildModuleGerhana() {
+            const group = new THREE.Group();
+            const earthTex = createEarthTexture();
+            const sunTex = createSunTexture();
+
+            // 1. Matahari di sisi kiri (x = -7.2) dengan korona bercahaya
+            const sunMesh = new THREE.Mesh(
+                new THREE.SphereGeometry(1.75, 36, 36),
+                new THREE.MeshBasicMaterial({ map: sunTex, color: 0xfffbeb })
+            );
+            sunMesh.position.set(-7.2, 0, 0);
+            sunMesh.add(createGlowSprite('#f59e0b', 6.8));
+            const sunCorona = new THREE.Mesh(
+                new THREE.SphereGeometry(2.02, 28, 28),
+                new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false })
+            );
+            sunMesh.add(sunCorona);
+            registerClickable(sunMesh, 'gerhana', 'g_matahari');
+            group.add(sunMesh);
+            eclipseRefs.sunMesh = sunMesh;
+
+            // 2. Bumi di pusat (x = 0)
+            const earthMesh = new THREE.Mesh(
+                new THREE.SphereGeometry(1.22, 36, 36),
+                new THREE.MeshStandardMaterial({ map: earthTex, roughness: 0.55 })
+            );
+            registerClickable(earthMesh, 'gerhana', 'g_bumi');
+            group.add(earthMesh);
+            eclipseRefs.earthMesh = earthMesh;
+
+            // Titik bayangan inti Umbra & cincin Penumbra pada Bumi (muncul saat Gerhana Matahari)
+            const shadowSpot = new THREE.Mesh(
+                new THREE.SphereGeometry(0.28, 20, 20),
+                new THREE.MeshBasicMaterial({ color: 0x020617, transparent: true, opacity: 0.88 })
+            );
+            shadowSpot.scale.set(0.3, 1, 1);
+            shadowSpot.position.set(-1.19, 0, 0);
+            shadowSpot.visible = false;
+            earthMesh.add(shadowSpot);
+            eclipseRefs.earthShadowSpot = shadowSpot;
+
+            const penumbraSpot = new THREE.Mesh(
+                new THREE.SphereGeometry(0.62, 20, 20),
+                new THREE.MeshBasicMaterial({ color: 0x1e293b, transparent: true, opacity: 0.42, depthWrite: false })
+            );
+            penumbraSpot.scale.set(0.26, 1, 1);
+            penumbraSpot.position.set(-1.17, 0, 0);
+            penumbraSpot.visible = false;
+            earthMesh.add(penumbraSpot);
+            eclipseRefs.earthPenumbraSpot = penumbraSpot;
+
+            // 3. Garis Orbit Bulan (radius 3.4)
+            const moonOrbit = new THREE.Mesh(
+                new THREE.RingGeometry(3.38, 3.43, 80),
+                new THREE.MeshBasicMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.35, side: THREE.DoubleSide })
+            );
+            moonOrbit.rotation.x = Math.PI / 2;
+            group.add(moonOrbit);
+
+            // 4. Bulan
+            const moonMesh = new THREE.Mesh(
+                new THREE.SphereGeometry(0.42, 28, 28),
+                new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.72 })
+            );
+            registerClickable(moonMesh, 'gerhana', 'g_bulan');
+            group.add(moonMesh);
+            eclipseRefs.moonMesh = moonMesh;
+
+            // 5a. Kerucut Bayangan UMBRA Bumi (bayangan inti gelap mengecil ke +X)
+            const umbraMat = new THREE.MeshBasicMaterial({
+                color: 0x090d1f,
+                transparent: true,
+                opacity: 0.62,
+                side: THREE.DoubleSide,
+                depthWrite: false
+            });
+            const earthUmbra = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 1.2, 5.4, 32, 1, true), umbraMat);
+            earthUmbra.rotation.z = -Math.PI / 2;
+            earthUmbra.position.set(2.75, 0, 0);
+            registerClickable(earthUmbra, 'gerhana', 'g_umbra');
+            group.add(earthUmbra);
+            eclipseRefs.earthUmbra = earthUmbra;
+
+            // 5b. Kerucut Bayangan PENUMBRA Bumi (bayangan kabur luar melebar ke +X)
+            const penumbraMat = new THREE.MeshBasicMaterial({
+                color: 0x64748b,
+                transparent: true,
+                opacity: 0.22,
+                side: THREE.DoubleSide,
+                depthWrite: false
+            });
+            const earthPenumbra = new THREE.Mesh(new THREE.CylinderGeometry(2.35, 1.22, 5.8, 32, 1, true), penumbraMat);
+            earthPenumbra.rotation.z = -Math.PI / 2;
+            earthPenumbra.position.set(2.95, 0, 0);
+            registerClickable(earthPenumbra, 'gerhana', 'g_penumbra');
+            group.add(earthPenumbra);
+            eclipseRefs.earthPenumbra = earthPenumbra;
+
+            // 6a. Kerucut Bayangan UMBRA Bulan (mengecil menjauhi Matahari ke +X)
+            const moonUmbra = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.06, 0.42, 2.6, 24, 1, true),
+                new THREE.MeshBasicMaterial({ color: 0x020617, transparent: true, opacity: 0.56, side: THREE.DoubleSide, depthWrite: false })
+            );
+            moonUmbra.rotation.z = -Math.PI / 2;
+            group.add(moonUmbra);
+            eclipseRefs.moonUmbra = moonUmbra;
+
+            // 6b. Kerucut Bayangan PENUMBRA Bulan (melebar kabur di luar Umbra Bulan)
+            const moonPenumbra = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.95, 0.42, 2.75, 24, 1, true),
+                new THREE.MeshBasicMaterial({ color: 0x64748b, transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false })
+            );
+            moonPenumbra.rotation.z = -Math.PI / 2;
+            group.add(moonPenumbra);
+            eclipseRefs.moonPenumbra = moonPenumbra;
+
+            // Set posisi awal ke 180° (Gerhana Matahari Total)
+            updateEclipsePositions();
+
+            group.visible = false;
+            moduleGroups.gerhana = group;
+            scene.add(group);
+        }
+
+        /**
+         * Memperbarui posisi Bulan, Umbra, Penumbra, & Status Live berdasarkan sudut 0° - 360°
+         * Konvensi sudut:
+         * - 180° = Bulan di (-3.4, 0, 0) tepat di antara Matahari (-7.2) dan Bumi (0) => GERHANA MATAHARI
+         * - 0° / 360° = Bulan di (+3.4, 0, 0) tepat di belakang Bumi dalam Umbra => GERHANA BULAN
+         */
+        function updateEclipsePositions() {
+            const deg = ((eclipseRefs.moonAngleDeg % 360) + 360) % 360;
+            const rad = THREE.MathUtils.degToRad(deg);
+            const r = 3.4;
+            const mx = Math.cos(rad) * r;
+            const mz = Math.sin(rad) * r;
+
+            eclipseRefs.moonMesh.position.set(mx, 0, mz);
+            eclipseRefs.moonUmbra.position.set(mx + 1.32, 0, mz);
+            if (eclipseRefs.moonPenumbra) {
+                eclipseRefs.moonPenumbra.position.set(mx + 1.4, 0, mz);
+            }
+
+            // Deteksi jarak sudut ke Gerhana Matahari (180°) dan Gerhana Bulan (0° / 360°)
+            const distSolar = Math.abs(deg - 180);
+            const distLunar = Math.min(deg, 360 - deg);
+
+            const statusDot = document.getElementById('eclipse-status-dot');
+            const statusText = document.getElementById('eclipse-status-text');
+
+            if (distSolar <= 6) {
+                // Gerhana Matahari Total
+                eclipseRefs.earthShadowSpot.visible = true;
+                eclipseRefs.earthShadowSpot.position.set(-1.19, 0, mz * 0.25);
+                eclipseRefs.earthPenumbraSpot.visible = true;
+                eclipseRefs.earthPenumbraSpot.position.set(-1.17, 0, mz * 0.28);
+                eclipseRefs.moonMesh.material.color.setHex(0xcbd5e1);
+                eclipseRefs.moonMesh.material.emissive.setHex(0x000000);
+
+                statusDot.className = 'w-3 h-3 rounded-full bg-amber-400 animate-pulse';
+                statusText.textContent = '☀ Gerhana Matahari Total (Bumi terkena Umbra Bulan)';
+            } else if (distSolar <= 16) {
+                // Gerhana Matahari Sebagian (Penumbra Bulan mengenai Bumi)
+                eclipseRefs.earthShadowSpot.visible = false;
+                eclipseRefs.earthPenumbraSpot.visible = true;
+                eclipseRefs.earthPenumbraSpot.position.set(-1.16, 0, Math.sign(mz) * Math.min(0.65, Math.abs(mz) * 0.45));
+                eclipseRefs.moonMesh.material.color.setHex(0xdbeafe);
+                eclipseRefs.moonMesh.material.emissive.setHex(0x000000);
+
+                statusDot.className = 'w-3 h-3 rounded-full bg-yellow-300 animate-pulse';
+                statusText.textContent = '🌤 Gerhana Matahari Sebagian (Wilayah Penumbra Bulan)';
+            } else if (distLunar <= 8) {
+                // Gerhana Bulan Total (efek merah tembaga / Blood Moon)
+                eclipseRefs.earthShadowSpot.visible = false;
+                eclipseRefs.earthPenumbraSpot.visible = false;
+                eclipseRefs.moonMesh.material.color.setHex(0xb91c1c);
+                eclipseRefs.moonMesh.material.emissive.setHex(0x7f1d1d);
+
+                statusDot.className = 'w-3 h-3 rounded-full bg-rose-500 animate-pulse';
+                statusText.textContent = '🌕 Gerhana Bulan Total (Bulan penuh di Umbra Bumi)';
+            } else if (distLunar <= 17) {
+                // Gerhana Bulan Sebagian
+                eclipseRefs.earthShadowSpot.visible = false;
+                eclipseRefs.earthPenumbraSpot.visible = false;
+                eclipseRefs.moonMesh.material.color.setHex(0xd97706);
+                eclipseRefs.moonMesh.material.emissive.setHex(0x451a03);
+
+                statusDot.className = 'w-3 h-3 rounded-full bg-orange-400 animate-pulse';
+                statusText.textContent = '🌖 Gerhana Bulan Sebagian (Sebagian masuk Umbra)';
+            } else if (distLunar <= 28) {
+                // Gerhana Bulan Penumbra
+                eclipseRefs.earthShadowSpot.visible = false;
+                eclipseRefs.earthPenumbraSpot.visible = false;
+                eclipseRefs.moonMesh.material.color.setHex(0x94a3b8);
+                eclipseRefs.moonMesh.material.emissive.setHex(0x0f172a);
+
+                statusDot.className = 'w-3 h-3 rounded-full bg-indigo-400';
+                statusText.textContent = '🌔 Gerhana Bulan Penumbra (Bayangan Kabur Bumi)';
+            } else {
+                // Fase Bulan Normal
+                eclipseRefs.earthShadowSpot.visible = false;
+                eclipseRefs.earthPenumbraSpot.visible = false;
+                eclipseRefs.moonMesh.material.color.setHex(0xe2e8f0);
+                eclipseRefs.moonMesh.material.emissive.setHex(0x000000);
+
+                statusDot.className = 'w-3 h-3 rounded-full bg-sky-400';
+                if (distSolar < 35) {
+                    statusText.textContent = '🌑 Fase Bulan Baru (Mendekati sejajar Matahari)';
+                } else if (distLunar < 45) {
+                    statusText.textContent = '🌕 Fase Bulan Purnama (Cahaya penuh di belakang Bumi)';
+                } else if ((deg >= 75 && deg <= 105) || (deg >= 255 && deg <= 285)) {
+                    statusText.textContent = '🌓 Fase Bulan Separuh (Kuartal — Sudut 90°)';
+                } else if (deg > 105 && deg < 255) {
+                    statusText.textContent = '🌒 Fase Bulan Sabit (Orbit Menuju / Lepas Bulan Baru)';
+                } else {
+                    statusText.textContent = '🌔 Fase Bulan Cembung (Orbit Menuju / Lepas Purnama)';
+                }
+            }
+        }
+
+        function setEclipsePreset(type) {
+            eclipseRefs.moonAngleDeg = (type === 'matahari') ? 180 : 0;
+            document.getElementById('slider-moon').value = eclipseRefs.moonAngleDeg;
+            document.getElementById('val-moon').textContent = `${eclipseRefs.moonAngleDeg}°`;
+            updateEclipsePositions();
+        }
+
+        /**
+         * =====================================================================
+         * MODUL 3: SIKLUS AIR (Diorama Pulau Cutaway 3D + 5 Tahap & Air Tanah)
+         * =====================================================================
+         */
+        function buildModuleSiklusAir() {
+            const group = new THREE.Group();
+
+            // 1. Dasar Blok Diorama (Tanah & Batuan Cutaway)
+            const dirtMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.88 });
+            const baseLand = new THREE.Mesh(new THREE.BoxGeometry(7.2, 1.35, 4.4), dirtMat);
+            baseLand.position.set(0, -0.68, 0);
+            registerClickable(baseLand, 'siklusair', 'infiltrasi');
+            group.add(baseLand);
+
+            // Lapisan batuan dasar gelap di bagian paling bawah cutaway
+            const bedrock = new THREE.Mesh(
+                new THREE.BoxGeometry(7.22, 0.34, 4.42),
+                new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.92 })
+            );
+            bedrock.position.set(0, -1.2, 0);
+            group.add(bedrock);
+
+            // 2. Lautan Biru di sisi kiri (x: -3.6 sampai -0.3)
+            const oceanMat = new THREE.MeshStandardMaterial({
+                color: 0x0284c7,
+                emissive: 0x0369a1,
+                emissiveIntensity: 0.18,
+                roughness: 0.22,
+                transparent: true,
+                opacity: 0.86
+            });
+            const oceanMesh = new THREE.Mesh(new THREE.BoxGeometry(3.45, 0.88, 4.44), oceanMat);
+            oceanMesh.position.set(-1.9, 0.12, 0);
+            registerClickable(oceanMesh, 'siklusair', 'evaporasi');
+            group.add(oceanMesh);
+            waterRefs.oceanMesh = oceanMesh;
+
+            // 3. Daratan Hijau & Bukit di sisi kanan
+            const grassMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.65 });
+            const landTop = new THREE.Mesh(new THREE.BoxGeometry(3.85, 0.55, 4.46), grassMat);
+            landTop.position.set(1.7, 0.22, 0);
+            registerClickable(landTop, 'siklusair', 'infiltrasi');
+            group.add(landTop);
+
+            // Bukit kecil di sisi depan-kanan tempat pepohonan rimbun (Transpirasi)
+            const hillMesh = new THREE.Mesh(
+                new THREE.CylinderGeometry(1.1, 1.65, 0.55, 10),
+                new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.72, flatShading: true })
+            );
+            hillMesh.position.set(1.35, 0.58, 1.15);
+            registerClickable(hillMesh, 'siklusair', 'transpirasi');
+            group.add(hillMesh);
+
+            // Gunung Stylized Low-Poly di pojok kanan belakang
+            const mountainMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.75, flatShading: true });
+            const mtn1 = new THREE.Mesh(new THREE.ConeGeometry(1.75, 2.75, 7), mountainMat);
+            mtn1.position.set(2.15, 1.65, -0.65);
+            registerClickable(mtn1, 'siklusair', 'presipitasi');
+            group.add(mtn1);
+
+            const mtn2 = new THREE.Mesh(new THREE.ConeGeometry(1.2, 1.85, 6), new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.75, flatShading: true }));
+            mtn2.position.set(0.95, 1.25, -1.05);
+            group.add(mtn2);
+
+            // Puncak Salju/Batu Terang Gunung
+            const snowCap = new THREE.Mesh(new THREE.ConeGeometry(0.55, 0.85, 7), new THREE.MeshStandardMaterial({ color: 0xf1f5f9, flatShading: true }));
+            snowCap.position.set(2.15, 2.62, -0.65);
+            group.add(snowCap);
+
+            // 4. Sungai Mengalir dari Gunung menuju Laut
+            const riverCurve = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(1.85, 1.6, -0.15),
+                new THREE.Vector3(1.3, 0.62, 0.35),
+                new THREE.Vector3(0.5, 0.52, 0.55),
+                new THREE.Vector3(-0.35, 0.48, 0.45)
+            ]);
+            waterRefs.riverCurve = riverCurve;
+            const riverMesh = new THREE.Mesh(
+                new THREE.TubeGeometry(riverCurve, 28, 0.16, 10, false),
+                new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.2 })
+            );
+            registerClickable(riverMesh, 'siklusair', 'infiltrasi');
+            group.add(riverMesh);
+
+            // 4b. Aliran Air Tanah Bercahaya (Infiltrasi / Akuifer di penampang depan tanah)
+            const groundwaterCurve = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(2.85, -0.15, 2.23),
+                new THREE.Vector3(1.85, -0.46, 2.23),
+                new THREE.Vector3(0.75, -0.58, 2.23),
+                new THREE.Vector3(-0.28, -0.52, 2.23)
+            ]);
+            waterRefs.groundwaterCurve = groundwaterCurve;
+
+            const aquiferMesh = new THREE.Mesh(
+                new THREE.TubeGeometry(groundwaterCurve, 32, 0.14, 10, false),
+                new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.78 })
+            );
+            registerClickable(aquiferMesh, 'siklusair', 'infiltrasi');
+            group.add(aquiferMesh);
+
+            // Aura lembut di sekeliling jalur air tanah agar jelas terlihat di proyektor
+            const aquiferGlow = new THREE.Mesh(
+                new THREE.TubeGeometry(groundwaterCurve, 32, 0.24, 10, false),
+                new THREE.MeshBasicMaterial({ color: 0x06b6d4, transparent: true, opacity: 0.26, depthWrite: false })
+            );
+            group.add(aquiferGlow);
+
+            // 5. Pepohonan 3D Rimbun & Semak di Bukit (Sumber Transpirasi)
+            const trunkMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.85 });
+            const foliageDarkMat = new THREE.MeshStandardMaterial({ color: 0x15803d, flatShading: true });
+            const foliageBrightMat = new THREE.MeshStandardMaterial({ color: 0x10b981, flatShading: true });
+            const treeSpecs = [
+                { x: 0.85, y: 0.78, z: 1.25, s: 1.12, type: 'pine' },
+                { x: 1.55, y: 0.82, z: 1.05, s: 1.25, type: 'broad' },
+                { x: 2.15, y: 0.62, z: 1.45, s: 1.05, type: 'pine' },
+                { x: 1.2,  y: 0.72, z: 1.68, s: 0.95, type: 'broad' },
+                { x: 2.85, y: 0.5,  z: 1.05, s: 1.1,  type: 'pine' },
+                { x: 0.35, y: 0.5,  z: -0.45, s: 0.95, type: 'pine' }
+            ];
+            treeSpecs.forEach(t => {
+                const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.065 * t.s, 0.095 * t.s, 0.42 * t.s, 7), trunkMat);
+                trunk.position.set(t.x, t.y + 0.18 * t.s, t.z);
+                registerClickable(trunk, 'siklusair', 'transpirasi');
+                group.add(trunk);
+
+                if (t.type === 'pine') {
+                    const tier1 = new THREE.Mesh(new THREE.ConeGeometry(0.34 * t.s, 0.62 * t.s, 7), foliageDarkMat);
+                    tier1.position.set(t.x, t.y + 0.56 * t.s, t.z);
+                    const tier2 = new THREE.Mesh(new THREE.ConeGeometry(0.25 * t.s, 0.52 * t.s, 7), foliageBrightMat);
+                    tier2.position.set(t.x, t.y + 0.92 * t.s, t.z);
+                    registerClickable(tier1, 'siklusair', 'transpirasi');
+                    registerClickable(tier2, 'siklusair', 'transpirasi');
+                    group.add(tier1, tier2);
+                } else {
+                    const crown1 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.32 * t.s, 0), foliageBrightMat);
+                    crown1.position.set(t.x, t.y + 0.65 * t.s, t.z);
+                    const crown2 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.22 * t.s, 0), foliageDarkMat);
+                    crown2.position.set(t.x + 0.18 * t.s, t.y + 0.55 * t.s, t.z + 0.1 * t.s);
+                    registerClickable(crown1, 'siklusair', 'transpirasi');
+                    registerClickable(crown2, 'siklusair', 'transpirasi');
+                    group.add(crown1, crown2);
+                }
+            });
+
+            // 6. Matahari Bersinar di Langit Kiri Atas
+            const sunGroup = new THREE.Group();
+            sunGroup.position.set(-2.95, 3.85, -0.8);
+            const sunMat = new THREE.MeshBasicMaterial({ color: 0xfde047 });
+            const sunCore = new THREE.Mesh(new THREE.SphereGeometry(0.62, 24, 24), sunMat);
+            registerClickable(sunCore, 'siklusair', 'evaporasi');
+            sunGroup.add(sunCore);
+
+            const sunRays = new THREE.Group();
+            const rayGeo = new THREE.ConeGeometry(0.11, 0.38, 8);
+            for (let i = 0; i < 10; i++) {
+                const a = (i / 10) * Math.PI * 2;
+                const ray = new THREE.Mesh(rayGeo, new THREE.MeshBasicMaterial({ color: 0xf59e0b }));
+                ray.position.set(Math.cos(a) * 0.88, Math.sin(a) * 0.88, 0);
+                ray.rotation.z = a - Math.PI / 2;
+                sunRays.add(ray);
+            }
+            sunGroup.add(sunRays);
+            waterRefs.sunRays = sunRays;
+            group.add(sunGroup);
+
+            // 7. Awan Putih (Kondensasi) & Awan Mendung Gelap (Presipitasi)
+            const makeCloud = (pos, mat, itemId) => {
+                const c = new THREE.Group();
+                c.position.set(...pos);
+                const puffs = [[0, 0, 0, 0.58], [-0.52, -0.08, 0.1, 0.44], [0.54, -0.06, -0.05, 0.46], [0.18, 0.22, 0.15, 0.42]];
+                puffs.forEach(([px, py, pz, r]) => {
+                    const m = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 16), mat);
+                    m.position.set(px, py, pz);
+                    registerClickable(m, 'siklusair', itemId);
+                    c.add(m);
+                });
+                return c;
+            };
+
+            const whiteCloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45 });
+            const darkCloudMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.6 });
+            waterRefs.darkCloudMat = darkCloudMat;
+
+            group.add(makeCloud([-0.45, 3.75, -0.2], whiteCloudMat, 'kondensasi'));
+            group.add(makeCloud([1.95, 3.65, -0.4], darkCloudMat, 'presipitasi'));
+
+            // 8. PARTIKEL ANIMASI SIKLUS AIR
+            // 8a. Uap Air biru-putih naik dari laut (Evaporasi)
+            const vaporGeo = new THREE.SphereGeometry(0.085, 10, 10);
+            const vaporMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.85 });
+            for (let i = 0; i < 16; i++) {
+                const p = new THREE.Mesh(vaporGeo, vaporMat);
+                p.userData = {
+                    baseX: -2.9 + (i % 4) * 0.65,
+                    baseZ: -1.0 + Math.floor(i / 4) * 0.65,
+                    offset: i / 16
+                };
+                group.add(p);
+                waterRefs.vaporParticles.push(p);
+            }
+
+            // 8b. Partikel Uap Hijau Muda naik dari pepohonan di bukit (Transpirasi)
+            const transpGeo = new THREE.SphereGeometry(0.08, 10, 10);
+            const transpMat = new THREE.MeshBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.88 });
+            for (let i = 0; i < 12; i++) {
+                const tSrc = treeSpecs[i % 5];
+                const tp = new THREE.Mesh(transpGeo, transpMat);
+                tp.userData = {
+                    baseX: tSrc.x + ((i % 3) - 1) * 0.16,
+                    baseY: tSrc.y + 0.85,
+                    baseZ: tSrc.z + (i % 2 === 0 ? 0.1 : -0.1),
+                    offset: i / 12
+                };
+                group.add(tp);
+                waterRefs.transpirationParticles.push(tp);
+            }
+
+            // 8c. Tetesan Hujan turun dari awan mendung ke gunung (Presipitasi)
+            const rainGeo = new THREE.CylinderGeometry(0.025, 0.025, 0.28, 6);
+            const rainMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+            for (let i = 0; i < 24; i++) {
+                const drop = new THREE.Mesh(rainGeo, rainMat);
+                drop.userData = {
+                    baseX: 1.2 + (i % 6) * 0.3,
+                    baseZ: -1.1 + Math.floor(i / 6) * 0.45,
+                    offset: Math.random()
+                };
+                group.add(drop);
+                waterRefs.rainParticles.push(drop);
+            }
+
+            // 8d. Aliran Air di Sungai menuju Laut
+            const flowGeo = new THREE.SphereGeometry(0.09, 10, 10);
+            const flowMat = new THREE.MeshBasicMaterial({ color: 0x7dd3fc });
+            for (let i = 0; i < 10; i++) {
+                const f = new THREE.Mesh(flowGeo, flowMat);
+                f.userData = { offset: i / 10 };
+                group.add(f);
+                waterRefs.flowParticles.push(f);
+            }
+
+            // 8e. Partikel Air Tanah Bercahaya (Infiltrasi) mengalir di bawah tanah menuju laut
+            const gwGeo = new THREE.SphereGeometry(0.095, 10, 10);
+            const gwMat = new THREE.MeshBasicMaterial({ color: 0xa5f3fc });
+            for (let i = 0; i < 10; i++) {
+                const g = new THREE.Mesh(gwGeo, gwMat);
+                g.userData = { offset: i / 10 };
+                group.add(g);
+                waterRefs.groundwaterParticles.push(g);
+            }
+
+            // 8f. Tetesan resapan vertikal dari permukaan tanah masuk ke jalur air tanah
+            const seepGeo = new THREE.SphereGeometry(0.055, 8, 8);
+            const seepMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.9 });
+            const seepXs = [2.45, 1.9, 1.35, 0.85, 0.35];
+            seepXs.forEach((sx, idx) => {
+                const sp = new THREE.Mesh(seepGeo, seepMat);
+                sp.userData = { baseX: sx, offset: idx / seepXs.length };
+                group.add(sp);
+                waterRefs.seepageParticles.push(sp);
+            });
+
+            group.visible = false;
+            moduleGroups.siklusair = group;
+            scene.add(group);
+        }
+
+        /**
+         * =====================================================================
+         * MODUL 4: LAPISAN BUMI (Cutaway 90° + Atmosfer + Konveksi Mantel + Bedah)
+         * =====================================================================
+         */
+        function buildModuleLapisanBumi() {
+            const group = new THREE.Group();
+            const earthTex = createEarthTexture();
+
+            /**
+             * Helper: Membuat lapisan bola 3/4 (irisan 90° terbuka menghadap kanan-depan-atas)
+             * lengkap dengan 2 bidang potongan (cap) agar tampak solid & rapi di proyektor
+             */
+            const createCutawayShell = (outerR, matOuter, matCut, itemId) => {
+                const shellGroup = new THREE.Group();
+
+                // Bola 3/4 (phiStart = 0.5*PI, phiLength = 1.5*PI => menyisakan kuadran depan-kanan terbuka)
+                const sphereGeo = new THREE.SphereGeometry(outerR, 44, 44, Math.PI * 0.5, Math.PI * 1.5, 0, Math.PI);
+                const sphereMesh = new THREE.Mesh(sphereGeo, matOuter);
+                registerClickable(sphereMesh, 'lapisanbumi', itemId);
+                shellGroup.add(sphereMesh);
+
+                // Bidang Potongan 1 (menghadap +Z di phi = 0.5*PI)
+                const cap1 = new THREE.Mesh(new THREE.CircleGeometry(outerR, 36, -Math.PI / 2, Math.PI), matCut);
+                cap1.position.z = 0.002;
+                registerClickable(cap1, 'lapisanbumi', itemId);
+                shellGroup.add(cap1);
+
+                // Bidang Potongan 2 (menghadap +X di phi = 2.0*PI)
+                const cap2 = new THREE.Mesh(new THREE.CircleGeometry(outerR, 36, -Math.PI / 2, Math.PI), matCut);
+                cap2.rotation.y = Math.PI / 2;
+                cap2.position.x = 0.002;
+                registerClickable(cap2, 'lapisanbumi', itemId);
+                shellGroup.add(cap2);
+
+                return shellGroup;
+            };
+
+            // 0. ATMOSFER (Halo Biru Transparan Pelindung Bumi)
+            const atmosphereGroup = new THREE.Group();
+            const atmoShell = new THREE.Mesh(
+                new THREE.SphereGeometry(3.26, 44, 44, Math.PI * 0.5, Math.PI * 1.5, 0, Math.PI),
+                new THREE.MeshBasicMaterial({
+                    color: 0x38bdf8,
+                    transparent: true,
+                    opacity: 0.22,
+                    side: THREE.DoubleSide,
+                    depthWrite: false
+                })
+            );
+            registerClickable(atmoShell, 'lapisanbumi', 'atmosfer');
+            atmosphereGroup.add(atmoShell);
+
+            const atmoOuterHalo = new THREE.Mesh(
+                new THREE.SphereGeometry(3.48, 36, 36),
+                new THREE.MeshBasicMaterial({
+                    color: 0x7dd3fc,
+                    transparent: true,
+                    opacity: 0.11,
+                    side: THREE.BackSide,
+                    depthWrite: false
+                })
+            );
+            atmosphereGroup.add(atmoOuterHalo);
+            earthRefs.atmosphereGroup = atmosphereGroup;
+            group.add(atmosphereGroup);
+
+            // 1. KERAK BUMI (Radius 3.0)
+            const crustOuterMat = new THREE.MeshStandardMaterial({ map: earthTex, roughness: 0.55 });
+            const crustCutMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.75, side: THREE.DoubleSide });
+            const crustGroup = createCutawayShell(3.0, crustOuterMat, crustCutMat, 'kerak');
+            group.add(crustGroup);
+
+            // 2. MANTEL BUMI (Radius 2.76 - Oranye Kemerahan + Cincin Konveksi Magma Bercahaya)
+            const mantleMat = new THREE.MeshStandardMaterial({
+                color: 0xea580c,
+                emissive: 0x9a3412,
+                emissiveIntensity: 0.28,
+                roughness: 0.45,
+                side: THREE.DoubleSide
+            });
+            const mantleGroup = createCutawayShell(2.76, mantleMat, mantleMat, 'mantel');
+
+            // Cincin-cincin Konveksi Magma Bercahaya di dalam Mantel (terlihat jelas di irisan cutaway)
+            const magmaMat1 = new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.78 });
+            const magmaMat2 = new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.72 });
+
+            const magmaRingSpecs = [
+                { r: 2.22, tube: 0.045, rotX: 0, rotY: 0, mat: magmaMat1, axis: 'z', speed: 0.5 },
+                { r: 2.22, tube: 0.045, rotX: 0, rotY: Math.PI / 2, mat: magmaMat1, axis: 'x', speed: -0.5 },
+                { r: 2.48, tube: 0.032, rotX: 0, rotY: 0, mat: magmaMat2, axis: 'z', speed: -0.35 },
+                { r: 2.48, tube: 0.032, rotX: 0, rotY: Math.PI / 2, mat: magmaMat2, axis: 'x', speed: 0.35 }
+            ];
+            magmaRingSpecs.forEach(spec => {
+                // Busur 180° tepat di bidang irisan Mantel (cap1 di Z=0.015, cap2 di X=0.015)
+                const arc = new THREE.Mesh(new THREE.TorusGeometry(spec.r, spec.tube, 10, 48, Math.PI), spec.mat);
+                arc.rotation.z = -Math.PI / 2;
+                arc.rotation.y = spec.rotY;
+                if (spec.rotY === 0) arc.position.z = 0.018;
+                else arc.position.x = 0.018;
+                arc.userData = { baseOpacity: spec.mat.opacity, phase: spec.r * 2 };
+                registerClickable(arc, 'lapisanbumi', 'mantel');
+                mantleGroup.add(arc);
+                earthRefs.magmaRings.push(arc);
+            });
+
+            // Sel konveksi melingkar kecil (loop panas magma) di penampang Mantel
+            const cellSpecs = [
+                { x: 2.18, y: 0.85, z: 0.025, ry: 0 },
+                { x: 2.18, y: -0.85, z: 0.025, ry: 0 },
+                { x: 0.025, y: 0.85, z: 2.18, ry: Math.PI / 2 },
+                { x: 0.025, y: -0.85, z: 2.18, ry: Math.PI / 2 }
+            ];
+            cellSpecs.forEach((cs, idx) => {
+                const cell = new THREE.Mesh(
+                    new THREE.TorusGeometry(0.28, 0.035, 8, 24),
+                    new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.8 })
+                );
+                cell.position.set(cs.x, cs.y, cs.z);
+                cell.rotation.y = cs.ry;
+                cell.userData = { isCell: true, phase: idx * 1.4 };
+                registerClickable(cell, 'lapisanbumi', 'mantel');
+                mantleGroup.add(cell);
+                earthRefs.magmaRings.push(cell);
+            });
+
+            group.add(mantleGroup);
+
+            // 3. INTI LUAR (Radius 1.68 - Oranye Terang)
+            const outerCoreMat = new THREE.MeshStandardMaterial({
+                color: 0xf59e0b,
+                emissive: 0xd97706,
+                emissiveIntensity: 0.55,
+                roughness: 0.3,
+                side: THREE.DoubleSide
+            });
+            const outerCoreGroup = createCutawayShell(1.68, outerCoreMat, outerCoreMat, 'intiluar');
+            group.add(outerCoreGroup);
+
+            // 4. INTI DALAM (Radius 0.92 - Bola Penuh Kuning Pijar)
+            const innerCoreGroup = new THREE.Group();
+            const innerCoreMat = new THREE.MeshStandardMaterial({
+                color: 0xfef08a,
+                emissive: 0xfacc15,
+                emissiveIntensity: 0.95,
+                roughness: 0.18
+            });
+            const innerCoreMesh = new THREE.Mesh(new THREE.SphereGeometry(0.92, 32, 32), innerCoreMat);
+            registerClickable(innerCoreMesh, 'lapisanbumi', 'intidalam');
+            innerCoreGroup.add(innerCoreMesh);
+            earthRefs.innerCoreMesh = innerCoreMesh;
+            group.add(innerCoreGroup);
+
+            // Simpan 4 grup lapisan padat/cair untuk animasi Mode Bedah (Exploded View)
+            earthRefs.layerGroups = [crustGroup, mantleGroup, outerCoreGroup, innerCoreGroup];
+
+            group.visible = false;
+            moduleGroups.lapisanbumi = group;
+            scene.add(group);
+        }
+
+        /**
+         * =====================================================================
+         * MANAJEMEN MODUL, TEMA ADAPTIF, PIN OVERLAY, & INFO CARD
+         * =====================================================================
+         */
+        function switchModule(key) {
+            if (!MODULES_DATA[key]) return;
+            currentModuleKey = key;
+
+            if (quizMode) toggleQuizMode();
+            closeInfoCard();
+
+            // 1. Tema Latar Adaptif (Space Dark vs Sky Light)
+            const isSpace = MODULES_DATA[key].theme === 'space';
+            document.body.classList.toggle('theme-space', isSpace);
+            document.body.classList.toggle('theme-sky', !isSpace);
+            starField.visible = isSpace;
+            spacePointLight.visible = isSpace;
+            hemiLight.intensity = isSpace ? 0.65 : 1.05;
+            dirLight.intensity = isSpace ? 0.85 : 1.05;
+
+            const subtitle = document.getElementById('brand-subtitle');
+            subtitle.classList.toggle('text-sky-400', isSpace);
+            subtitle.classList.toggle('text-sky-600', !isSpace);
+
+            // 2. Tampilkan Grup 3D Modul Aktif
+            Object.keys(moduleGroups).forEach(k => {
+                moduleGroups[k].visible = (k === key);
+            });
+
+            // 3. Perbarui Gaya Tab Aktif
+            document.querySelectorAll('.module-tab').forEach(btn => {
+                btn.classList.remove('bg-gradient-to-r', 'from-sky-500', 'to-indigo-500', 'text-white', 'shadow-md');
+                btn.classList.add('text-adaptive-muted');
+            });
+            const activeTab = document.getElementById(`tab-${key}`);
+            if (activeTab) {
+                activeTab.classList.add('bg-gradient-to-r', 'from-sky-500', 'to-indigo-500', 'text-white', 'shadow-md');
+                activeTab.classList.remove('text-adaptive-muted');
+            }
+
+            // 4. Tampilkan Kontrol Khusus Modul Aktif & Badge Gerhana
+            ['tatasurya', 'gerhana', 'siklusair', 'lapisanbumi'].forEach(k => {
+                document.getElementById(`ctrl-${k}`).classList.toggle('hidden', k !== key);
+            });
+            document.getElementById('eclipse-status-badge').classList.toggle('hidden', key !== 'gerhana');
+
+            rebuildPins();
+            resetCameraView();
+        }
+
+        function rebuildPins() {
+            const layer = document.getElementById('pins-layer');
+            layer.innerHTML = '';
+            pinElements = {};
+
+            MODULES_DATA[currentModuleKey].items.forEach(item => {
+                const pin = document.createElement('div');
+                pin.className = 'pin-marker';
+                pin.dataset.id = item.id;
+                pin.innerHTML = `
+                    <div class="pin-tooltip">${item.name}</div>
+                    <div class="pin-dot" style="background: ${item.color};">
+                        <span class="pin-num">${item.number}</span>
+                    </div>
+                `;
+                pin.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    handleItemInteract(item.id);
+                });
+                layer.appendChild(pin);
+                pinElements[item.id] = pin;
+            });
+            updatePinModeDisplay();
+        }
+
+        function handleItemInteract(itemId) {
+            const item = MODULES_DATA[currentModuleKey].items.find(i => i.id === itemId);
+            if (!item) return;
+
+            if (quizMode) {
+                checkQuizAnswer(item);
+            } else {
+                selectItem(item);
+            }
+        }
+
+        function selectItem(item) {
+            Object.keys(pinElements).forEach(k => {
+                pinElements[k].classList.toggle('active', k === item.id);
+            });
+
+            // Gerakkan kamera halus menyorot objek terpilih
+            const targetPos = getDynamicItemWorldPos(item);
+            const camOffset = item.camOffset ? item.camOffset.clone() : new THREE.Vector3(2.8, 2.2, 4.6);
+
+            cameraAnim.startPos.copy(camera.position);
+            cameraAnim.startTarget.copy(controls.target);
+            cameraAnim.endTarget.copy(targetPos);
+            cameraAnim.endPos.copy(targetPos).add(camOffset);
+            cameraAnim.progress = 0;
+            cameraAnim.active = true;
+
+            // Tampilkan Info Card
+            const badge = document.getElementById('info-badge');
+            badge.textContent = item.number;
+            badge.style.background = item.color;
+
+            document.getElementById('info-category').textContent = item.category;
+            document.getElementById('info-title').textContent = item.name;
+            document.getElementById('info-function').textContent = item.desc;
+            document.getElementById('info-fact').textContent = item.fact;
+
+            const card = document.getElementById('info-card');
+            card.classList.remove('opacity-0', 'translate-y-6', 'pointer-events-none');
+            card.classList.add('opacity-100', 'translate-y-0', 'pointer-events-auto');
+        }
+
+        function closeInfoCard() {
+            Object.keys(pinElements).forEach(k => pinElements[k].classList.remove('active'));
+            const card = document.getElementById('info-card');
+            card.classList.add('opacity-0', 'translate-y-6', 'pointer-events-none');
+            card.classList.remove('opacity-100', 'translate-y-0', 'pointer-events-auto');
+        }
+
+        function resetCameraView() {
+            closeInfoCard();
+            const def = MODULES_DATA[currentModuleKey].defaultCamera;
+            cameraAnim.startPos.copy(camera.position);
+            cameraAnim.startTarget.copy(controls.target);
+            cameraAnim.endPos.copy(def.pos);
+            cameraAnim.endTarget.copy(def.target);
+            cameraAnim.progress = 0;
+            cameraAnim.active = true;
+        }
+
+        /**
+         * Menghitung posisi dunia 3D aktual dari setiap item/pin di semua modul
+         */
+        function getDynamicItemWorldPos(item) {
+            const v = new THREE.Vector3();
+
+            if (currentModuleKey === 'tatasurya') {
+                const mesh = solarRefs.itemMeshes[item.id];
+                if (mesh) {
+                    mesh.getWorldPosition(v);
+                    if (item.id === 'matahari') v.y += 2.45;
+                    else if (item.id === 'sabuk_asteroid') v.y += 0.65;
+                    else v.y += 1.05;
+                }
+                return v;
+            }
+
+            if (currentModuleKey === 'gerhana') {
+                if (item.id === 'g_matahari') return new THREE.Vector3(-7.2, 2.2, 0);
+                if (item.id === 'g_bumi') return new THREE.Vector3(0, 1.55, 0);
+                if (item.id === 'g_bulan') {
+                    eclipseRefs.moonMesh.getWorldPosition(v);
+                    v.y += 0.78;
+                    return v;
+                }
+                if (item.id === 'g_umbra') return new THREE.Vector3(3.0, 0.55, 0);
+                if (item.id === 'g_penumbra') return new THREE.Vector3(4.35, 1.85, 0.4);
+            }
+
+            if (currentModuleKey === 'siklusair') {
+                return item.pinPos.clone();
+            }
+
+            if (currentModuleKey === 'lapisanbumi') {
+                v.copy(item.basePinPos);
+                // Geser ikut posisi Mode Bedah (Exploded View)
+                const offsetStep = item.layerIndex * 1.45 * earthRefs.explodeFactor;
+                v.x += offsetStep;
+                v.z += offsetStep * 0.55;
+                return v;
+            }
+
+            return v;
+        }
+
+        /**
+         * =====================================================================
+         * KONTROL DOCK BAWAH & FULLSCREEN
+         * =====================================================================
+         */
+        function toggleAnimation() {
+            isPlaying = !isPlaying;
+            document.getElementById('icon-pause').classList.toggle('hidden', !isPlaying);
+            document.getElementById('icon-play').classList.toggle('hidden', isPlaying);
+            document.getElementById('label-play-pause').textContent = isPlaying ? 'Jeda' : 'Putar';
+        }
+
+        function togglePins() {
+            showPins = !showPins;
+            document.getElementById('label-pins').textContent = showPins ? 'Pin Aktif' : 'Pin Mati';
+            document.getElementById('dot-pins').classList.toggle('bg-emerald-400', showPins);
+            document.getElementById('dot-pins').classList.toggle('bg-slate-400', !showPins);
+            updatePinModeDisplay();
+        }
+
+        function updatePinModeDisplay() {
+            MODULES_DATA[currentModuleKey].items.forEach(item => {
+                const el = pinElements[item.id];
+                if (!el) return;
+                const numSpan = el.querySelector('.pin-num');
+                const tooltip = el.querySelector('.pin-tooltip');
+                if (quizMode) {
+                    numSpan.textContent = '?';
+                    tooltip.style.display = 'none';
+                    el.style.display = 'block';
+                } else {
+                    numSpan.textContent = item.number;
+                    tooltip.style.display = '';
+                    el.style.display = showPins ? 'block' : 'none';
+                }
+            });
+        }
+
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(() => {
+                    showToast('Layar penuh tidak diizinkan pada jendela pratinjau ini.');
+                });
+            } else {
+                document.exitFullscreen();
+            }
+        }
+
+        function showToast(msg) {
+            const box = document.getElementById('toast-box');
+            box.textContent = msg;
+            box.classList.remove('opacity-0');
+            setTimeout(() => box.classList.add('opacity-0'), 2500);
+        }
+
+        /**
+         * =====================================================================
+         * MODE KUIS CEPAT (Skor Otomatis + Feedback + Konfeti)
+         * =====================================================================
+         */
+        function toggleQuizMode() {
+            quizMode = !quizMode;
+            clearTimeout(quizTimer);
+
+            const panel = document.getElementById('quiz-panel');
+            const labelD = document.getElementById('quiz-label-desktop');
+            const labelM = document.getElementById('quiz-label-mobile');
+            const eclipseBadge = document.getElementById('eclipse-status-badge');
+
+            if (quizMode) {
+                closeInfoCard();
+                resetCameraView();
+                if (labelD) labelD.textContent = 'Keluar Kuis';
+                if (labelM) labelM.textContent = 'Tutup';
+                eclipseBadge.classList.add('hidden');
+
+                panel.classList.remove('opacity-0', '-translate-y-4', 'pointer-events-none');
+                panel.classList.add('opacity-100', 'translate-y-0', 'pointer-events-auto');
+                restartQuiz();
+            } else {
+                if (labelD) labelD.textContent = 'Mode Kuis';
+                if (labelM) labelM.textContent = 'Kuis';
+                if (currentModuleKey === 'gerhana') eclipseBadge.classList.remove('hidden');
+
+                panel.classList.add('opacity-0', '-translate-y-4', 'pointer-events-none');
+                panel.classList.remove('opacity-100', 'translate-y-0', 'pointer-events-auto');
+            }
+            updatePinModeDisplay();
+        }
+
+        function restartQuiz() {
+            clearTimeout(quizTimer);
+            const allItems = [...MODULES_DATA[currentModuleKey].items].sort(() => Math.random() - 0.5);
+            // Batasi maksimal 5 soal per sesi agar seru di kelas
+            quizQuestions = allItems.slice(0, Math.min(5, allItems.length));
+            currentQuizIndex = 0;
+            quizScore = 0;
+            quizLocked = false;
+            document.getElementById('btn-restart-quiz').classList.add('hidden');
+            document.getElementById('quiz-hint').classList.remove('hidden');
+            showQuizQuestion();
+        }
+
+        function showQuizQuestion() {
+            quizLocked = false;
+            const total = quizQuestions.length;
+            const q = quizQuestions[currentQuizIndex];
+
+            document.getElementById('quiz-progress').textContent = `Soal ${currentQuizIndex + 1} / ${total}`;
+            document.getElementById('quiz-score').textContent = `${quizScore} / ${total}`;
+            document.getElementById('quiz-question').textContent = q.quiz;
+            document.getElementById('quiz-feedback').classList.add('hidden');
+        }
+
+        function checkQuizAnswer(clickedItem) {
+            if (quizLocked) return;
+
+            const total = quizQuestions.length;
+            const currentQ = quizQuestions[currentQuizIndex];
+            const panel = document.getElementById('quiz-panel');
+            const feedback = document.getElementById('quiz-feedback');
+
+            feedback.classList.remove('hidden', 'bg-emerald-500/20', 'text-emerald-400', 'bg-rose-500/20', 'text-rose-400', 'animate-shake');
+            panel.classList.remove('pulse-correct');
+
+            if (clickedItem.id === currentQ.id) {
+                quizLocked = true;
+                quizScore++;
+                document.getElementById('quiz-score').textContent = `${quizScore} / ${total}`;
+
+                feedback.classList.add('bg-emerald-500/20', 'text-emerald-400');
+                feedback.innerHTML = `🎉 <strong>Hebat! Benar sekali!</strong> Itu adalah <strong>${currentQ.name}</strong>.`;
+                panel.classList.add('pulse-correct');
+                spawnConfettiBurst();
+
+                quizTimer = setTimeout(() => {
+                    currentQuizIndex++;
+                    if (currentQuizIndex >= total) {
+                        showQuizSummary();
+                    } else {
+                        showQuizQuestion();
+                    }
+                }, 1350);
+            } else {
+                feedback.classList.add('bg-rose-500/20', 'text-rose-400', 'animate-shake');
+                feedback.innerHTML = `😊 <strong>Belum tepat!</strong> Yang kamu klik adalah <strong>${clickedItem.name}</strong>. Yuk coba lagi!`;
+            }
+        }
+
+        function showQuizSummary() {
+            const total = quizQuestions.length;
+            document.getElementById('quiz-progress').textContent = 'Kuis Selesai!';
+            document.getElementById('quiz-question').textContent = `Luar biasa! Kamu menyelesaikan tantangan dengan skor ${quizScore} / ${total}! 🌟`;
+
+            const feedback = document.getElementById('quiz-feedback');
+            feedback.classList.remove('hidden', 'bg-rose-500/20', 'text-rose-400');
+            feedback.classList.add('bg-emerald-500/20', 'text-emerald-400');
+            feedback.textContent = 'Klik "Ulangi Kuis" untuk bermain lagi atau coba modul Bumi & Antariksa lainnya.';
+
+            document.getElementById('quiz-hint').classList.add('hidden');
+            document.getElementById('btn-restart-quiz').classList.remove('hidden');
+            spawnConfettiBurst();
+        }
+
+        function spawnConfettiBurst() {
+            const colors = ['#38bdf8', '#f59e0b', '#10b981', '#ec4899', '#8b5cf6'];
+            const cx = window.innerWidth / 2;
+            const cy = 150;
+            for (let i = 0; i < 20; i++) {
+                const piece = document.createElement('div');
+                piece.className = 'confetti-piece';
+                piece.style.left = `${cx}px`;
+                piece.style.top = `${cy}px`;
+                piece.style.backgroundColor = colors[i % colors.length];
+                const angle = (Math.PI * 2 * i) / 20 + (Math.random() - 0.5) * 0.3;
+                const dist = 65 + Math.random() * 115;
+                piece.style.setProperty('--tx', `${Math.cos(angle) * dist}px`);
+                piece.style.setProperty('--ty', `${Math.sin(angle) * dist + 70}px`);
+                document.body.appendChild(piece);
+                setTimeout(() => piece.remove(), 1180);
+            }
+        }
+
+        /**
+         * =====================================================================
+         * EVENT LISTENERS (Resize, Fullscreen, Sliders, & Raycaster)
+         * =====================================================================
+         */
+        function setupEventListeners() {
+            const handleResize = () => {
+                const c = document.getElementById('canvas-container');
+                if (!c) return;
+                camera.aspect = c.clientWidth / c.clientHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(c.clientWidth, c.clientHeight);
+            };
+            window.addEventListener('resize', handleResize);
+            document.addEventListener('fullscreenchange', () => setTimeout(handleResize, 120));
+
+            // Slider 1: Kecepatan Orbit Tata Surya
+            document.getElementById('slider-orbit').addEventListener('input', (e) => {
+                solarRefs.orbitSpeed = parseFloat(e.target.value);
+                document.getElementById('val-orbit').textContent = `${solarRefs.orbitSpeed.toFixed(1)}x`;
+            });
+
+            // Slider 2: Posisi Bulan (0° - 360°)
+            document.getElementById('slider-moon').addEventListener('input', (e) => {
+                eclipseRefs.moonAngleDeg = parseInt(e.target.value, 10);
+                document.getElementById('val-moon').textContent = `${eclipseRefs.moonAngleDeg}°`;
+                updateEclipsePositions();
+            });
+
+            // Slider 3: Intensitas Panas & Hujan Siklus Air
+            document.getElementById('slider-weather').addEventListener('input', (e) => {
+                const val = parseInt(e.target.value, 10);
+                waterRefs.intensity = val / 100;
+                document.getElementById('val-weather').textContent = `${val}%`;
+                if (waterRefs.darkCloudMat) {
+                    const shade = Math.max(0.18, 0.48 - (waterRefs.intensity - 0.2) * 0.16);
+                    waterRefs.darkCloudMat.color.setRGB(shade, shade * 1.08, shade * 1.2);
+                }
+            });
+
+            // Slider 4: Mode Bedah Lapisan Bumi
+            document.getElementById('slider-explode').addEventListener('input', (e) => {
+                const val = parseInt(e.target.value, 10);
+                earthRefs.targetExplodeFactor = val / 100;
+                document.getElementById('val-explode').textContent = `${val}%`;
+            });
+
+            // Raycasting Klik / Tap 3D
+            const domEl = renderer.domElement;
+            domEl.addEventListener('pointerdown', (e) => {
+                pointerDownPos.x = e.clientX;
+                pointerDownPos.y = e.clientY;
+                cameraAnim.active = false;
+            });
+
+            domEl.addEventListener('pointerup', (e) => {
+                if (Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y) < 7) {
+                    const rect = domEl.getBoundingClientRect();
+                    pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+                    pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+                    raycaster.setFromCamera(pointer, camera);
+
+                    const hits = raycaster.intersectObjects(interactiveMeshes[currentModuleKey], false);
+                    if (hits.length > 0 && hits[0].object.userData.itemId) {
+                        handleItemInteract(hits[0].object.userData.itemId);
+                    }
+                }
+            });
+        }
+
+        /**
+         * Proyeksi posisi 3D Pin ke layar 2D
+         */
+        function updatePinsScreenPositions() {
+            const w = window.innerWidth;
+            const h = window.innerHeight;
+            const v = new THREE.Vector3();
+
+            MODULES_DATA[currentModuleKey].items.forEach(item => {
+                const el = pinElements[item.id];
+                if (!el) return;
+                if (!quizMode && !showPins) return;
+
+                v.copy(getDynamicItemWorldPos(item));
+                v.project(camera);
+
+                if (v.z > 1) {
+                    el.style.opacity = '0';
+                    el.style.pointerEvents = 'none';
+                    return;
+                }
+
+                const x = Math.min(w - 22, Math.max(22, (v.x * 0.5 + 0.5) * w));
+                const y = Math.min(h - 22, Math.max(22, (-v.y * 0.5 + 0.5) * h));
+                el.style.left = `${x}px`;
+                el.style.top = `${y}px`;
+                el.style.opacity = '1';
+                el.style.pointerEvents = 'auto';
+            });
+        }
+
+        /**
+         * =====================================================================
+         * LOOP ANIMASI UTAMA (60 FPS)
+         * =====================================================================
+         */
+        function animate() {
+            requestAnimationFrame(animate);
+            const delta = clock.getDelta();
+            if (isPlaying) animTime += delta;
+
+            // Rotasi bintang ruang angkasa sangat pelan
+            if (starField && starField.visible) {
+                starField.rotation.y += delta * 0.012;
+            }
+
+            // --- ANIMASI MODUL 1: TATA SURYA ---
+            if (currentModuleKey === 'tatasurya' && isPlaying) {
+                if (solarRefs.sunMesh) solarRefs.sunMesh.rotation.y += delta * 0.25;
+                if (solarRefs.sunCoronaInner && solarRefs.sunCoronaOuter) {
+                    const pulse = 1 + Math.sin(animTime * 2.4) * 0.035;
+                    solarRefs.sunCoronaInner.scale.set(pulse, pulse, pulse);
+                    solarRefs.sunCoronaOuter.scale.set(1 + Math.cos(animTime * 1.8) * 0.045, 1 + Math.cos(animTime * 1.8) * 0.045, 1 + Math.cos(animTime * 1.8) * 0.045);
+                }
+                if (solarRefs.sunHalo) {
+                    const haloScale = 8.4 + Math.sin(animTime * 2.1) * 0.45;
+                    solarRefs.sunHalo.scale.set(haloScale, haloScale, 1);
+                }
+                if (solarRefs.asteroidBeltGroup) {
+                    solarRefs.asteroidBeltGroup.rotation.y += delta * 0.14 * Math.max(0.25, solarRefs.orbitSpeed);
+                }
+                solarRefs.planets.forEach(p => {
+                    p.pivot.rotation.y += delta * p.speed * solarRefs.orbitSpeed * 0.55;
+                    p.mesh.rotation.y += delta * 0.8;
+                    if (p.moonPivot) p.moonPivot.rotation.y += delta * 2.4 * Math.max(0.4, solarRefs.orbitSpeed);
+                });
+            }
+
+            // --- ANIMASI MODUL 2: GERHANA ---
+            if (currentModuleKey === 'gerhana' && isPlaying) {
+                if (eclipseRefs.earthMesh) eclipseRefs.earthMesh.rotation.y += delta * 0.45;
+                if (eclipseRefs.sunMesh) eclipseRefs.sunMesh.rotation.y += delta * 0.15;
+            }
+
+            // --- ANIMASI MODUL 3: SIKLUS AIR ---
+            if (currentModuleKey === 'siklusair' && isPlaying) {
+                const spd = waterRefs.intensity;
+                if (waterRefs.sunRays) waterRefs.sunRays.rotation.z += delta * 0.55 * spd;
+
+                // Uap air biru-putih naik dari laut (Evaporasi)
+                waterRefs.vaporParticles.forEach(p => {
+                    const t = (animTime * 0.28 * spd + p.userData.offset) % 1;
+                    p.position.set(
+                        p.userData.baseX + t * 1.15 + Math.sin(animTime * 3 + p.userData.offset * 10) * 0.12,
+                        0.65 + t * 2.9,
+                        p.userData.baseZ
+                    );
+                    const s = Math.sin(t * Math.PI);
+                    p.scale.set(s, s, s);
+                });
+
+                // Uap hijau muda naik dari pepohonan di bukit (Transpirasi)
+                waterRefs.transpirationParticles.forEach(tp => {
+                    const t = (animTime * 0.26 * spd + tp.userData.offset) % 1;
+                    tp.position.set(
+                        tp.userData.baseX - t * 0.85 + Math.sin(animTime * 2.6 + tp.userData.offset * 9) * 0.1,
+                        tp.userData.baseY + t * 2.15,
+                        tp.userData.baseZ - t * 0.9
+                    );
+                    const s = Math.sin(t * Math.PI);
+                    tp.scale.set(s, s, s);
+                });
+
+                // Hujan turun di gunung (Presipitasi)
+                waterRefs.rainParticles.forEach(drop => {
+                    const t = (animTime * 0.72 * spd + drop.userData.offset) % 1;
+                    drop.position.set(
+                        drop.userData.baseX,
+                        3.35 - t * 2.25,
+                        drop.userData.baseZ
+                    );
+                });
+
+                // Aliran sungai kembali ke laut
+                waterRefs.flowParticles.forEach(f => {
+                    const t = (animTime * 0.35 * spd + f.userData.offset) % 1;
+                    f.position.copy(waterRefs.riverCurve.getPoint(t));
+                    f.position.y += 0.12;
+                });
+
+                // Aliran air tanah bercahaya (Infiltrasi) di bawah tanah kembali ke laut
+                if (waterRefs.groundwaterCurve) {
+                    waterRefs.groundwaterParticles.forEach(g => {
+                        const t = (animTime * 0.24 * spd + g.userData.offset) % 1;
+                        g.position.copy(waterRefs.groundwaterCurve.getPoint(t));
+                        g.position.z += 0.04;
+                        const s = 0.75 + Math.sin(t * Math.PI) * 0.45;
+                        g.scale.set(s, s, s);
+                    });
+                }
+
+                // Tetesan resapan air hujan vertikal masuk ke tanah
+                waterRefs.seepageParticles.forEach(sp => {
+                    const t = (animTime * 0.32 * spd + sp.userData.offset) % 1;
+                    sp.position.set(sp.userData.baseX, 0.32 - t * 0.82, 2.23);
+                    const s = Math.sin(t * Math.PI);
+                    sp.scale.set(s, s, s);
+                });
+            }
+
+            // --- ANIMASI MODUL 4: LAPISAN BUMI ---
+            if (currentModuleKey === 'lapisanbumi') {
+                earthRefs.explodeFactor += (earthRefs.targetExplodeFactor - earthRefs.explodeFactor) * 0.09;
+                if (earthRefs.atmosphereGroup) {
+                    const atmoStep = -0.35 * 1.45 * earthRefs.explodeFactor;
+                    earthRefs.atmosphereGroup.position.set(atmoStep, 0, atmoStep * 0.55);
+                }
+                earthRefs.layerGroups.forEach((grp, idx) => {
+                    // Geser setiap lapisan secara bertahap agar keempat lapisan konsentris jelas terlihat di proyektor
+                    const step = idx * 1.45 * earthRefs.explodeFactor;
+                    grp.position.set(step, 0, step * 0.55);
+                });
+
+                if (isPlaying && earthRefs.innerCoreMesh) {
+                    const pulse = 1 + Math.sin(animTime * 3.2) * 0.035;
+                    earthRefs.innerCoreMesh.scale.set(pulse, pulse, pulse);
+                }
+
+                if (isPlaying && earthRefs.magmaRings.length > 0) {
+                    earthRefs.magmaRings.forEach(ring => {
+                        const phase = ring.userData.phase || 0;
+                        if (ring.userData.isCell) {
+                            const s = 0.92 + Math.sin(animTime * 2.8 + phase) * 0.12;
+                            ring.scale.set(s, s, s);
+                            ring.material.opacity = 0.55 + Math.sin(animTime * 3.2 + phase) * 0.28;
+                        } else {
+                            ring.material.opacity = 0.5 + Math.sin(animTime * 2.4 + phase) * 0.28;
+                        }
+                    });
+                }
+            }
+
+            // Transisi Kamera Halus
+            if (cameraAnim.active) {
+                cameraAnim.progress += 0.05;
+                const ease = 1 - Math.pow(1 - Math.min(cameraAnim.progress, 1), 3);
+                camera.position.lerpVectors(cameraAnim.startPos, cameraAnim.endPos, ease);
+                controls.target.lerpVectors(cameraAnim.startTarget, cameraAnim.endTarget, ease);
+                if (cameraAnim.progress >= 1) cameraAnim.active = false;
+            }
+
+            controls.update();
+            renderer.render(scene, camera);
+            updatePinsScreenPositions();
+        }
+    </script>
+    <script src="assets/lab-shared.js"></script>
+</body>
+</html>

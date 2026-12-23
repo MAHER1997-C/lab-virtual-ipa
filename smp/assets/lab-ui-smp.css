@@ -1,0 +1,149 @@
+/**
+ * Lab Virtual 3D IPA SMP/MTs — Premium Visual UI & Quiz Anti-Overlap Stylesheet
+ */
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap');
+
+body {
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif !important;
+}
+
+/* Pulse Ring pada Pin Hotspot 3D */
+@keyframes labPinPulse {
+    0% { transform: scale(1); opacity: 0.65; }
+    70% { transform: scale(1.75); opacity: 0; }
+    100% { transform: scale(1.75); opacity: 0; }
+}
+
+.pin-dot {
+    position: relative;
+    transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.22s ease !important;
+}
+
+.pin-dot::after {
+    content: '';
+    position: absolute;
+    inset: -2px;
+    border-radius: 9999px;
+    border: 2.5px solid rgba(255, 255, 255, 0.82);
+    animation: labPinPulse 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    pointer-events: none;
+}
+
+.pin-marker:hover .pin-dot,
+.pin-marker.active .pin-dot {
+    transform: scale(1.25) !important;
+}
+
+.pin-marker.active .pin-dot::after {
+    animation-duration: 1.2s;
+    border-color: #fde047;
+}
+
+/* Konfeti Kuis 100% CSS/DOM ringan */
+.lab-confetti {
+    position: fixed;
+    top: -12px;
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    pointer-events: none;
+    z-index: 60;
+    animation: labConfettiFall 1.9s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+}
+
+@keyframes labConfettiFall {
+    0% { transform: translateY(0) rotate(0deg) scale(1); opacity: 1; }
+    100% { transform: translateY(95vh) rotate(540deg) scale(0.75); opacity: 0; }
+}
+
+/* =========================================================================
+   ANTI-TUMPUK MODE KUIS & POSISI SAMPING KANAN (STANDAR PROYEKTOR KELAS)
+   ========================================================================= */
+#quiz-panel {
+    z-index: 40 !important;
+    max-height: calc(100vh - 190px);
+    overflow-y: auto;
+}
+
+@media (min-width: 640px) {
+    #quiz-panel {
+        left: auto !important;
+        right: 1.25rem !important;
+        width: 25rem !important;
+        max-width: calc(100vw - 2.5rem) !important;
+        padding: 1.35rem 1.5rem !important;
+        transform: translateY(0) !important;
+    }
+
+    #quiz-panel #quiz-question {
+        font-size: 1.05rem !important;
+        line-height: 1.45 !important;
+    }
+
+    #quiz-panel.opacity-0 {
+        transform: translateX(18px) !important;
+    }
+
+    #info-card {
+        max-height: calc(100vh - 210px);
+        overflow-y: auto;
+    }
+}
+
+@media (max-width: 639px) {
+    #quiz-panel {
+        left: 0.75rem !important;
+        right: 0.75rem !important;
+        width: auto !important;
+        padding: 0.85rem 1rem !important;
+    }
+}
+
+/* Sembunyikan badge yang bertumpuk saat Mode Kuis aktif */
+body.lab-quiz-active #live-status-badge,
+body.lab-quiz-active #quran-pill-banner,
+body.lab-quiz-active #info-card {
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+}
+
+/* =========================================================================
+   MODE PERBESAR TEKS (PROYEKTOR KELAS) UNTUK INFO CARD & KOTAK KUIS
+   ========================================================================= */
+#info-card.lab-panel-enlarged {
+    width: min(32rem, calc(100vw - 2rem)) !important;
+    padding: 1.6rem !important;
+}
+
+#info-card.lab-panel-enlarged #info-title {
+    font-size: 1.45rem !important;
+    line-height: 1.25 !important;
+}
+
+#info-card.lab-panel-enlarged #info-desc,
+#info-card.lab-panel-enlarged #info-function,
+#info-card.lab-panel-enlarged #info-fact {
+    font-size: 1.06rem !important;
+    line-height: 1.62 !important;
+}
+
+#quiz-panel.lab-panel-enlarged {
+    width: min(34rem, calc(100vw - 2rem)) !important;
+    padding: 1.65rem 1.8rem !important;
+}
+
+#quiz-panel.lab-panel-enlarged #quiz-question {
+    font-size: 1.32rem !important;
+    line-height: 1.48 !important;
+}
+
+#quiz-panel.lab-panel-enlarged #quiz-feedback,
+#quiz-panel.lab-panel-enlarged #btn-next-quiz {
+    font-size: 1.02rem !important;
+}
+
+#quiz-panel.lab-panel-enlarged #quiz-score {
+    font-size: 1.1rem !important;
+    padding: 0.2rem 0.7rem !important;
+}

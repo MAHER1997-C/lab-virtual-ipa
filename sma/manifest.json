@@ -1,0 +1,21 @@
+{
+  "name": "Lab Virtual 3D IPA SMA/MA",
+  "short_name": "Lab IPA SMA",
+  "description": "Paket Media Ajar Interaktif 360° — 4 Seri Lengkap (12 Modul Praktikum 3D Biologi, Kimia, & Fisika Terintegrasi Al-Qur'an) untuk Fase E & F (Kelas 10, 11, dan 12 SMA/MA).",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f8fafc",
+  "theme_color": "#4338ca",
+  "lang": "id",
+  "categories": ["education", "science"],
+  "icons": [
+    {
+      "src": "assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

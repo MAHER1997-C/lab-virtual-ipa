@@ -1,0 +1,2110 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Lab Virtual 3D IPA SMP — Seri 3: Materi, Atom &amp; Molekul (Integrasi Al-Qur'an)</title>
+    <meta name="theme-color" content="#0f766e">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+    <link rel="stylesheet" href="assets/lab-ui-smp.css">
+
+    <!-- Google Fonts: Plus Jakarta Sans untuk antarmuka modern & Amiri untuk kaligrafi Arab -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Three.js r128 & OrbitControls CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                        arabic: ['"Amiri"', 'serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Latar belakang studio terang lembut agar objek 3D sangat kontras di proyektor kelas */
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: radial-gradient(circle at 50% 34%, #ffffff 0%, #f8fafc 44%, #e0f2fe 100%);
+            color: #0f172a;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        /* Kontainer kanvas Three.js penuh */
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            touch-action: none;
+        }
+
+        /* Kanvas Konfeti Kuis */
+        #confetti-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 70;
+            pointer-events: none;
+        }
+
+        /* Kartu Glassmorphism lembut tanpa garis tepi kaku */
+        .studio-card {
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            box-shadow: 0 16px 40px rgba(15, 23, 42, 0.09), 0 4px 12px rgba(15, 23, 42, 0.04);
+        }
+
+        .studio-pill {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.09), 0 2px 6px rgba(15, 23, 42, 0.04);
+        }
+
+        /* Tombol Gradien Zamrud-Emas untuk Tadabbur Al-Qur'an */
+        .quran-btn {
+            background: linear-gradient(135deg, #059669 0%, #0d9488 55%, #d97706 100%);
+            box-shadow: 0 8px 22px rgba(5, 150, 105, 0.30);
+        }
+        .quran-btn:hover {
+            filter: brightness(1.06);
+        }
+
+        .arabic-text {
+            font-family: 'Amiri', serif;
+            direction: rtl;
+            line-height: 2.15;
+        }
+
+        /* Range Slider Modern */
+        input[type="range"].lab-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 7px;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #bae6fd, #c7d2fe);
+            outline: none;
+            cursor: pointer;
+        }
+
+        input[type="range"].lab-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #2563eb, #4f46e5);
+            box-shadow: 0 2px 10px rgba(37, 99, 235, 0.42), 0 0 0 3px #ffffff;
+            cursor: pointer;
+            transition: transform 0.15s ease;
+        }
+
+        input[type="range"].lab-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.18);
+        }
+
+        input[type="range"].lab-slider::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            border: 3px solid #ffffff;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #2563eb, #4f46e5);
+            box-shadow: 0 2px 10px rgba(37, 99, 235, 0.42);
+            cursor: pointer;
+        }
+
+        /* Pin / Hotspot 3D Interaktif */
+        .pin-marker {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            pointer-events: auto;
+            cursor: pointer;
+            z-index: 15;
+            transition: opacity 0.2s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .pin-dot {
+            width: 30px;
+            height: 30px;
+            border-radius: 9999px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 800;
+            color: #ffffff;
+            box-shadow: 0 6px 18px rgba(15, 23, 42, 0.24), 0 0 0 3px rgba(255, 255, 255, 0.96);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .pin-marker:hover .pin-dot,
+        .pin-marker.active .pin-dot {
+            transform: scale(1.24);
+            box-shadow: 0 8px 24px rgba(37, 99, 235, 0.42), 0 0 0 4px #ffffff;
+        }
+
+        .pin-tooltip {
+            position: absolute;
+            left: 50%;
+            bottom: calc(100% + 8px);
+            transform: translateX(-50%) translateY(4px);
+            white-space: nowrap;
+            padding: 5px 12px;
+            border-radius: 9999px;
+            font-size: 11.5px;
+            font-weight: 700;
+            background: rgba(15, 23, 42, 0.92);
+            color: #ffffff;
+            box-shadow: 0 8px 20px rgba(15, 23, 42, 0.22);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+        }
+
+        .pin-marker:hover .pin-tooltip,
+        .pin-marker.active .pin-tooltip {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* Label Sudut 3D Mengambang (Khusus Modul Molekul) */
+        .angle-badge-3d {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            z-index: 12;
+            padding: 4px 10px;
+            border-radius: 9999px;
+            font-size: 12px;
+            font-weight: 800;
+            color: #0369a1;
+            background: rgba(255, 255, 255, 0.92);
+            box-shadow: 0 6px 18px rgba(14, 165, 233, 0.22);
+        }
+
+        /* Sembunyikan Scrollbar Horizontal */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* Animasi getar untuk jawaban kuis salah */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-6px); }
+            40% { transform: translateX(6px); }
+            60% { transform: translateX(-4px); }
+            80% { transform: translateX(4px); }
+        }
+        .animate-shake { animation: shake 0.38s ease-in-out; }
+    </style>
+</head>
+<body>
+
+    <!-- Kontainer Kanvas Three.js -->
+    <div id="canvas-container"></div>
+
+    <!-- Kanvas Konfeti Kuis -->
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- Lapisan Overlay Pin 3D & Label Sudut -->
+    <div id="pins-layer" class="fixed inset-0 pointer-events-none z-10 overflow-hidden"></div>
+    <div id="angle-label-3d" class="angle-badge-3d hidden">104,5°</div>
+
+    <!-- Header Atas: Judul, Tab 3 Modul, Tadabbur Al-Qur'an, Mode Kuis, Layar Penuh -->
+    <header class="fixed top-3 left-3 right-3 sm:top-4 sm:left-5 sm:right-5 z-30 flex flex-col xl:flex-row items-center justify-between gap-2.5 pointer-events-none">
+
+        <!-- Kiri: Brand & Tombol Aksi Mobile -->
+        <div class="w-full xl:w-auto flex items-center justify-between gap-2 pointer-events-auto">
+            <div class="studio-card rounded-2xl px-3.5 py-2 sm:px-4 sm:py-2.5 flex items-center gap-3">
+                <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-cyan-500 via-blue-600 to-indigo-600 flex items-center justify-center shadow-md shadow-blue-500/25 shrink-0">
+                    <!-- Ikon Atom SVG -->
+                    <svg class="w-5 h-5 sm:w-6 sm:h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
+                        <circle cx="12" cy="12" r="2.2" fill="currentColor" />
+                        <ellipse cx="12" cy="12" rx="9" ry="3.8" transform="rotate(30 12 12)" />
+                        <ellipse cx="12" cy="12" rx="9" ry="3.8" transform="rotate(-30 12 12)" />
+                        <ellipse cx="12" cy="12" rx="9" ry="3.8" transform="rotate(90 12 12)" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-xs sm:text-sm font-extrabold tracking-tight text-slate-800 leading-tight">Lab Virtual 3D IPA SMP</h1>
+                    <p class="text-[11px] font-bold text-blue-700 leading-tight">Seri 3: Materi, Atom &amp; Molekul • Kelas 7 &amp; 9</p>
+                </div>
+            </div>
+
+            <!-- Tombol Aksi Mobile/Tablet -->
+            <div class="flex items-center gap-1.5 xl:hidden">
+                <button onclick="openQuranModal()" class="quran-btn active:scale-95 transition-all rounded-2xl px-2.5 py-2.5 text-xs font-extrabold text-white flex items-center gap-1">
+                    <span>📖</span>
+                    <span class="hidden sm:inline">Tadabbur</span>
+                </button>
+                <button onclick="toggleQuizMode()" id="btn-quiz-mobile" class="studio-pill active:scale-95 transition-all rounded-2xl px-2.5 py-2.5 text-xs font-extrabold text-amber-600 flex items-center gap-1">
+                    <span>🎯</span>
+                    <span id="quiz-label-mobile">Kuis</span>
+                </button>
+                <button onclick="toggleFullscreen()" title="Layar Penuh" class="studio-pill active:scale-95 transition-all rounded-2xl p-2.5 text-slate-700">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Tengah: 3 Tab Navigasi Modul -->
+        <nav class="w-full xl:w-auto flex justify-center pointer-events-auto">
+            <div class="studio-card rounded-2xl p-1.5 flex items-center gap-1 overflow-x-auto no-scrollbar max-w-full">
+                <button onclick="switchModule('atom')" id="tab-atom" class="module-tab shrink-0 px-3.5 py-2 sm:px-4 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-cyan-500"></span>
+                    <span>1. Model Atom Bohr</span>
+                </button>
+                <button onclick="switchModule('molekul')" id="tab-molekul" class="module-tab shrink-0 px-3.5 py-2 sm:px-4 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+                    <span>2. Geometri Molekul</span>
+                </button>
+                <button onclick="switchModule('kristal')" id="tab-kristal" class="module-tab shrink-0 px-3.5 py-2 sm:px-4 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                    <span>3. Kristal Ionik (NaCl)</span>
+                </button>
+            </div>
+        </nav>
+
+        <!-- Kanan Desktop: Tadabbur Al-Qur'an, Mode Kuis, Layar Penuh -->
+        <div class="hidden xl:flex items-center gap-2 pointer-events-auto">
+            <button onclick="openQuranModal()" class="quran-btn active:scale-95 transition-all rounded-2xl px-4 py-2.5 text-sm font-extrabold text-white flex items-center gap-2">
+                <span>📖</span>
+                <span>Tadabbur Al-Qur'an</span>
+            </button>
+            <button onclick="toggleQuizMode()" id="btn-quiz-desktop" class="studio-pill hover:bg-white active:scale-95 transition-all rounded-2xl px-3.5 py-2.5 text-sm font-extrabold text-amber-600 flex items-center gap-1.5">
+                <span>🎯</span>
+                <span id="quiz-label-desktop">Mode Kuis</span>
+            </button>
+            <button onclick="toggleFullscreen()" title="Layar Penuh untuk Proyektor" class="studio-pill hover:bg-white active:scale-95 transition-all rounded-2xl px-3.5 py-2.5 text-sm font-bold text-slate-700 flex items-center gap-1.5">
+                <span>⛶</span>
+                <span class="hidden 2xl:inline">Layar Penuh</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Badge Penjelas Status Real-Time (Atas Tengah) -->
+    <div id="live-status-badge" class="fixed top-28 xl:top-24 left-1/2 -translate-x-1/2 z-20 studio-card rounded-2xl px-4 py-2 flex items-center gap-2.5 max-w-[92vw] pointer-events-none transition-all duration-300">
+        <span id="status-dot" class="w-3 h-3 rounded-full bg-cyan-500 shrink-0"></span>
+        <div class="text-xs sm:text-sm leading-tight">
+            <span id="status-title" class="font-extrabold text-slate-800">Model Atom Bohr — Karbon (C)</span>
+            <span id="status-sub" class="hidden sm:inline font-medium text-slate-500 ml-1.5">— Konfigurasi elektron: K=2, L=4 (4 elektron valensi).</span>
+        </div>
+    </div>
+
+    <!-- Kartu Data Konfigurasi Elektron Otomatis (Kiri Atas, khusus Modul 1: Model Atom Bohr) -->
+    <aside id="atom-config-card" class="fixed top-44 xl:top-28 left-3 sm:left-5 z-20 studio-card rounded-2xl p-4 w-56 sm:w-64 transition-all duration-300 hidden md:block">
+        <div class="flex items-center justify-between mb-2.5">
+            <div>
+                <p class="text-[10px] font-extrabold uppercase tracking-wider text-blue-600">Konfigurasi Elektron</p>
+                <h3 id="cfg-element-name" class="text-base font-extrabold text-slate-800 leading-tight">Karbon (C)</h3>
+            </div>
+            <div id="cfg-symbol-box" class="w-11 h-11 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex flex-col items-center justify-center shadow-md shrink-0">
+                <span id="cfg-z-mini" class="text-[9px] font-bold leading-none opacity-85">6</span>
+                <span id="cfg-symbol" class="text-base font-extrabold leading-tight">C</span>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-1.5 text-xs mb-2.5">
+            <div class="bg-slate-50 rounded-xl px-2.5 py-1.5">
+                <span class="block text-[10px] font-bold text-slate-400">Nomor Atom (Z)</span>
+                <span id="cfg-z" class="font-extrabold text-slate-800">6</span>
+            </div>
+            <div class="bg-rose-50/80 rounded-xl px-2.5 py-1.5">
+                <span class="block text-[10px] font-bold text-rose-500">Proton (+)</span>
+                <span id="cfg-p" class="font-extrabold text-rose-700">6</span>
+            </div>
+            <div class="bg-slate-100/80 rounded-xl px-2.5 py-1.5">
+                <span class="block text-[10px] font-bold text-slate-500">Neutron (0)</span>
+                <span id="cfg-n" class="font-extrabold text-slate-700">6</span>
+            </div>
+            <div class="bg-cyan-50/90 rounded-xl px-2.5 py-1.5">
+                <span class="block text-[10px] font-bold text-cyan-600">Elektron (-)</span>
+                <span id="cfg-e" class="font-extrabold text-cyan-700">6</span>
+            </div>
+        </div>
+
+        <div class="bg-indigo-50/80 rounded-xl px-3 py-2 text-xs space-y-1">
+            <div class="flex items-center justify-between">
+                <span class="font-bold text-slate-600">Kulit (K, L, M):</span>
+                <span id="cfg-shells" class="font-extrabold text-indigo-700">2, 4</span>
+            </div>
+            <div class="flex items-center justify-between">
+                <span class="font-bold text-slate-600">Elektron Valensi:</span>
+                <span id="cfg-valence" class="px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 font-extrabold text-[11px]">4</span>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Legenda Warna Ringkas untuk Modul Molekul & Kristal (Kiri Atas) -->
+    <aside id="chem-legend-card" class="hidden fixed top-44 xl:top-28 left-3 sm:left-5 z-20 studio-card rounded-2xl p-3.5 w-56 sm:w-60 transition-all duration-300">
+        <p id="legend-heading" class="text-[10px] font-extrabold uppercase tracking-wider text-indigo-600 mb-2">Legenda Atom</p>
+        <div id="legend-items" class="space-y-1.5 text-xs font-semibold text-slate-700"></div>
+    </aside>
+
+    <!-- Pill Ringkas "Ayat Terkait" di sudut kiri bawah -->
+    <button id="quran-pill-banner" onclick="openQuranModal()" class="fixed left-3 sm:left-5 bottom-24 z-20 studio-card hover:bg-white active:scale-95 transition-all rounded-2xl px-3.5 py-2.5 flex items-center gap-2.5 text-left max-w-[270px] sm:max-w-xs group">
+        <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-500 to-amber-500 flex items-center justify-center text-white text-sm shrink-0 shadow-sm">
+            📖
+        </div>
+        <div class="min-w-0">
+            <div class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 leading-tight">Ayat Terkait • Tadabbur</div>
+            <div id="pill-surah-name" class="text-xs font-extrabold text-slate-800 truncate group-hover:text-emerald-700 transition-colors">QS. Saba' (34): 3</div>
+        </div>
+        <svg class="w-4 h-4 text-emerald-600 shrink-0 group-hover:translate-x-0.5 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+        </svg>
+    </button>
+
+    <!-- Banner Mode Kuis Cepat -->
+    <section id="quiz-panel" class="fixed top-28 xl:top-24 left-3 right-3 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 sm:w-[580px] z-30 studio-card rounded-3xl p-4 sm:p-5 transition-all duration-300 opacity-0 -translate-y-4 pointer-events-none">
+        <div class="flex items-center justify-between gap-2 mb-2">
+            <div class="flex items-center gap-2">
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-gradient-to-r from-amber-400 to-orange-500 text-white shadow-sm">MODE KUIS CEPAT</span>
+                <span id="quiz-progress" class="text-xs font-bold text-slate-500">Soal 1 / 5</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+                <span class="text-xs font-semibold text-slate-500">Skor:</span>
+                <span id="quiz-score" class="px-2.5 py-0.5 rounded-xl bg-emerald-100 text-emerald-700 font-extrabold text-sm">0</span>
+            </div>
+        </div>
+
+        <p id="quiz-question" class="text-sm sm:text-base font-extrabold text-slate-800 leading-snug mb-2.5">
+            Klik pin (?) pada struktur 3D yang sesuai dengan pertanyaan!
+        </p>
+
+        <div id="quiz-feedback" class="hidden rounded-2xl p-3 text-xs sm:text-sm font-bold mb-2.5"></div>
+
+        <div class="flex items-center justify-between gap-2">
+            <span id="quiz-hint" class="text-[11px] font-semibold text-slate-500">Klik langsung pin (?) pada model 3D.</span>
+            <button id="btn-next-quiz" onclick="nextQuizQuestion()" class="hidden px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 text-white text-xs sm:text-sm font-bold shadow-md hover:brightness-110 active:scale-95 transition-all">
+                Soal Berikutnya →
+            </button>
+        </div>
+    </section>
+
+    <!-- Kartu Informasi Ilmiah (Info Card Mengambang di Kanan / Bottom Sheet Mobile) -->
+    <section id="info-card" class="fixed z-30 bottom-28 left-3 right-3 sm:left-auto sm:right-5 sm:top-28 sm:bottom-auto sm:w-80 md:w-96 studio-card rounded-3xl p-5 transition-all duration-300 opacity-0 translate-y-6 pointer-events-none">
+        <div class="flex items-start justify-between gap-3 mb-3">
+            <div class="flex items-center gap-3">
+                <div id="info-badge" class="w-10 h-10 rounded-2xl flex items-center justify-center text-white font-extrabold text-base shadow-md shrink-0">1</div>
+                <div>
+                    <span id="info-category" class="inline-block text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-600 mb-1">Konsep Kimia</span>
+                    <h2 id="info-title" class="text-lg font-extrabold text-slate-800 leading-tight">Nama Bagian</h2>
+                </div>
+            </div>
+            <button onclick="closeInfoCard()" title="Tutup Detail" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 hover:text-slate-800 transition-colors shrink-0">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+
+        <div class="space-y-2.5 text-sm">
+            <div class="bg-slate-50/95 rounded-2xl p-3.5">
+                <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-blue-600 mb-1">Penjelasan Ilmiah</h3>
+                <p id="info-desc" class="text-slate-700 text-xs sm:text-sm leading-relaxed font-medium"></p>
+            </div>
+
+            <div class="bg-gradient-to-br from-indigo-50 to-sky-50/90 rounded-2xl p-3.5">
+                <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-600 mb-1">Catatan Penting SMP</h3>
+                <p id="info-fact" class="text-slate-700 text-xs sm:text-sm leading-relaxed font-medium"></p>
+            </div>
+        </div>
+    </section>
+
+    <!-- MODAL TADABBUR SAINS & AL-QUR'AN -->
+    <div id="quran-modal" onclick="handleQuranBackdropClick(event)" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm opacity-0 pointer-events-none transition-all duration-300">
+        <div id="quran-modal-card" class="w-full max-w-xl bg-white rounded-3xl overflow-hidden shadow-2xl transform scale-95 transition-all duration-300 max-h-[90vh] flex flex-col">
+            <!-- Header Modal Gradien Zamrud-Emas -->
+            <div class="bg-gradient-to-r from-emerald-700 via-teal-600 to-amber-600 px-6 py-4 text-white flex items-center justify-between gap-3 shrink-0">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-2xl bg-white/20 backdrop-blur-md flex items-center justify-center text-xl shadow-inner">
+                        📖
+                    </div>
+                    <div>
+                        <p class="text-[11px] font-bold uppercase tracking-widest text-emerald-100">Tadabbur Sains &amp; Al-Qur'an</p>
+                        <h2 id="quran-modal-theme" class="text-base sm:text-lg font-extrabold leading-tight">Tema Modul Aktif</h2>
+                    </div>
+                </div>
+                <button onclick="closeQuranModal()" title="Tutup" class="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 flex items-center justify-center text-white transition-colors shrink-0">
+                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Konten Modal -->
+            <div class="p-5 sm:p-6 space-y-4 overflow-y-auto">
+                <div class="flex items-center justify-between flex-wrap gap-2">
+                    <span id="quran-surah-badge" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-emerald-50 text-emerald-800 text-xs sm:text-sm font-extrabold">
+                        ✦ QS. Saba' (34): 3
+                    </span>
+                    <span class="text-[11px] font-semibold text-amber-600 bg-amber-50 px-3 py-1 rounded-full">Integrasi IPA SMP &amp; Nilai Qur'ani</span>
+                </div>
+
+                <!-- Teks Arab Font Amiri Besar & Jelas di Proyektor -->
+                <div class="rounded-2xl bg-gradient-to-br from-emerald-50/90 via-teal-50/60 to-amber-50/80 p-5 sm:p-6 text-center shadow-inner">
+                    <p id="quran-arabic" class="arabic-text text-2xl sm:text-3xl md:text-4xl font-bold text-slate-900"></p>
+                </div>
+
+                <!-- Terjemahan Bahasa Indonesia -->
+                <div class="bg-slate-50 rounded-2xl p-4">
+                    <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-1.5">Terjemahan</h3>
+                    <p id="quran-translation" class="text-sm sm:text-base italic font-semibold text-slate-700 leading-relaxed"></p>
+                </div>
+
+                <!-- Refleksi Sains & Iman -->
+                <div class="rounded-2xl bg-gradient-to-br from-amber-50 to-emerald-50/70 p-4 sm:p-5">
+                    <div class="flex items-center gap-2 mb-1.5">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
+                        <h3 class="text-xs font-extrabold uppercase tracking-wider text-emerald-800">Refleksi Sains &amp; Iman</h3>
+                    </div>
+                    <p id="quran-reflection" class="text-xs sm:text-sm font-medium text-slate-700 leading-relaxed"></p>
+                </div>
+            </div>
+
+            <!-- Footer Modal -->
+            <div class="px-6 py-3.5 bg-slate-50 flex items-center justify-between gap-2 shrink-0">
+                <span class="text-[11px] font-medium text-slate-500">Cocok dibacakan bersama siswa di awal atau penutup pelajaran.</span>
+                <button onclick="closeQuranModal()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-sm active:scale-95 transition-all">
+                    Tutup
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bilah Kontrol Bawah (Floating Glassmorphism Bar) -->
+    <footer class="fixed bottom-3 left-3 right-3 sm:bottom-4 z-20 flex justify-center pointer-events-none">
+        <div class="studio-card rounded-2xl px-2.5 py-2 sm:px-3.5 sm:py-2.5 flex flex-wrap items-center justify-center gap-2 max-w-full pointer-events-auto">
+
+            <!-- Kontrol Khusus Modul 1: Model Atom Bohr -->
+            <div id="ctrl-atom" class="flex flex-wrap items-center justify-center gap-2">
+                <div class="flex items-center bg-slate-100 rounded-xl p-1 gap-1">
+                    <button id="btn-el-H" onclick="setElement('H')" class="el-btn px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-extrabold transition-all text-slate-600 hover:bg-white">H (1)</button>
+                    <button id="btn-el-C" onclick="setElement('C')" class="el-btn px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-extrabold transition-all bg-blue-600 text-white shadow-sm">C (6)</button>
+                    <button id="btn-el-O" onclick="setElement('O')" class="el-btn px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-extrabold transition-all text-slate-600 hover:bg-white">O (8)</button>
+                    <button id="btn-el-Na" onclick="setElement('Na')" class="el-btn px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-extrabold transition-all text-slate-600 hover:bg-white">Na (11)</button>
+                </div>
+                <div class="flex items-center gap-2 bg-slate-100/90 rounded-xl px-2.5 py-1.5">
+                    <label for="slider-orbit-speed" class="text-[11px] font-bold text-slate-700 whitespace-nowrap">Kecepatan Orbit:</label>
+                    <input id="slider-orbit-speed" type="range" min="0" max="3" step="0.1" value="1.0" class="lab-slider w-20 sm:w-28">
+                    <span id="val-orbit-speed" class="text-[11px] font-extrabold text-blue-600 w-8 text-right">1.0x</span>
+                </div>
+            </div>
+
+            <!-- Kontrol Khusus Modul 2: Geometri Molekul -->
+            <div id="ctrl-molekul" class="hidden flex flex-wrap items-center justify-center gap-2">
+                <div class="flex items-center bg-slate-100 rounded-xl p-1 gap-1">
+                    <button id="btn-mol-H2O" onclick="setMolecule('H2O')" class="mol-btn px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-extrabold transition-all bg-blue-600 text-white shadow-sm">H₂O (Air)</button>
+                    <button id="btn-mol-CO2" onclick="setMolecule('CO2')" class="mol-btn px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-extrabold transition-all text-slate-600 hover:bg-white">CO₂</button>
+                    <button id="btn-mol-CH4" onclick="setMolecule('CH4')" class="mol-btn px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-extrabold transition-all text-slate-600 hover:bg-white">CH₄ (Metana)</button>
+                </div>
+                <div class="flex items-center gap-2 bg-slate-100/90 rounded-xl px-2.5 py-1.5">
+                    <label for="slider-spacefill" class="text-[11px] font-bold text-slate-700 whitespace-nowrap">Space-Filling:</label>
+                    <input id="slider-spacefill" type="range" min="0" max="100" step="1" value="0" class="lab-slider w-20 sm:w-28">
+                    <span id="val-spacefill" class="text-[11px] font-extrabold text-indigo-600 w-9 text-right">0%</span>
+                </div>
+            </div>
+
+            <!-- Kontrol Khusus Modul 3: Kristal Ionik NaCl -->
+            <div id="ctrl-kristal" class="hidden flex flex-wrap items-center justify-center gap-2">
+                <div class="flex items-center gap-2 bg-slate-100/90 rounded-xl px-2.5 py-1.5">
+                    <label for="slider-crystal-explode" class="text-[11px] font-bold text-slate-700 whitespace-nowrap">Mode Bedah:</label>
+                    <input id="slider-crystal-explode" type="range" min="0" max="100" step="1" value="0" class="lab-slider w-20 sm:w-28">
+                    <span id="val-crystal-explode" class="text-[11px] font-extrabold text-emerald-600 w-9 text-right">0%</span>
+                </div>
+                <button id="btn-toggle-bonds" onclick="toggleCrystalBonds()" class="px-2.5 py-1.5 rounded-xl bg-cyan-100 hover:bg-cyan-200 text-cyan-800 text-[11px] font-extrabold active:scale-95 transition-all">
+                    Garis Ikatan: ON
+                </button>
+                <button id="btn-toggle-unitcell" onclick="toggleUnitCell()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-extrabold active:scale-95 transition-all">
+                    Sel Satuan: OFF
+                </button>
+            </div>
+
+            <!-- Pemisah -->
+            <div class="hidden sm:block w-px h-6 bg-slate-200 mx-0.5"></div>
+
+            <!-- Kontrol Global -->
+            <div class="flex items-center gap-1.5">
+                <button id="btn-play-pause" onclick="toggleAnimation()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm active:scale-95 transition-all">
+                    <span id="label-play-pause">⏸ Jeda</span>
+                </button>
+                <button id="btn-pins" onclick="togglePins()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold active:scale-95 transition-all">
+                    <span id="label-pins">Pin: ON</span>
+                </button>
+                <button onclick="resetCameraView()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold active:scale-95 transition-all">
+                    ↺ Reset
+                </button>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Pesan Toast Ringan (Pengganti alert) -->
+    <div id="toast-box" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-slate-900/95 text-white text-xs font-bold shadow-lg opacity-0 pointer-events-none transition-opacity duration-300"></div>
+
+    <!-- Fallback jika WebGL tidak tersedia -->
+    <div id="webgl-error" class="hidden fixed inset-0 z-50 flex items-center justify-center p-6 bg-slate-900/80">
+        <div class="studio-card rounded-3xl p-6 max-w-md text-center">
+            <h2 class="text-lg font-extrabold text-rose-600 mb-2">WebGL Tidak Tersedia</h2>
+            <p class="text-sm text-slate-600">Perangkat atau browser Anda belum mendukung tampilan 3D WebGL. Silakan gunakan Chrome, Edge, atau Safari terbaru.</p>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * =====================================================================
+         * DATA INTEGRASI TADABBUR AL-QUR'AN PER MODUL
+         * =====================================================================
+         */
+        const QURAN_INTEGRATION = {
+            atom: {
+                themeTitle: 'Modul 1: Model Atom Bohr (Partikel Subatomik)',
+                surah: "QS. Saba' (34): 3",
+                arabic: 'لَا يَعْزُبُ عَنْهُ مِثْقَالُ ذَرَّةٍ فِي السَّمَاوَاتِ وَلَا فِي الْأَرْضِ وَلَا أَصْغَرُ مِنْ ذَٰلِكَ وَلَا أَكْبَرُ إِلَّا فِي كِتَابٍ مُبِينٍ',
+                translation: '"Tidak ada yang tersembunyi dari-Nya seberat zarrah pun yang ada di langit dan yang ada di bumi, dan tidak ada pula yang lebih kecil dari itu dan yang lebih besar, melainkan semuanya tercatat dalam Kitab yang nyata (Lauh Mahfuzh)."',
+                reflection: 'Ilmu kimia modern membuktikan bahwa atom (zarrah) bukanlah bagian terkecil yang tak terbagi lagi—di dalamnya masih terdapat partikel subatomik yang jauh lebih kecil seperti Proton, Neutron, dan Elektron yang mengorbit sangat teratur. Ayat ini menguatkan keyakinan bahwa keteraturan mikrokosmos hingga makrokosmos seluruhnya berada dalam ilmu dan kendali Allah SWT.'
+            },
+            molekul: {
+                themeTitle: 'Modul 2: Geometri Molekul (Keajaiban Molekul Air H₂O)',
+                surah: 'QS. Al-Anbiya (21): 30',
+                arabic: 'وَجَعَلْنَا مِنَ الْمَاءِ كُلَّ شَيْءٍ حَيٍّ ۖ أَفَلَا يُؤْمِنُونَ',
+                translation: '"Dan Kami jadikan segala sesuatu yang hidup berasal dari air; maka mengapa mereka tidak beriman?"',
+                reflection: 'Perhatikan sudut ikatan molekul air (H₂O) yang bengkok tepat 104,5° akibat tolakan dua pasangan elektron bebas! Andai molekul air berbentuk lurus seperti CO₂, air tidak akan bersifat polar, tidak membentuk ikatan hidrogen, dan langsung menguap menjadi gas pada suhu ruang sehingga kehidupan di Bumi tidak mungkin berlangsung.'
+            },
+            kristal: {
+                themeTitle: 'Modul 3: Kristal Ionik (NaCl / Garam Dapur)',
+                surah: 'QS. Al-Qamar (54): 49',
+                arabic: 'إِنَّا كُلَّ شَيْءٍ خَلَقْنَاهُ بِقَدَرٍ',
+                translation: '"Sesungguhnya Kami menciptakan segala sesuatu menurut ukuran (ketentuan yang presisi)."',
+                reflection: 'Sebutir garam dapur (NaCl) yang tampak sederhana ternyata tersusun dari miliaran kation Natrium (Na⁺) dan anion Klorida (Cl⁻) dengan rasio tepat 1:1 dalam kisi kubus yang sangat simetris. Keteraturan muatan, ukuran ion, dan gaya elektrostatisnya mencerminkan kesempurnaan kadar ciptaan Allah SWT.'
+            }
+        };
+
+        /**
+         * =====================================================================
+         * DATA ILMIAH UNSUR ATOM BOHR (H, C, O, Na)
+         * =====================================================================
+         */
+        const ELEMENTS_DATA = {
+            H: {
+                symbol: 'H', name: 'Hidrogen', z: 1, protons: 1, neutrons: 0, electrons: 1,
+                shells: [1], shellLabel: 'K=1', valence: 1,
+                note: 'Unsur paling ringan dan paling melimpah di alam semesta (bahan bakar utama bintang).'
+            },
+            C: {
+                symbol: 'C', name: 'Karbon', z: 6, protons: 6, neutrons: 6, electrons: 6,
+                shells: [2, 4], shellLabel: 'K=2, L=4', valence: 4,
+                note: 'Tulang punggung semua molekul organik makhluk hidup karena memiliki 4 elektron valensi.'
+            },
+            O: {
+                symbol: 'O', name: 'Oksigen', z: 8, protons: 8, neutrons: 8, electrons: 8,
+                shells: [2, 6], shellLabel: 'K=2, L=6', valence: 6,
+                note: 'Gas vital bagi respirasi makhluk hidup; membutuhkan 2 elektron tambahan agar kulit L stabil (oktet).'
+            },
+            Na: {
+                symbol: 'Na', name: 'Natrium', z: 11, protons: 11, neutrons: 12, electrons: 11,
+                shells: [2, 8, 1], shellLabel: 'K=2, L=8, M=1', valence: 1,
+                note: 'Logam alkali reaktif; mudah melepaskan 1 elektron valensinya di kulit M untuk membentuk ion Na⁺.'
+            }
+        };
+
+        const ATOM_PINS_BASE = [
+            {
+                id: 'nukleus', number: 1, name: 'Inti Atom (Nukleus)', category: 'Pusat Massa Atom', color: '#dc2626',
+                role: 'nucleus', camOffset: new THREE.Vector3(1.8, 1.4, 4.2),
+                desc: 'Bagian pusat atom yang sangat kecil namun menyumbang hampir seluruh massa atom. Inti atom tersusun atas Proton (bermuatan positif) dan Neutron (netral).',
+                fact: 'Jika sebuah atom diperbesar seukuran stadion sepak bola, ukuran inti atomnya kira-kira hanya sebesar sebutir kelereng di tengah lapangan!',
+                quiz: 'Klik pusat atom di tengah yang menyimpan hampir seluruh massa atom (tersusun dari Proton & Neutron)!'
+            },
+            {
+                id: 'proton', number: 2, name: 'Proton (+)', category: 'Partikel Bermuatan Positif', color: '#ef4444',
+                role: 'proton', camOffset: new THREE.Vector3(-1.8, 1.2, 3.8),
+                desc: 'Partikel subatomik bermuatan listrik positif (+1) yang berada di dalam inti atom. Jumlah proton menentukan Nomor Atom (Z) sekaligus identitas suatu unsur kimia.',
+                fact: 'Setiap atom Karbon di alam semesta pasti memiliki tepat 6 proton; jika jumlah protonnya berubah, jenis unsurnya pun berubah!',
+                quiz: 'Klik bola berwarna merah di inti atom yang bermuatan positif (+) dan menentukan nomor atom!'
+            },
+            {
+                id: 'neutron', number: 3, name: 'Neutron (0)', category: 'Partikel Netral', color: '#64748b',
+                role: 'neutron', camOffset: new THREE.Vector3(2.0, -1.0, 3.8),
+                desc: 'Partikel subatomik yang tidak bermuatan listrik (netral) di dalam inti atom. Neutron berfungsi menstabilkan inti atom agar proton-proton bermuatan positif tidak saling tolak-menolak.',
+                fact: 'Hidrogen biasa (Protium) adalah satu-satunya isotop stabil yang intinya hanya terdiri dari 1 proton tanpa neutron.',
+                quiz: 'Klik partikel berwarna abu-abu kebiruan di inti atom yang bermuatan netral (0)!'
+            },
+            {
+                id: 'kulit', number: 4, name: 'Kulit Elektron (K / L / M)', category: 'Lintasan Tingkat Energi', color: '#0284c7',
+                role: 'shell', camOffset: new THREE.Vector3(2.6, 1.6, 5.2),
+                desc: 'Lintasan melingkar dengan tingkat energi tertentu tempat elektron mengelilingi inti atom. Kapasitas maksimum tiap kulit mengikuti rumus 2n² (Kulit K maks 2, L maks 8, M maks 18).',
+                fact: 'Elektron dapat berpindah ke kulit lebih luar jika menyerap energi, dan memancarkan cahaya ketika kembali ke kulit lebih dalam.',
+                quiz: 'Klik cincin lintasan bercahaya tempat elektron mengorbit mengelilingi inti atom!'
+            },
+            {
+                id: 'valensi', number: 5, name: 'Elektron Valensi (-)', category: 'Elektron Kulit Terluar', color: '#f59e0b',
+                role: 'valence', camOffset: new THREE.Vector3(2.4, 1.4, 4.8),
+                desc: 'Elektron bermuatan negatif (-) yang berada pada kulit atom paling luar. Elektron valensi sangat menentukan sifat kimia suatu unsur dan berperan langsung dalam pembentukan ikatan kimia.',
+                fact: 'Unsur cenderung melepas, menangkap, atau berbagi elektron valensi agar mencapai susunan stabil (duplet/oktet seperti gas mulia).',
+                quiz: 'Klik elektron bercahaya emas-cyan pada kulit terluar yang menentukan sifat ikatan kimia atom!'
+            }
+        ];
+
+        /**
+         * =====================================================================
+         * DATA ILMIAH GEOMETRI MOLEKUL (H₂O, CO₂, CH₄)
+         * =====================================================================
+         */
+        const MOLECULES_DATA = {
+            H2O: {
+                name: 'Air (H₂O)',
+                geometry: 'Bengkok (Bent / V-Shape)',
+                angleText: '104,5°',
+                subtitle: 'Molekul polar dengan 2 pasang elektron ikatan & 2 pasangan elektron bebas (PEB).',
+                legend: [
+                    { color: '#ef4444', label: 'Oksigen (O) — Atom Pusat' },
+                    { color: '#e2e8f0', label: 'Hidrogen (H) — 2 Atom Terikat' },
+                    { color: '#38bdf8', label: 'Awan Pasangan Elektron Bebas' }
+                ],
+                pins: [
+                    {
+                        id: 'mol_center', number: 1, name: 'Atom Pusat: Oksigen (O)', category: 'Atom Pusat Molekul', color: '#ef4444',
+                        pos: new THREE.Vector3(0, 0.55, 0.45), camOffset: new THREE.Vector3(1.8, 1.2, 4.4),
+                        desc: 'Atom Oksigen (merah) memiliki 6 elektron valensi. Dua elektronnya digunakan berikatan kovalen tunggal dengan 2 atom Hidrogen, menyisakan 2 pasangan elektron bebas.',
+                        fact: 'Oksigen bersifat sangat elektronegatif sehingga menarik elektron ikatan lebih kuat, menjadikan molekul air bersifat polar.',
+                        quiz: 'Klik atom pusat berwarna merah (Oksigen) yang mengikat dua atom Hidrogen!'
+                    },
+                    {
+                        id: 'mol_outer', number: 2, name: 'Atom Terikat: Hidrogen (H)', category: 'Atom Perifer', color: '#64748b',
+                        pos: new THREE.Vector3(-1.45, -0.95, 0.25), camOffset: new THREE.Vector3(-2.4, 0.8, 4.2),
+                        desc: 'Dua atom Hidrogen (putih mutiara) masing-masing menyumbangkan 1 elektron untuk dipakai bersama dengan Oksigen agar mencapai kestabilan duplet.',
+                        fact: 'Sisi atom Hidrogen pada air bermuatan parsial positif (δ+), memungkinkan terjadinya ikatan hidrogen antarmolekul air.',
+                        quiz: 'Klik atom berwarna putih mutiara (Hidrogen) yang terikat di ujung ikatan kovalen!'
+                    },
+                    {
+                        id: 'mol_bond', number: 3, name: 'Ikatan Kovalen Tunggal (O–H)', category: 'Pemakaian Bersama Elektron', color: '#0284c7',
+                        pos: new THREE.Vector3(0.72, -0.35, 0.22), camOffset: new THREE.Vector3(2.2, 0.6, 4.2),
+                        desc: 'Ikatan kimia yang terbentuk akibat pemakaian bersama sepasang elektron (2 elektron) antara atom Oksigen dan masing-masing atom Hidrogen.',
+                        fact: 'Pada tampilan Space-Filling, kedua awan elektron atom saling bertumpang tindih membentuk ikatan kovalen yang kuat.',
+                        quiz: 'Klik batang penghubung yang menggambarkan ikatan kovalen tunggal antara O dan H!'
+                    },
+                    {
+                        id: 'mol_angle', number: 4, name: 'Sudut Ikatan Bengkok (104,5°)', category: 'Geometri Bentuk V', color: '#0ea5e9',
+                        pos: new THREE.Vector3(0, -0.95, 0.2), camOffset: new THREE.Vector3(0.6, 0.8, 4.8),
+                        desc: 'Sudut H–O–H mengecil dari sudut tetrahedral ideal (109,5°) menjadi 104,5° karena gaya tolak pasangan elektron bebas lebih kuat dibanding pasangan elektron ikatan.',
+                        fact: 'Sudut bengkok 104,5° inilah yang membuat molekul air asimetris (polar) dan menjadi pelarut universal bagi kehidupan!',
+                        quiz: 'Klik area busur sudut di bawah atom Oksigen yang menunjukkan sudut bengkok 104,5°!'
+                    },
+                    {
+                        id: 'mol_special', number: 5, name: 'Pasangan Elektron Bebas (PEB)', category: 'Lone Pair Electrons', color: '#38bdf8',
+                        pos: new THREE.Vector3(0.45, 1.35, 0.72), camOffset: new THREE.Vector3(2.0, 1.6, 4.6),
+                        desc: 'Dua pasang elektron valensi milik Oksigen yang tidak digunakan untuk berikatan. Awan elektron ini menempati ruang besar di sisi atas dan mendorong kedua ikatan O–H ke bawah.',
+                        fact: 'Tolakan antar pasangan elektron (teori VSEPR) menjadi penentu utama bentuk 3D seluruh molekul di alam.',
+                        quiz: 'Klik awan elektron transparan biru di atas Oksigen yang mendorong ikatan H–O–H menjadi bengkok!'
+                    }
+                ]
+            },
+            CO2: {
+                name: 'Karbon Dioksida (CO₂)',
+                geometry: 'Linear (Lurus 180°)',
+                angleText: '180°',
+                subtitle: 'Molekul simetris nonpolar dengan 2 ikatan kovalen rangkap dua (O=C=O).',
+                legend: [
+                    { color: '#334155', label: 'Karbon (C) — Atom Pusat' },
+                    { color: '#ef4444', label: 'Oksigen (O) — 2 Atom Terikat' },
+                    { color: '#0284c7', label: 'Ikatan Kovalen Rangkap Dua (=)' }
+                ],
+                pins: [
+                    {
+                        id: 'mol_center', number: 1, name: 'Atom Pusat: Karbon (C)', category: 'Atom Pusat Molekul', color: '#334155',
+                        pos: new THREE.Vector3(0, 0.65, 0.35), camOffset: new THREE.Vector3(1.4, 1.4, 4.6),
+                        desc: 'Atom Karbon (abu-abu gelap) di tengah menggunakan seluruh 4 elektron valensinya untuk membentuk dua ikatan rangkap dengan dua atom Oksigen, tanpa sisa pasangan elektron bebas.',
+                        fact: 'Karena tidak ada pasangan elektron bebas pada atom C, kedua gugus ikatan saling menjauh sejauh mungkin membentuk garis lurus.',
+                        quiz: 'Klik atom pusat berwarna abu-abu gelap (Karbon) di tengah molekul CO₂!'
+                    },
+                    {
+                        id: 'mol_outer', number: 2, name: 'Atom Terikat: Oksigen (O)', category: 'Atom Perifer', color: '#ef4444',
+                        pos: new THREE.Vector3(-2.15, 0.45, 0.3), camOffset: new THREE.Vector3(-2.6, 1.2, 4.6),
+                        desc: 'Dua atom Oksigen (merah) di sisi kiri dan kanan masing-masing berbagi 2 pasang elektron dengan atom Karbon agar mencapai susunan oktet yang stabil.',
+                        fact: 'CO₂ dilepaskan saat respirasi makhluk hidup dan diserap kembali oleh tumbuhan hijau untuk berfotosintesis.',
+                        quiz: 'Klik atom berwarna merah (Oksigen) yang berada di kedua ujung molekul linear ini!'
+                    },
+                    {
+                        id: 'mol_bond', number: 3, name: 'Ikatan Kovalen Rangkap Dua (C=O)', category: '4 Elektron Bersama', color: '#0284c7',
+                        pos: new THREE.Vector3(1.08, 0.32, 0.25), camOffset: new THREE.Vector3(2.2, 1.0, 4.4),
+                        desc: 'Digambarkan dengan dua silinder sejajar yang menandakan pemakaian bersama dua pasang elektron (4 elektron) antara atom Karbon dan setiap atom Oksigen.',
+                        fact: 'Ikatan kovalen rangkap dua lebih pendek dan lebih kuat energinya dibandingkan ikatan kovalen tunggal.',
+                        quiz: 'Klik dua batang silinder sejajar yang menunjukkan ikatan kovalen rangkap dua (C=O)!'
+                    },
+                    {
+                        id: 'mol_angle', number: 4, name: 'Sudut Ikatan Linear (180°)', category: 'Geometri Garis Lurus', color: '#0ea5e9',
+                        pos: new THREE.Vector3(0, -0.82, 0.2), camOffset: new THREE.Vector3(0.4, 0.8, 5.2),
+                        desc: 'Ketiga atom O=C=O terletak pada satu garis lurus sempurna dengan sudut ikatan 180°.',
+                        fact: 'Karena bentuknya lurus dan simetris, tarikan muatan kedua oksigen saling meniadakan sehingga CO₂ bersifat nonpolar.',
+                        quiz: 'Klik busur sudut di bawah atom Karbon yang menunjukkan sudut lurus 180°!'
+                    },
+                    {
+                        id: 'mol_special', number: 5, name: 'Simetri Nonpolar', category: 'Sifat Molekul CO₂', color: '#10b981',
+                        pos: new THREE.Vector3(2.15, 0.45, 0.3), camOffset: new THREE.Vector3(2.6, 1.2, 4.6),
+                        desc: 'Kedua ujung Oksigen identik dan berseberangan 180°. Distribusi muatan seimbang membuat CO₂ berwujud gas pada suhu ruang.',
+                        fact: 'Pada suhu sangat rendah (-78,5°C), CO₂ memadat menjadi es kering (dry ice) yang menyublim langsung menjadi gas tanpa mencair.',
+                        quiz: 'Klik ujung Oksigen kanan yang melengkapi kesimetrisan nonpolar molekul CO₂!'
+                    }
+                ]
+            },
+            CH4: {
+                name: 'Metana (CH₄)',
+                geometry: 'Tetrahedral (109,5°)',
+                angleText: '109,5°',
+                subtitle: 'Komponen utama gas alam dengan 4 ikatan kovalen tunggal simetris 3D.',
+                legend: [
+                    { color: '#334155', label: 'Karbon (C) — Atom Pusat' },
+                    { color: '#e2e8f0', label: 'Hidrogen (H) — 4 Atom Terikat' },
+                    { color: '#0284c7', label: '4 Ikatan Kovalen Tunggal (C–H)' }
+                ],
+                pins: [
+                    {
+                        id: 'mol_center', number: 1, name: 'Atom Pusat: Karbon (C)', category: 'Atom Pusat Molekul', color: '#334155',
+                        pos: new THREE.Vector3(0, 0.45, 0.45), camOffset: new THREE.Vector3(1.8, 1.4, 4.8),
+                        desc: 'Atom Karbon (abu-abu gelap) di pusat tetrahedral mengikat 4 atom Hidrogen secara merata ke empat sudut ruang 3D.',
+                        fact: 'Metana adalah senyawa hidrokarbon paling sederhana yang menjadi komponen utama gas alam (LNG/biogas).',
+                        quiz: 'Klik atom pusat berwarna abu-abu gelap (Karbon) di tengah struktur tetrahedral!'
+                    },
+                    {
+                        id: 'mol_outer', number: 2, name: 'Atom Terikat: Hidrogen (H)', category: '4 Sudut Tetrahedral', color: '#64748b',
+                        pos: new THREE.Vector3(0, 1.95, 0.15), camOffset: new THREE.Vector3(2.0, 2.0, 4.8),
+                        desc: 'Empat atom Hidrogen (putih mutiara) menempati keempat titik sudut limas segitiga sama sisi (tetrahedron) dengan jarak saling terjauh.',
+                        fact: 'Susunan 3D tetrahedral memberi ruang paling lega bagi keempat pasangan elektron ikatan dibandingkan bentuk datar persegi (90°).',
+                        quiz: 'Klik atom Hidrogen putih mutiara di puncak struktur tetrahedral!'
+                    },
+                    {
+                        id: 'mol_bond', number: 3, name: 'Ikatan Kovalen Tunggal (C–H)', category: '4 Pasang Elektron Ikatan', color: '#0284c7',
+                        pos: new THREE.Vector3(0.88, -0.35, 0.48), camOffset: new THREE.Vector3(2.4, 0.8, 4.6),
+                        desc: 'Keempat ikatan C–H memiliki panjang dan kekuatan yang identik, masing-masing terbentuk dari pemakaian bersama sepasang elektron.',
+                        fact: 'Ketika metana dibakar dengan oksigen, pemutusan dan pembentukan ikatan menghasilkan energi panas besar untuk memasak atau pembangkit listrik.',
+                        quiz: 'Klik batang ikatan kovalen tunggal yang menghubungkan Karbon dengan Hidrogen!'
+                    },
+                    {
+                        id: 'mol_angle', number: 4, name: 'Sudut Tetrahedral (109,5°)', category: 'Sudut Ruang 3D Ideal', color: '#0ea5e9',
+                        pos: new THREE.Vector3(-0.75, 0.72, 0.45), camOffset: new THREE.Vector3(-2.4, 1.4, 4.8),
+                        desc: 'Setiap pasangan ikatan H–C–H membentuk sudut ruang yang sama persis sebesar 109,5° di segala arah 3D.',
+                        fact: 'Sudut 109,5° adalah sudut geometri ikonik dalam kimia organik yang juga ditemui pada struktur kristal intan (berlian)!',
+                        quiz: 'Klik area busur sudut yang menunjukkan sudut tetrahedral sempurna 109,5°!'
+                    },
+                    {
+                        id: 'mol_special', number: 5, name: 'Geometri Simetris 3D', category: 'Molekul Nonpolar', color: '#10b981',
+                        pos: new THREE.Vector3(-1.45, -0.82, 0.95), camOffset: new THREE.Vector3(-2.6, 0.6, 4.8),
+                        desc: 'Struktur tetrahedral tanpa pasangan elektron bebas membuat CH₄ sangat simetris dan bersifat nonpolar (tidak larut dalam air).',
+                        fact: 'Coba putar model CH₄ ke segala arah 360°—bentuknya tampak identik dari keempat sudut Hidrogen!',
+                        quiz: 'Klik sudut Hidrogen kaki depan-kiri yang membentuk simetri 3D molekul Metana!'
+                    }
+                ]
+            }
+        };
+
+        /**
+         * =====================================================================
+         * DATA ILMIAH KRISTAL IONIK (NaCl / GARAM DAPUR)
+         * =====================================================================
+         */
+        const CRYSTAL_PINS = [
+            {
+                id: 'na_plus', number: 1, name: 'Kation Natrium (Na⁺)', category: 'Ion Bermuatan Positif', color: '#6366f1',
+                grid: [1, 1, 1], camOffset: new THREE.Vector3(2.8, 2.0, 4.8),
+                desc: 'Ion Natrium bermuatan +1 (bola ungu-biru lebih kecil) yang terbentuk ketika atom netral Na melepaskan 1 elektron valensinya agar kulit luarnya stabil.',
+                fact: 'Ukuran kation Na⁺ jauh lebih kecil dibandingkan atom Na netral karena kehilangan seluruh kulit elektron terluarnya (kulit M)!',
+                quiz: 'Klik bola ungu-biru berukuran lebih kecil yang merupakan Kation Natrium (Na⁺)!'
+            },
+            {
+                id: 'cl_minus', number: 2, name: 'Anion Klorida (Cl⁻)', category: 'Ion Bermuatan Negatif', color: '#10b981',
+                grid: [0, 1, 1], camOffset: new THREE.Vector3(-1.4, 2.4, 4.8),
+                desc: 'Ion Klorida bermuatan -1 (bola hijau zamrud lebih besar) yang terbentuk ketika atom Klorin menangkap 1 elektron tambahan untuk memenuhi aturan oktet.',
+                fact: 'Jari-jari anion Cl⁻ hampir dua kali lebih besar daripada kation Na⁺ karena bertambahnya elektron memperbesar tolakan awan elektron.',
+                quiz: 'Klik bola hijau zamrud berukuran lebih besar yang merupakan Anion Klorida (Cl⁻)!'
+            },
+            {
+                id: 'ikatan_ionik', number: 3, name: 'Ikatan Ionik (Elektrostatis)', category: 'Gaya Tarik Muatan Berlawanan', color: '#06b6d4',
+                grid: [0.5, 0, 1], camOffset: new THREE.Vector3(1.8, 1.2, 4.8),
+                desc: 'Gaya tarik-menarik listrik (gaya Coulomb) yang sangat kuat ke segala arah antara kation Na⁺ dan anion Cl⁻ yang berlawanan muatan.',
+                fact: 'Kuatnya ikatan ionik membuat garam dapur berwujud padat keras dan memiliki titik leleh sangat tinggi, yaitu 801 °C!',
+                quiz: 'Klik garis penghubung di antara Na⁺ dan Cl⁻ yang menggambarkan ikatan ionik elektrostatis!'
+            },
+            {
+                id: 'kubus_fcc', number: 4, name: 'Struktur Kubus Berpusat Muka', category: 'Kisi Kristal 3D (FCC)', color: '#8b5cf6',
+                grid: [-1, 1, 1], camOffset: new THREE.Vector3(-2.8, 2.2, 4.8),
+                desc: 'Ion-ion Na⁺ dan Cl⁻ tersusun berulang secara teratur membentuk kisi kubus 3 dimensi (Face-Centered Cubic), di mana setiap ion dikelilingi 6 ion berlawanan muatan.',
+                fact: 'Jika kamu mengamati butiran garam dapur di bawah kaca pembesar, bentuk fisiknya benar-benar berupa kubus-kubus kecil!',
+                quiz: 'Klik sudut atas kisi kubus yang membentuk keteraturan Struktur Kubus Berpusat Muka!'
+            },
+            {
+                id: 'rasio_11', number: 5, name: 'Rasio Ion 1 : 1 (Rumus NaCl)', category: 'Keseimbangan Muatan Netral', color: '#f59e0b',
+                grid: [1, -1, 1], camOffset: new THREE.Vector3(2.8, -0.6, 4.8),
+                desc: 'Jumlah muatan positif (+1) dari Na⁺ selalu seimbang dengan jumlah muatan negatif (-1) dari Cl⁻ dengan perbandingan tepat 1 : 1 sehingga kristal bersifat netral.',
+                fact: 'Berbeda dengan molekul air (H₂O) yang berdiri sendiri, kristal garam tidak terdiri dari satu pasangan NaCl saja melainkan jaringan raksasa ion yang saling mengikat.',
+                quiz: 'Klik bagian sudut bawah kubus yang menunjukkan pola selang-seling seimbang dengan Rasio 1:1!'
+            }
+        ];
+
+        // =====================================================================
+        // VARIABEL GLOBAL THREE.JS & STATE APLIKASI
+        // =====================================================================
+        let scene, camera, renderer, controls;
+        let activeModuleGroup = null;
+        let currentModuleKey = 'atom';
+        let clock = new THREE.Clock();
+        let pinElements = {};
+
+        // State Umum
+        let isPlaying = true;
+        let showPins = true;
+        let animTime = 0;
+
+        // State Modul 1: Atom Bohr
+        let atomState = {
+            elementKey: 'C',
+            orbitSpeed: 1.0,
+            nucleusGroup: null,
+            nucleons: [],       // { mesh, basePos, phase, type }
+            shellMeshes: [],    // { radius, mesh }
+            electrons: [],      // { mesh, radius, angle, speed, isValence }
+            outermostRadius: 2.8,
+            valenceElectronRef: null
+        };
+
+        // State Modul 2: Geometri Molekul
+        let molState = {
+            molKey: 'H2O',
+            spaceFill: 0,
+            targetSpaceFill: 0,
+            molGroup: null,
+            atoms: [],          // { mesh, ballR, spaceR }
+            bonds: [],          // { mesh }
+            anglePos: new THREE.Vector3(0, -0.95, 0)
+        };
+
+        // State Modul 3: Kristal Ionik NaCl
+        let crystalState = {
+            explode: 0,
+            targetExplode: 0,
+            showBonds: true,
+            highlightUnitCell: false,
+            crystalGroup: null,
+            ions: [],           // { mesh, gx, gy, gz, inUnitCell, type }
+            bonds: [],          // { mesh, a, b, inUnitCell }
+            unitCellBox: null,
+            baseSpacing: 1.32
+        };
+
+        // Animasi Kamera Halus
+        let cameraAnim = {
+            active: false,
+            startPos: new THREE.Vector3(),
+            endPos: new THREE.Vector3(),
+            startTarget: new THREE.Vector3(),
+            endTarget: new THREE.Vector3(),
+            progress: 0
+        };
+
+        // State Kuis & Konfeti Kanvas
+        let quizMode = false;
+        let quizQuestions = [];
+        let currentQuizIndex = 0;
+        let quizScore = 0;
+        let quizAnswered = false;
+        let confettiCtx = null;
+        let confettiParticles = [];
+
+        /**
+         * Inisialisasi utama saat halaman selesai dimuat
+         */
+        window.onload = function () {
+            try {
+                initScene();
+                initConfettiCanvas();
+                setupEventListeners();
+                switchModule('atom');
+                animate();
+            } catch (err) {
+                console.error('WebGL Init Error:', err);
+                document.getElementById('webgl-error').classList.remove('hidden');
+            }
+        };
+
+        /**
+         * Setup Scene, Camera, Renderer (Soft Shadow), 3-Point Studio Lighting, & OrbitControls
+         */
+        function initScene() {
+            const container = document.getElementById('canvas-container');
+            scene = new THREE.Scene();
+
+            camera = new THREE.PerspectiveCamera(44, container.clientWidth / container.clientHeight, 0.1, 120);
+            camera.position.set(0, 2.2, 9.6);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.08;
+            container.appendChild(renderer.domElement);
+
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.065;
+            controls.enablePan = true;
+            controls.minDistance = 3.8;
+            controls.maxDistance = 24.0;
+
+            // Pencahayaan studio cerah & jernih untuk proyektor kelas
+            const hemiLight = new THREE.HemisphereLight(0xffffff, 0xc7d2fe, 0.96);
+            scene.add(hemiLight);
+
+            const keyLight = new THREE.DirectionalLight(0xffffff, 0.95);
+            keyLight.position.set(7, 11, 10);
+            keyLight.castShadow = true;
+            keyLight.shadow.mapSize.width = 1024;
+            keyLight.shadow.mapSize.height = 1024;
+            keyLight.shadow.bias = -0.001;
+            scene.add(keyLight);
+
+            const rimLight = new THREE.DirectionalLight(0x93c5fd, 0.55);
+            rimLight.position.set(-8, 4, -8);
+            scene.add(rimLight);
+        }
+
+        /**
+         * Manajemen Memori Bersih: Dispose semua geometri, material, & tekstur saat berpindah modul
+         */
+        function disposeObject3D(obj) {
+            if (!obj) return;
+            obj.traverse(child => {
+                if (child.geometry) child.geometry.dispose();
+                if (child.material) {
+                    const mats = Array.isArray(child.material) ? child.material : [child.material];
+                    mats.forEach(mat => {
+                        if (mat.map) mat.map.dispose();
+                        mat.dispose();
+                    });
+                }
+            });
+        }
+
+        function clearActiveModule() {
+            if (activeModuleGroup) {
+                scene.remove(activeModuleGroup);
+                disposeObject3D(activeModuleGroup);
+                activeModuleGroup = null;
+            }
+            atomState.nucleons = [];
+            atomState.shellMeshes = [];
+            atomState.electrons = [];
+            atomState.valenceElectronRef = null;
+            molState.atoms = [];
+            molState.bonds = [];
+            crystalState.ions = [];
+            crystalState.bonds = [];
+            crystalState.unitCellBox = null;
+        }
+
+        /**
+         * Helper: Glow Sprite bercahaya untuk elektron & atom
+         */
+        function createGlowSprite(colorHex, size) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 128;
+            canvas.height = 128;
+            const ctx = canvas.getContext('2d');
+            const grad = ctx.createRadialGradient(64, 64, 4, 64, 64, 64);
+            grad.addColorStop(0, '#ffffff');
+            grad.addColorStop(0.32, colorHex);
+            grad.addColorStop(1, colorHex + '00');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, 128, 128);
+            const tex = new THREE.CanvasTexture(canvas);
+            const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+            const sprite = new THREE.Sprite(mat);
+            sprite.scale.set(size, size, 1);
+            return sprite;
+        }
+
+        /**
+         * =====================================================================
+         * MODUL 1: MODEL ATOM BOHR (H, C, O, Na)
+         * =====================================================================
+         */
+        function buildModuleAtom() {
+            const root = new THREE.Group();
+            const data = ELEMENTS_DATA[atomState.elementKey];
+
+            // 1. Inti Atom (Kumpulan bola Proton merah & Neutron abu-abu kebiruan)
+            const nucleusGroup = new THREE.Group();
+            const protonMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xb91c1c, emissiveIntensity: 0.25, roughness: 0.25 });
+            const neutronMat = new THREE.MeshStandardMaterial({ color: 0x64748b, emissive: 0x334155, emissiveIntensity: 0.15, roughness: 0.35 });
+            const nucGeo = new THREE.SphereGeometry(0.24, 20, 20);
+
+            const totalNuc = data.protons + data.neutrons;
+            const types = [];
+            for (let i = 0; i < data.protons; i++) types.push('p');
+            for (let i = 0; i < data.neutrons; i++) types.push('n');
+            // Campur posisi proton & neutron secara deterministik agar seimbang
+            types.sort((a, b) => (a === b ? 0 : (types.indexOf(a) % 2 === 0 ? -1 : 1)));
+
+            atomState.nucleons = [];
+            for (let i = 0; i < totalNuc; i++) {
+                const isP = (i % 2 === 0 && Math.floor(i / 2) < data.protons) || (Math.floor(i / 2) >= data.neutrons);
+                const actualType = (i < data.protons * 2) ? (i % 2 === 0 ? 'p' : 'n') : (data.protons > data.neutrons ? 'p' : 'n');
+                const mat = (totalNuc === 1 || actualType === 'p') ? protonMat : neutronMat;
+
+                const mesh = new THREE.Mesh(nucGeo, mat);
+                mesh.castShadow = true;
+
+                // Distribusi bola Fibonacci padat di inti
+                let basePos = new THREE.Vector3(0, 0, 0);
+                if (totalNuc > 1) {
+                    const phi = Math.acos(1 - (2 * (i + 0.5)) / totalNuc);
+                    const theta = Math.PI * (1 + Math.sqrt(5)) * i;
+                    const rad = 0.22 + Math.cbrt(totalNuc) * 0.14;
+                    basePos.set(
+                        Math.sin(phi) * Math.cos(theta) * rad,
+                        Math.cos(phi) * rad,
+                        Math.sin(phi) * Math.sin(theta) * rad
+                    );
+                }
+                mesh.position.copy(basePos);
+                nucleusGroup.add(mesh);
+                atomState.nucleons.push({ mesh, basePos, phase: i * 1.15, type: (totalNuc === 1 || actualType === 'p') ? 'p' : 'n' });
+            }
+            root.add(nucleusGroup);
+            atomState.nucleusGroup = nucleusGroup;
+
+            // 2. Kulit Elektron (K, L, M) & Elektron Mengorbit
+            const shellRadii = [1.65, 2.72, 3.78];
+            const shellColors = [0x0ea5e9, 0x3b82f6, 0x6366f1];
+            const eGeo = new THREE.SphereGeometry(0.18, 18, 18);
+            const eInnerMat = new THREE.MeshStandardMaterial({ color: 0x06b6d4, emissive: 0x0891b2, emissiveIntensity: 0.75, roughness: 0.2 });
+            const eValenceMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.85, roughness: 0.2 });
+
+            atomState.shellMeshes = [];
+            atomState.electrons = [];
+            atomState.outermostRadius = shellRadii[data.shells.length - 1];
+
+            data.shells.forEach((count, shellIdx) => {
+                const r = shellRadii[shellIdx];
+                const isValenceShell = shellIdx === data.shells.length - 1;
+
+                // Cincin lintasan kulit elektron transparan bercahaya
+                const ringMat = new THREE.MeshStandardMaterial({
+                    color: isValenceShell ? 0x0ea5e9 : shellColors[shellIdx],
+                    emissive: shellColors[shellIdx],
+                    emissiveIntensity: 0.35,
+                    transparent: true,
+                    opacity: isValenceShell ? 0.65 : 0.42,
+                    roughness: 0.2
+                });
+                const ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.032, 14, 96), ringMat);
+                root.add(ring);
+                atomState.shellMeshes.push({ radius: r, mesh: ring });
+
+                // Elektron pada kulit tersebut
+                const orbitSpd = (1.15 - shellIdx * 0.25) * (shellIdx % 2 === 0 ? 1 : -1);
+                for (let j = 0; j < count; j++) {
+                    const angle = (j / count) * Math.PI * 2 + shellIdx * 0.5;
+                    const eGroup = new THREE.Group();
+                    const sphere = new THREE.Mesh(eGeo, isValenceShell ? eValenceMat : eInnerMat);
+                    const halo = createGlowSprite(isValenceShell ? '#f59e0b' : '#06b6d4', 0.92);
+                    eGroup.add(sphere, halo);
+                    eGroup.position.set(Math.cos(angle) * r, Math.sin(angle) * r, 0);
+                    root.add(eGroup);
+
+                    const eObj = { mesh: eGroup, radius: r, angle, speed: orbitSpd, isValence: isValenceShell };
+                    atomState.electrons.push(eObj);
+                    if (isValenceShell && j === 0) {
+                        atomState.valenceElectronRef = eObj;
+                    }
+                }
+            });
+
+            // Sedikit kemiringan elegan agar tampak 3D di proyektor
+            root.rotation.x = -0.22;
+            activeModuleGroup = root;
+            scene.add(root);
+
+            // Perbarui Kartu Konfigurasi Elektron & Badge Status
+            document.getElementById('cfg-element-name').textContent = `${data.name} (${data.symbol})`;
+            document.getElementById('cfg-z-mini').textContent = data.z;
+            document.getElementById('cfg-symbol').textContent = data.symbol;
+            document.getElementById('cfg-z').textContent = data.z;
+            document.getElementById('cfg-p').textContent = data.protons;
+            document.getElementById('cfg-n').textContent = data.neutrons;
+            document.getElementById('cfg-e').textContent = data.electrons;
+            document.getElementById('cfg-shells').textContent = data.shells.join(', ');
+            document.getElementById('cfg-valence').textContent = data.valence;
+
+            updateStatusBadge('cyan', `Model Atom Bohr — ${data.name} (${data.symbol}, Z=${data.z})`, `— Konfigurasi: ${data.shellLabel} (${data.valence} elektron valensi).`);
+        }
+
+        function setElement(elKey) {
+            if (!ELEMENTS_DATA[elKey]) return;
+            atomState.elementKey = elKey;
+
+            document.querySelectorAll('.el-btn').forEach(btn => {
+                btn.className = 'el-btn px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-extrabold transition-all text-slate-600 hover:bg-white';
+            });
+            const active = document.getElementById(`btn-el-${elKey}`);
+            if (active) active.className = 'el-btn px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-extrabold transition-all bg-blue-600 text-white shadow-sm';
+
+            if (quizMode) toggleQuizMode();
+            closeInfoCard();
+            clearActiveModule();
+            buildModuleAtom();
+            rebuildPins();
+            resetCameraView();
+        }
+
+        /**
+         * =====================================================================
+         * MODUL 2: GEOMETRI MOLEKUL (H₂O, CO₂, CH₄) + MODE SPACE-FILLING
+         * =====================================================================
+         */
+        function buildModuleMolekul() {
+            const root = new THREE.Group();
+            const molGroup = new THREE.Group();
+            root.add(molGroup);
+            molState.molGroup = molGroup;
+            molState.atoms = [];
+            molState.bonds = [];
+
+            const matO = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.24, metalness: 0.08 });
+            const matC = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.30, metalness: 0.14 });
+            const matH = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.18, metalness: 0.05 });
+            const matBond = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.32, metalness: 0.25, transparent: true, opacity: 0.95 });
+
+            const addAtom = (pos, mat, ballR, spaceR) => {
+                const m = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 32), mat);
+                m.position.copy(pos);
+                m.scale.setScalar(ballR);
+                m.castShadow = true;
+                molGroup.add(m);
+                molState.atoms.push({ mesh: m, ballR, spaceR });
+                return m;
+            };
+
+            const addBondStick = (posA, posB, radius = 0.11, offsetVec = null) => {
+                const a = offsetVec ? posA.clone().add(offsetVec) : posA.clone();
+                const b = offsetVec ? posB.clone().add(offsetVec) : posB.clone();
+                const diff = new THREE.Vector3().subVectors(b, a);
+                const len = diff.length();
+                const stick = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, len, 18), matBond);
+                stick.position.copy(a).addScaledVector(diff, 0.5);
+                stick.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), diff.normalize());
+                stick.castShadow = true;
+                molGroup.add(stick);
+                molState.bonds.push({ mesh: stick });
+            };
+
+            const addAngleArc = (vecA, vecB, radius) => {
+                const dirA = vecA.clone().normalize();
+                const dirB = vecB.clone().normalize();
+                const pts = [];
+                const steps = 20;
+                for (let i = 0; i <= steps; i++) {
+                    const t = i / steps;
+                    const interp = new THREE.Vector3().lerpVectors(dirA, dirB, t).normalize().multiplyScalar(radius);
+                    pts.push(interp);
+                }
+                const arcCurve = new THREE.CatmullRomCurve3(pts);
+                const arcMesh = new THREE.Mesh(
+                    new THREE.TubeGeometry(arcCurve, 24, 0.035, 10, false),
+                    new THREE.MeshBasicMaterial({ color: 0x0ea5e9 })
+                );
+                molGroup.add(arcMesh);
+                return pts[Math.floor(steps / 2)];
+            };
+
+            const key = molState.molKey;
+
+            if (key === 'H2O') {
+                // Air H2O — Sudut Bengkok 104,5°
+                const halfRad = THREE.MathUtils.degToRad(104.5 / 2);
+                const bondLen = 1.95;
+                const posO = new THREE.Vector3(0, 0.25, 0);
+                const posH1 = new THREE.Vector3(-Math.sin(halfRad) * bondLen, 0.25 - Math.cos(halfRad) * bondLen, 0);
+                const posH2 = new THREE.Vector3(Math.sin(halfRad) * bondLen, 0.25 - Math.cos(halfRad) * bondLen, 0);
+
+                addAtom(posO, matO, 0.62, 1.38);
+                addAtom(posH1, matH, 0.40, 1.05);
+                addAtom(posH2, matH, 0.40, 1.05);
+                addBondStick(posO, posH1);
+                addBondStick(posO, posH2);
+
+                // Busur sudut 104,5°
+                const midArc = addAngleArc(posH1.clone().sub(posO), posH2.clone().sub(posO), 1.05);
+                molState.anglePos.copy(midArc).add(posO).add(new THREE.Vector3(0, -0.22, 0));
+
+                // 2 Awan Pasangan Elektron Bebas (Lone Pairs) transparan di atas Oksigen
+                const lpMat = new THREE.MeshPhongMaterial({
+                    color: 0x38bdf8,
+                    emissive: 0x0284c7,
+                    emissiveIntensity: 0.25,
+                    transparent: true,
+                    opacity: 0.34,
+                    depthWrite: false
+                });
+                const dotMat = new THREE.MeshBasicMaterial({ color: 0x0284c7 });
+                [-1, 1].forEach(zSide => {
+                    const lpGrp = new THREE.Group();
+                    lpGrp.position.set(0, 0.25, 0);
+                    const lobe = new THREE.Mesh(new THREE.SphereGeometry(0.42, 22, 18), lpMat);
+                    lobe.scale.set(0.82, 1.35, 0.82);
+                    lobe.position.set(0, 1.08, zSide * 0.62);
+                    lobe.rotation.x = zSide * 0.52;
+                    // Sepasang elektron kecil di dalam awan PEB
+                    const e1 = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 12), dotMat);
+                    e1.position.set(-0.14, 1.18, zSide * 0.68);
+                    const e2 = e1.clone();
+                    e2.position.x = 0.14;
+                    lpGrp.add(lobe, e1, e2);
+                    molGroup.add(lpGrp);
+                });
+            } else if (key === 'CO2') {
+                // Karbon Dioksida CO2 — Linear 180° dengan Ikatan Rangkap Dua
+                const posC = new THREE.Vector3(0, 0, 0);
+                const posO1 = new THREE.Vector3(-2.15, 0, 0);
+                const posO2 = new THREE.Vector3(2.15, 0, 0);
+
+                addAtom(posC, matC, 0.62, 1.42);
+                addAtom(posO1, matO, 0.56, 1.32);
+                addAtom(posO2, matO, 0.56, 1.32);
+
+                // Ikatan rangkap dua (2 silinder paralel per sisi)
+                addBondStick(posC, posO1, 0.085, new THREE.Vector3(0, 0.14, 0));
+                addBondStick(posC, posO1, 0.085, new THREE.Vector3(0, -0.14, 0));
+                addBondStick(posC, posO2, 0.085, new THREE.Vector3(0, 0.14, 0));
+                addBondStick(posC, posO2, 0.085, new THREE.Vector3(0, -0.14, 0));
+
+                // Busur sudut 180° di bawah atom C
+                const arcPts = [];
+                for (let i = 0; i <= 24; i++) {
+                    const a = Math.PI + (i / 24) * Math.PI;
+                    arcPts.push(new THREE.Vector3(Math.cos(a) * 1.05, Math.sin(a) * 0.85, 0));
+                }
+                molGroup.add(new THREE.Mesh(
+                    new THREE.TubeGeometry(new THREE.CatmullRomCurve3(arcPts), 24, 0.035, 10, false),
+                    new THREE.MeshBasicMaterial({ color: 0x0ea5e9 })
+                ));
+                molState.anglePos.set(0, -1.12, 0);
+            } else {
+                // Metana CH4 — Tetrahedral Sempurna 109,5°
+                const posC = new THREE.Vector3(0, 0, 0);
+                const bondLen = 2.02;
+                // 4 vektor satuan tetrahedral sempurna (sudut tepat 109,47°)
+                const dirs = [
+                    new THREE.Vector3(0, 1, 0),
+                    new THREE.Vector3(Math.sqrt(8 / 9), -1 / 3, 0),
+                    new THREE.Vector3(-Math.sqrt(2 / 9), -1 / 3, Math.sqrt(2 / 3)),
+                    new THREE.Vector3(-Math.sqrt(2 / 9), -1 / 3, -Math.sqrt(2 / 3))
+                ];
+                addAtom(posC, matC, 0.62, 1.44);
+                dirs.forEach(d => {
+                    const hPos = d.clone().multiplyScalar(bondLen);
+                    addAtom(hPos, matH, 0.40, 1.05);
+                    addBondStick(posC, hPos, 0.105);
+                });
+
+                const midArc = addAngleArc(dirs[0], dirs[2], 1.02);
+                molState.anglePos.copy(midArc).multiplyScalar(1.22);
+            }
+
+            activeModuleGroup = root;
+            scene.add(root);
+            applySpaceFilling();
+
+            // Perbarui Legenda, Label Sudut 3D, & Badge Status
+            const mData = MOLECULES_DATA[key];
+            renderLegend('Komponen Molekul', mData.legend);
+            const angleEl = document.getElementById('angle-label-3d');
+            angleEl.textContent = mData.angleText;
+            angleEl.classList.remove('hidden');
+
+            updateStatusBadge('rose', `Geometri Molekul — ${mData.name} (${mData.geometry})`, `— ${mData.subtitle}`);
+        }
+
+        function setMolecule(molKey) {
+            if (!MOLECULES_DATA[molKey]) return;
+            molState.molKey = molKey;
+
+            document.querySelectorAll('.mol-btn').forEach(btn => {
+                btn.className = 'mol-btn px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-extrabold transition-all text-slate-600 hover:bg-white';
+            });
+            const active = document.getElementById(`btn-mol-${molKey}`);
+            if (active) active.className = 'mol-btn px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-extrabold transition-all bg-blue-600 text-white shadow-sm';
+
+            if (quizMode) toggleQuizMode();
+            closeInfoCard();
+            clearActiveModule();
+            buildModuleMolekul();
+            rebuildPins();
+            resetCameraView();
+        }
+
+        function applySpaceFilling() {
+            const f = molState.spaceFill;
+            molState.atoms.forEach(a => {
+                const r = THREE.MathUtils.lerp(a.ballR, a.spaceR, f);
+                a.mesh.scale.setScalar(r);
+            });
+            molState.bonds.forEach(b => {
+                b.mesh.material.opacity = Math.max(0.08, 0.95 - f * 0.85);
+            });
+        }
+
+        /**
+         * =====================================================================
+         * MODUL 3: KRISTAL IONIK (NaCl / GARAM DAPUR — KISI KUBUS 3x3x3)
+         * =====================================================================
+         */
+        function buildModuleKristal() {
+            const root = new THREE.Group();
+            const crystalGroup = new THREE.Group();
+            root.add(crystalGroup);
+            crystalState.crystalGroup = crystalGroup;
+            crystalState.ions = [];
+            crystalState.bonds = [];
+
+            const matNa = new THREE.MeshStandardMaterial({ color: 0x6366f1, emissive: 0x3730a3, emissiveIntensity: 0.18, roughness: 0.22, metalness: 0.15, transparent: true, opacity: 1 });
+            const matCl = new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x047857, emissiveIntensity: 0.15, roughness: 0.24, metalness: 0.10, transparent: true, opacity: 1 });
+            const geoNa = new THREE.SphereGeometry(0.32, 24, 24);
+            const geoCl = new THREE.SphereGeometry(0.46, 24, 24);
+
+            // 1. Bangun 27 Ion (3x3x3) berselang-seling Na+ dan Cl-
+            const ionMap = {};
+            for (let gx = -1; gx <= 1; gx++) {
+                for (let gy = -1; gy <= 1; gy++) {
+                    for (let gz = -1; gz <= 1; gz++) {
+                        // Selang-seling: (gx+gy+gz) genap = Cl-, ganjil = Na+ (sehingga pojok [1,1,1] = Na+)
+                        const isNa = Math.abs(gx + gy + gz) % 2 === 1;
+                        const inUnitCell = (gx >= 0 && gy >= 0 && gz >= 0); // Sub-kubus 2x2x2 kanan-atas-depan
+
+                        const mesh = new THREE.Mesh(isNa ? geoNa : geoCl, (isNa ? matNa : matCl).clone());
+                        mesh.castShadow = true;
+                        crystalGroup.add(mesh);
+
+                        const ionObj = { mesh, gx, gy, gz, inUnitCell, type: isNa ? 'Na' : 'Cl' };
+                        crystalState.ions.push(ionObj);
+                        ionMap[`${gx},${gy},${gz}`] = ionObj;
+                    }
+                }
+            }
+
+            // 2. Bangun Batang / Garis Ikatan Ionik Elektrostatis antar tetangga terdekat
+            const bondGeo = new THREE.CylinderGeometry(0.036, 0.036, 1.0, 10);
+            const bondMatBase = new THREE.MeshStandardMaterial({
+                color: 0x06b6d4,
+                emissive: 0x0891b2,
+                emissiveIntensity: 0.45,
+                transparent: true,
+                opacity: 0.62
+            });
+
+            const dirs = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+            crystalState.ions.forEach(ionA => {
+                dirs.forEach(([dx, dy, dz]) => {
+                    const keyB = `${ionA.gx + dx},${ionA.gy + dy},${ionA.gz + dz}`;
+                    const ionB = ionMap[keyB];
+                    if (ionB) {
+                        const inUnitCell = ionA.inUnitCell && ionB.inUnitCell;
+                        const mesh = new THREE.Mesh(bondGeo, bondMatBase.clone());
+                        crystalGroup.add(mesh);
+                        crystalState.bonds.push({ mesh, a: ionA, b: ionB, inUnitCell });
+                    }
+                });
+            });
+
+            // 3. Bingkai Sorotan 1 Sel Satuan (Sub-kubus 2x2x2 di oktan positif)
+            const boxEdges = new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1));
+            const unitCellBox = new THREE.LineSegments(
+                boxEdges,
+                new THREE.LineBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.95 })
+            );
+            unitCellBox.visible = crystalState.highlightUnitCell;
+            crystalGroup.add(unitCellBox);
+            crystalState.unitCellBox = unitCellBox;
+
+            activeModuleGroup = root;
+            scene.add(root);
+            updateCrystalLayout();
+            applyCrystalVisualToggles();
+
+            renderLegend('Kisi Kristal NaCl (1:1)', [
+                { color: '#6366f1', label: 'Kation Natrium (Na⁺) — Lebih Kecil' },
+                { color: '#10b981', label: 'Anion Klorida (Cl⁻) — Lebih Besar' },
+                { color: '#06b6d4', label: 'Ikatan Ionik (Elektrostatis)' }
+            ]);
+            updateStatusBadge('emerald', 'Kristal Ionik NaCl (Garam Dapur) — Kisi Kubus 3×3×3', '— Geser "Mode Bedah" untuk melihat struktur dalam atau sorot 1 Sel Satuan.');
+        }
+
+        function updateCrystalLayout() {
+            const sp = crystalState.baseSpacing * (1 + crystalState.explode * 0.95);
+            const upVec = new THREE.Vector3(0, 1, 0);
+
+            crystalState.ions.forEach(ion => {
+                ion.mesh.position.set(ion.gx * sp, ion.gy * sp, ion.gz * sp);
+            });
+
+            crystalState.bonds.forEach(b => {
+                const posA = b.a.mesh.position;
+                const posB = b.b.mesh.position;
+                const diff = new THREE.Vector3().subVectors(posB, posA);
+                const len = diff.length();
+                b.mesh.position.copy(posA).addScaledVector(diff, 0.5);
+                b.mesh.scale.set(1, len, 1);
+                b.mesh.quaternion.setFromUnitVectors(upVec, diff.normalize());
+            });
+
+            if (crystalState.unitCellBox) {
+                crystalState.unitCellBox.scale.set(sp, sp, sp);
+                crystalState.unitCellBox.position.set(sp * 0.5, sp * 0.5, sp * 0.5);
+            }
+        }
+
+        function applyCrystalVisualToggles() {
+            const showB = crystalState.showBonds;
+            const hl = crystalState.highlightUnitCell;
+
+            crystalState.ions.forEach(ion => {
+                if (!hl) {
+                    ion.mesh.material.opacity = 1.0;
+                    ion.mesh.material.depthWrite = true;
+                } else {
+                    ion.mesh.material.opacity = ion.inUnitCell ? 1.0 : 0.22;
+                    ion.mesh.material.depthWrite = ion.inUnitCell;
+                }
+            });
+
+            crystalState.bonds.forEach(b => {
+                b.mesh.visible = showB;
+                if (showB) {
+                    b.mesh.material.opacity = (!hl || b.inUnitCell) ? 0.65 : 0.12;
+                }
+            });
+
+            if (crystalState.unitCellBox) {
+                crystalState.unitCellBox.visible = hl;
+            }
+        }
+
+        function toggleCrystalBonds() {
+            crystalState.showBonds = !crystalState.showBonds;
+            const btn = document.getElementById('btn-toggle-bonds');
+            btn.textContent = crystalState.showBonds ? 'Garis Ikatan: ON' : 'Garis Ikatan: OFF';
+            btn.className = crystalState.showBonds
+                ? 'px-2.5 py-1.5 rounded-xl bg-cyan-100 hover:bg-cyan-200 text-cyan-800 text-[11px] font-extrabold active:scale-95 transition-all'
+                : 'px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-[11px] font-extrabold active:scale-95 transition-all';
+            applyCrystalVisualToggles();
+        }
+
+        function toggleUnitCell() {
+            crystalState.highlightUnitCell = !crystalState.highlightUnitCell;
+            const btn = document.getElementById('btn-toggle-unitcell');
+            btn.textContent = crystalState.highlightUnitCell ? 'Sel Satuan: ON' : 'Sel Satuan: OFF';
+            btn.className = crystalState.highlightUnitCell
+                ? 'px-2.5 py-1.5 rounded-xl bg-amber-400 text-slate-900 text-[11px] font-extrabold shadow-sm active:scale-95 transition-all'
+                : 'px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-extrabold active:scale-95 transition-all';
+            applyCrystalVisualToggles();
+        }
+
+        /**
+         * =====================================================================
+         * MODAL INTEGRASI TADABBUR AL-QUR'AN
+         * =====================================================================
+         */
+        function syncQuranContentForModule(key) {
+            const data = QURAN_INTEGRATION[key];
+            if (!data) return;
+            document.getElementById('pill-surah-name').textContent = data.surah;
+            document.getElementById('quran-modal-theme').textContent = data.themeTitle;
+            document.getElementById('quran-surah-badge').textContent = `✦ ${data.surah}`;
+            document.getElementById('quran-arabic').textContent = data.arabic;
+            document.getElementById('quran-translation').textContent = data.translation;
+            document.getElementById('quran-reflection').textContent = data.reflection;
+        }
+
+        function openQuranModal() {
+            syncQuranContentForModule(currentModuleKey);
+            const modal = document.getElementById('quran-modal');
+            const card = document.getElementById('quran-modal-card');
+            modal.classList.remove('opacity-0', 'pointer-events-none');
+            modal.classList.add('opacity-100', 'pointer-events-auto');
+            card.classList.remove('scale-95');
+            card.classList.add('scale-100');
+        }
+
+        function closeQuranModal() {
+            const modal = document.getElementById('quran-modal');
+            const card = document.getElementById('quran-modal-card');
+            modal.classList.add('opacity-0', 'pointer-events-none');
+            modal.classList.remove('opacity-100', 'pointer-events-auto');
+            card.classList.add('scale-95');
+            card.classList.remove('scale-100');
+        }
+
+        function handleQuranBackdropClick(e) {
+            if (e.target.id === 'quran-modal') closeQuranModal();
+        }
+
+        /**
+         * =====================================================================
+         * PERPINDAHAN MODUL, LEGENDA, PIN INTERAKTIF, & INFO CARD
+         * =====================================================================
+         */
+        function renderLegend(heading, items) {
+            document.getElementById('legend-heading').textContent = heading;
+            const box = document.getElementById('legend-items');
+            box.innerHTML = items.map(it => `
+                <div class="flex items-center gap-2 bg-slate-50 rounded-xl px-2.5 py-1.5">
+                    <span class="w-3 h-3 rounded-full shrink-0" style="background:${it.color}; box-shadow:0 0 0 2px rgba(15,23,42,0.08);"></span>
+                    <span class="leading-tight">${it.label}</span>
+                </div>
+            `).join('');
+        }
+
+        function updateStatusBadge(colorKey, title, sub) {
+            const colors = { cyan: '#06b6d4', rose: '#f43f5e', emerald: '#10b981' };
+            document.getElementById('status-dot').style.backgroundColor = colors[colorKey] || '#06b6d4';
+            document.getElementById('status-title').textContent = title;
+            document.getElementById('status-sub').textContent = sub;
+        }
+
+        function getActivePinsList() {
+            if (currentModuleKey === 'atom') return ATOM_PINS_BASE;
+            if (currentModuleKey === 'molekul') return MOLECULES_DATA[molState.molKey].pins;
+            return CRYSTAL_PINS;
+        }
+
+        function getPinWorldPos(item) {
+            const v = new THREE.Vector3();
+
+            if (currentModuleKey === 'atom') {
+                if (item.role === 'nucleus') return new THREE.Vector3(0, 0.72, 0.25);
+                if (item.role === 'proton') return new THREE.Vector3(-0.48, 0.15, 0.45);
+                if (item.role === 'neutron') return new THREE.Vector3(0.48, -0.25, 0.45);
+                if (item.role === 'shell') return new THREE.Vector3(-atomState.outermostRadius, 0.25, 0);
+                if (item.role === 'valence' && atomState.valenceElectronRef) {
+                    atomState.valenceElectronRef.mesh.getWorldPosition(v);
+                    v.y += 0.42;
+                    return v;
+                }
+                return v;
+            }
+
+            if (currentModuleKey === 'molekul') {
+                v.copy(item.pos);
+                if (molState.molGroup) {
+                    v.applyEuler(molState.molGroup.rotation);
+                }
+                return v;
+            }
+
+            if (currentModuleKey === 'kristal') {
+                const sp = crystalState.baseSpacing * (1 + crystalState.explode * 0.95);
+                v.set(item.grid[0] * sp, item.grid[1] * sp, item.grid[2] * sp);
+                if (crystalState.crystalGroup) {
+                    v.applyEuler(crystalState.crystalGroup.rotation);
+                }
+                return v;
+            }
+
+            return v;
+        }
+
+        function switchModule(key) {
+            currentModuleKey = key;
+            if (quizMode) toggleQuizMode();
+            closeInfoCard();
+            closeQuranModal();
+
+            clearActiveModule();
+            document.getElementById('angle-label-3d').classList.add('hidden');
+
+            if (key === 'atom') buildModuleAtom();
+            else if (key === 'molekul') buildModuleMolekul();
+            else if (key === 'kristal') buildModuleKristal();
+
+            // Perbarui Gaya Tab Aktif
+            document.querySelectorAll('.module-tab').forEach(btn => {
+                btn.classList.remove('bg-gradient-to-r', 'from-blue-600', 'to-indigo-600', 'text-white', 'shadow-md');
+                btn.classList.add('text-slate-600', 'hover:bg-slate-100');
+            });
+            const activeTab = document.getElementById(`tab-${key}`);
+            if (activeTab) {
+                activeTab.classList.add('bg-gradient-to-r', 'from-blue-600', 'to-indigo-600', 'text-white', 'shadow-md');
+                activeTab.classList.remove('text-slate-600', 'hover:bg-slate-100');
+            }
+
+            // Tampilkan/sembunyikan panel kiri & kontrol khusus
+            syncQuranContentForModule(key);
+            document.getElementById('atom-config-card').classList.toggle('md:block', key === 'atom');
+            document.getElementById('atom-config-card').classList.toggle('hidden', true);
+            document.getElementById('chem-legend-card').classList.toggle('hidden', key === 'atom');
+
+            ['atom', 'molekul', 'kristal'].forEach(k => {
+                document.getElementById(`ctrl-${k}`).classList.toggle('hidden', k !== key);
+            });
+
+            rebuildPins();
+            resetCameraView();
+        }
+
+        function rebuildPins() {
+            const layer = document.getElementById('pins-layer');
+            layer.innerHTML = '';
+            pinElements = {};
+
+            getActivePinsList().forEach((item, idx) => {
+                const pin = document.createElement('div');
+                pin.className = 'pin-marker';
+                pin.dataset.id = item.id;
+                pin.innerHTML = `
+                    <div class="pin-tooltip">${item.name}</div>
+                    <div class="pin-dot" style="background: ${item.color};">
+                        <span class="pin-num">${idx + 1}</span>
+                    </div>
+                `;
+                pin.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    if (quizMode) checkQuizAnswer(item);
+                    else selectPin(item, idx + 1);
+                });
+                layer.appendChild(pin);
+                pinElements[item.id] = pin;
+            });
+            updatePinDisplayMode();
+        }
+
+        function selectPin(item, displayNum) {
+            Object.keys(pinElements).forEach(k => pinElements[k].classList.toggle('active', k === item.id));
+
+            const targetPos = getPinWorldPos(item);
+            cameraAnim.startPos.copy(camera.position);
+            cameraAnim.startTarget.copy(controls.target);
+            cameraAnim.endTarget.copy(targetPos);
+            cameraAnim.endPos.copy(targetPos).add(item.camOffset || new THREE.Vector3(2.2, 1.4, 4.6));
+            cameraAnim.progress = 0;
+            cameraAnim.active = true;
+
+            const badge = document.getElementById('info-badge');
+            badge.textContent = displayNum || item.number;
+            badge.style.background = item.color;
+            document.getElementById('info-category').textContent = item.category;
+            document.getElementById('info-title').textContent = item.name;
+            document.getElementById('info-desc').textContent = item.desc;
+            document.getElementById('info-fact').textContent = item.fact;
+
+            const card = document.getElementById('info-card');
+            card.classList.remove('opacity-0', 'translate-y-6', 'pointer-events-none');
+            card.classList.add('opacity-100', 'translate-y-0', 'pointer-events-auto');
+        }
+
+        function closeInfoCard() {
+            Object.keys(pinElements).forEach(k => pinElements[k].classList.remove('active'));
+            const card = document.getElementById('info-card');
+            card.classList.add('opacity-0', 'translate-y-6', 'pointer-events-none');
+            card.classList.remove('opacity-100', 'translate-y-0', 'pointer-events-auto');
+        }
+
+        function resetCameraView() {
+            closeInfoCard();
+            let pos = new THREE.Vector3(0, 1.8, 9.6);
+            let target = new THREE.Vector3(0, 0, 0);
+
+            if (currentModuleKey === 'atom') {
+                const zDist = atomState.elementKey === 'Na' ? 11.4 : (atomState.elementKey === 'H' ? 6.8 : 9.4);
+                pos.set(0, 1.5, zDist);
+            } else if (currentModuleKey === 'molekul') {
+                pos.set(0.6, 1.4, 7.6);
+            } else if (currentModuleKey === 'kristal') {
+                pos.set(4.8, 3.8, 6.8);
+            }
+
+            cameraAnim.startPos.copy(camera.position);
+            cameraAnim.startTarget.copy(controls.target);
+            cameraAnim.endPos.copy(pos);
+            cameraAnim.endTarget.copy(target);
+            cameraAnim.progress = 0;
+            cameraAnim.active = true;
+        }
+
+        /**
+         * =====================================================================
+         * KONTROL GLOBAL, FULLSCREEN, & MODE KUIS CEPAT + KONFETI KANVAS
+         * =====================================================================
+         */
+        function toggleAnimation() {
+            isPlaying = !isPlaying;
+            document.getElementById('label-play-pause').textContent = isPlaying ? '⏸ Jeda' : '▶ Putar';
+        }
+
+        function togglePins() {
+            showPins = !showPins;
+            document.getElementById('label-pins').textContent = showPins ? 'Pin: ON' : 'Pin: OFF';
+            updatePinDisplayMode();
+        }
+
+        function updatePinDisplayMode() {
+            getActivePinsList().forEach((item, idx) => {
+                const el = pinElements[item.id];
+                if (!el) return;
+                const numSpan = el.querySelector('.pin-num');
+                const tooltip = el.querySelector('.pin-tooltip');
+                if (quizMode) {
+                    numSpan.textContent = '?';
+                    tooltip.style.display = 'none';
+                    el.style.display = 'block';
+                } else {
+                    numSpan.textContent = idx + 1;
+                    tooltip.style.display = '';
+                    el.style.display = showPins ? 'block' : 'none';
+                }
+            });
+        }
+
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(() => {
+                    showToast('Mode layar penuh tidak diizinkan pada jendela pratinjau ini.');
+                });
+            } else {
+                document.exitFullscreen();
+            }
+        }
+
+        function showToast(msg) {
+            const box = document.getElementById('toast-box');
+            box.textContent = msg;
+            box.classList.remove('opacity-0');
+            setTimeout(() => box.classList.add('opacity-0'), 2500);
+        }
+
+        function toggleQuizMode() {
+            quizMode = !quizMode;
+            const panel = document.getElementById('quiz-panel');
+            const badge = document.getElementById('live-status-badge');
+            const labelD = document.getElementById('quiz-label-desktop');
+            const labelM = document.getElementById('quiz-label-mobile');
+
+            if (quizMode) {
+                closeInfoCard();
+                closeQuranModal();
+                resetCameraView();
+                badge.classList.add('opacity-0', 'pointer-events-none');
+                if (labelD) labelD.textContent = 'Keluar Kuis';
+                if (labelM) labelM.textContent = 'Tutup';
+
+                quizQuestions = [...getActivePinsList()].sort(() => Math.random() - 0.5);
+                currentQuizIndex = 0;
+                quizScore = 0;
+
+                panel.classList.remove('opacity-0', '-translate-y-4', 'pointer-events-none');
+                panel.classList.add('opacity-100', 'translate-y-0', 'pointer-events-auto');
+                showQuizQuestion();
+            } else {
+                badge.classList.remove('opacity-0');
+                if (labelD) labelD.textContent = 'Mode Kuis';
+                if (labelM) labelM.textContent = 'Kuis';
+
+                panel.classList.add('opacity-0', '-translate-y-4', 'pointer-events-none');
+                panel.classList.remove('opacity-100', 'translate-y-0', 'pointer-events-auto');
+            }
+            updatePinDisplayMode();
+        }
+
+        function showQuizQuestion() {
+            quizAnswered = false;
+            const q = quizQuestions[currentQuizIndex];
+            document.getElementById('quiz-progress').textContent = `Soal ${currentQuizIndex + 1} / ${quizQuestions.length}`;
+            document.getElementById('quiz-score').textContent = quizScore;
+            document.getElementById('quiz-question').textContent = q.quiz;
+            document.getElementById('quiz-feedback').classList.add('hidden');
+            document.getElementById('btn-next-quiz').classList.add('hidden');
+        }
+
+        function checkQuizAnswer(clickedItem) {
+            if (quizAnswered) return;
+            const currentQ = quizQuestions[currentQuizIndex];
+            const feedback = document.getElementById('quiz-feedback');
+            const nextBtn = document.getElementById('btn-next-quiz');
+
+            feedback.classList.remove('hidden', 'bg-emerald-100', 'text-emerald-800', 'bg-rose-100', 'text-rose-800', 'animate-shake');
+
+            if (clickedItem.id === currentQ.id) {
+                quizAnswered = true;
+                quizScore += 20;
+                document.getElementById('quiz-score').textContent = quizScore;
+                feedback.classList.add('bg-emerald-100', 'text-emerald-800');
+                feedback.innerHTML = `🎉 <strong>Benar sekali!</strong> Itu adalah <strong>${currentQ.name}</strong>.`;
+                nextBtn.textContent = (currentQuizIndex === quizQuestions.length - 1) ? 'Lihat Hasil Akhir' : 'Soal Berikutnya →';
+                nextBtn.classList.remove('hidden');
+                launchConfetti();
+            } else {
+                feedback.classList.add('bg-rose-100', 'text-rose-800', 'animate-shake');
+                feedback.innerHTML = `😊 <strong>Kurang tepat!</strong> Yang kamu klik adalah <strong>${clickedItem.name}</strong>. Coba cari lagi!`;
+            }
+        }
+
+        function nextQuizQuestion() {
+            currentQuizIndex++;
+            if (currentQuizIndex >= quizQuestions.length) {
+                document.getElementById('quiz-progress').textContent = 'Kuis Selesai!';
+                document.getElementById('quiz-question').textContent = `Hebat! Total skor akhir adalah ${quizScore} dari ${quizQuestions.length * 20} poin! 🌟`;
+                const feedback = document.getElementById('quiz-feedback');
+                feedback.classList.remove('hidden', 'bg-rose-100', 'text-rose-800');
+                feedback.classList.add('bg-emerald-100', 'text-emerald-800');
+                feedback.textContent = 'Klik "Ulangi Kuis" untuk bermain lagi atau buka Tadabbur Al-Qur\'an bersama kelas.';
+
+                const nextBtn = document.getElementById('btn-next-quiz');
+                nextBtn.textContent = 'Ulangi Kuis ↻';
+                nextBtn.classList.remove('hidden');
+                currentQuizIndex = -1;
+                quizScore = 0;
+                quizQuestions = [...getActivePinsList()].sort(() => Math.random() - 0.5);
+                launchConfetti();
+            } else {
+                showQuizQuestion();
+            }
+        }
+
+        /**
+         * Sistem Konfeti Kanvas 2D
+         */
+        function initConfettiCanvas() {
+            const c = document.getElementById('confetti-canvas');
+            c.width = window.innerWidth;
+            c.height = window.innerHeight;
+            confettiCtx = c.getContext('2d');
+        }
+
+        function launchConfetti() {
+            const colors = ['#059669', '#d97706', '#4f46e5', '#0ea5e9', '#ec4899', '#ef4444'];
+            const originX = window.innerWidth / 2;
+            const originY = 140;
+            for (let i = 0; i < 65; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = 3 + Math.random() * 8;
+                confettiParticles.push({
+                    x: originX,
+                    y: originY,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed - 3,
+                    size: 6 + Math.random() * 5,
+                    color: colors[i % colors.length],
+                    rot: Math.random() * Math.PI * 2,
+                    vRot: (Math.random() - 0.5) * 0.25,
+                    life: 1.0
+                });
+            }
+        }
+
+        function updateConfetti() {
+            if (!confettiCtx) return;
+            const c = confettiCtx.canvas;
+            confettiCtx.clearRect(0, 0, c.width, c.height);
+            for (let i = confettiParticles.length - 1; i >= 0; i--) {
+                const p = confettiParticles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.24;
+                p.rot += p.vRot;
+                p.life -= 0.016;
+                if (p.life <= 0) {
+                    confettiParticles.splice(i, 1);
+                    continue;
+                }
+                confettiCtx.save();
+                confettiCtx.globalAlpha = p.life;
+                confettiCtx.translate(p.x, p.y);
+                confettiCtx.rotate(p.rot);
+                confettiCtx.fillStyle = p.color;
+                confettiCtx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.65);
+                confettiCtx.restore();
+            }
+        }
+
+        /**
+         * =====================================================================
+         * EVENT LISTENERS & PROYEKSI PIN 2D
+         * =====================================================================
+         */
+        function setupEventListeners() {
+            const handleResize = () => {
+                const c = document.getElementById('canvas-container');
+                if (!c) return;
+                camera.aspect = c.clientWidth / c.clientHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(c.clientWidth, c.clientHeight);
+                const cf = document.getElementById('confetti-canvas');
+                cf.width = window.innerWidth;
+                cf.height = window.innerHeight;
+            };
+            window.addEventListener('resize', handleResize);
+            document.addEventListener('fullscreenchange', () => setTimeout(handleResize, 120));
+            window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeQuranModal(); });
+
+            renderer.domElement.addEventListener('pointerdown', () => {
+                cameraAnim.active = false;
+            });
+
+            // Slider Modul 1: Kecepatan Orbit Elektron
+            document.getElementById('slider-orbit-speed').addEventListener('input', (e) => {
+                atomState.orbitSpeed = parseFloat(e.target.value);
+                document.getElementById('val-orbit-speed').textContent = `${atomState.orbitSpeed.toFixed(1)}x`;
+            });
+
+            // Slider Modul 2: Mode Space-Filling
+            document.getElementById('slider-spacefill').addEventListener('input', (e) => {
+                const v = parseInt(e.target.value, 10);
+                molState.targetSpaceFill = v / 100;
+                document.getElementById('val-spacefill').textContent = `${v}%`;
+            });
+
+            // Slider Modul 3: Mode Bedah (Exploded View) Kristal NaCl
+            document.getElementById('slider-crystal-explode').addEventListener('input', (e) => {
+                const v = parseInt(e.target.value, 10);
+                crystalState.targetExplode = v / 100;
+                document.getElementById('val-crystal-explode').textContent = `${v}%`;
+            });
+        }
+
+        function updatePinsScreenPositions() {
+            const w = window.innerWidth;
+            const h = window.innerHeight;
+            const v = new THREE.Vector3();
+
+            getActivePinsList().forEach(item => {
+                const el = pinElements[item.id];
+                if (!el) return;
+                if (!quizMode && !showPins) return;
+
+                v.copy(getPinWorldPos(item));
+                v.project(camera);
+
+                if (v.z > 1) {
+                    el.style.opacity = '0';
+                    el.style.pointerEvents = 'none';
+                    return;
+                }
+
+                const x = Math.min(w - 22, Math.max(22, (v.x * 0.5 + 0.5) * w));
+                const y = Math.min(h - 22, Math.max(22, (-v.y * 0.5 + 0.5) * h));
+                el.style.left = `${x}px`;
+                el.style.top = `${y}px`;
+                el.style.opacity = '1';
+                el.style.pointerEvents = 'auto';
+            });
+
+            // Proyeksi label sudut 3D khusus Modul Molekul
+            const angleEl = document.getElementById('angle-label-3d');
+            if (currentModuleKey === 'molekul' && !quizMode && molState.molGroup) {
+                v.copy(molState.anglePos).applyEuler(molState.molGroup.rotation);
+                v.project(camera);
+                if (v.z <= 1) {
+                    angleEl.style.left = `${(v.x * 0.5 + 0.5) * w}px`;
+                    angleEl.style.top = `${(-v.y * 0.5 + 0.5) * h}px`;
+                    angleEl.classList.remove('hidden');
+                } else {
+                    angleEl.classList.add('hidden');
+                }
+            } else {
+                angleEl.classList.add('hidden');
+            }
+        }
+
+        /**
+         * =====================================================================
+         * LOOP ANIMASI UTAMA (60 FPS)
+         * =====================================================================
+         */
+        function animate() {
+            requestAnimationFrame(animate);
+            const delta = Math.min(clock.getDelta(), 0.05);
+            if (isPlaying) animTime += delta;
+
+            // --- ANIMASI MODUL 1: MODEL ATOM BOHR ---
+            if (currentModuleKey === 'atom' && isPlaying) {
+                // Getaran termal halus nukleon di inti atom
+                atomState.nucleons.forEach(n => {
+                    n.mesh.position.set(
+                        n.basePos.x + Math.sin(animTime * 8.5 + n.phase) * 0.015,
+                        n.basePos.y + Math.cos(animTime * 9.0 + n.phase) * 0.015,
+                        n.basePos.z + Math.sin(animTime * 7.8 - n.phase) * 0.015
+                    );
+                });
+                // Elektron mengorbit pada kulit K, L, M
+                atomState.electrons.forEach(e => {
+                    e.angle += delta * e.speed * atomState.orbitSpeed;
+                    e.mesh.position.set(Math.cos(e.angle) * e.radius, Math.sin(e.angle) * e.radius, 0);
+                });
+            }
+
+            // --- ANIMASI MODUL 2: GEOMETRI MOLEKUL ---
+            if (currentModuleKey === 'molekul') {
+                const prevSF = molState.spaceFill;
+                molState.spaceFill += (molState.targetSpaceFill - molState.spaceFill) * 0.12;
+                if (Math.abs(molState.spaceFill - prevSF) > 0.0005) {
+                    applySpaceFilling();
+                }
+                if (isPlaying && molState.molGroup) {
+                    molState.molGroup.rotation.y += delta * 0.24;
+                }
+            }
+
+            // --- ANIMASI MODUL 3: KRISTAL IONIK NaCl ---
+            if (currentModuleKey === 'kristal') {
+                const prevEx = crystalState.explode;
+                crystalState.explode += (crystalState.targetExplode - crystalState.explode) * 0.10;
+                if (Math.abs(crystalState.explode - prevEx) > 0.0005) {
+                    updateCrystalLayout();
+                }
+                if (isPlaying && crystalState.crystalGroup) {
+                    crystalState.crystalGroup.rotation.y += delta * 0.18;
+                }
+            }
+
+            // Transisi Kamera Halus
+            if (cameraAnim.active) {
+                cameraAnim.progress += 0.05;
+                const ease = 1 - Math.pow(1 - Math.min(cameraAnim.progress, 1), 3);
+                camera.position.lerpVectors(cameraAnim.startPos, cameraAnim.endPos, ease);
+                controls.target.lerpVectors(cameraAnim.startTarget, cameraAnim.endTarget, ease);
+                if (cameraAnim.progress >= 1) cameraAnim.active = false;
+            }
+
+            controls.update();
+            renderer.render(scene, camera);
+            updatePinsScreenPositions();
+            updateConfetti();
+        }
+    </script>
+    <script src="assets/lab-shared-smp.js"></script>
+</body>
+</html>

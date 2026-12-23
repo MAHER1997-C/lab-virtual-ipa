@@ -1,0 +1,2095 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Lab Virtual 3D IPA SMA — Seri 3: Fisika Mekanika &amp; Termodinamika (Integrasi Al-Qur'an)</title>
+    <meta name="theme-color" content="#ea580c">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <style>
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: radial-gradient(circle at 50% 35%, #172033 0%, #0b1120 62%, #060913 100%);
+            color: #f8fafc;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            z-index: 1;
+        }
+
+        #pins-layer {
+            position: fixed;
+            inset: 0;
+            z-index: 10;
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        .glass-card {
+            background: rgba(15, 23, 42, 0.78);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            box-shadow: 0 12px 34px -8px rgba(0, 0, 0, 0.45);
+        }
+
+        .glass-light {
+            background: rgba(255, 255, 255, 0.94);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(226, 232, 240, 0.9);
+            box-shadow: 0 20px 44px -12px rgba(2, 6, 23, 0.45);
+        }
+
+        .font-arabic {
+            font-family: 'Amiri', serif;
+            line-height: 2.05;
+        }
+
+        .pin-marker {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            pointer-events: auto;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: opacity 0.2s ease;
+        }
+
+        .pin-dot {
+            width: 30px;
+            height: 30px;
+            border-radius: 9999px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 800;
+            color: #fff;
+            border: 2px solid rgba(255, 255, 255, 0.92);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+            background: linear-gradient(135deg, #f97316, #ea580c);
+        }
+
+        .pin-marker.quiz-pin .pin-dot {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            font-size: 14px;
+        }
+
+        .pin-marker.quiz-correct .pin-dot {
+            background: linear-gradient(135deg, #10b981, #059669);
+        }
+
+        .pin-marker.quiz-wrong .pin-dot {
+            background: linear-gradient(135deg, #f43f5e, #e11d48);
+        }
+
+        .pin-label {
+            background: rgba(15, 23, 42, 0.88);
+            color: #f8fafc;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            padding: 3px 9px;
+            border-radius: 9999px;
+            font-size: 11px;
+            font-weight: 700;
+            white-space: nowrap;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+            opacity: 0;
+            transform: translateX(-4px);
+            transition: opacity 0.18s ease, transform 0.18s ease;
+            pointer-events: none;
+        }
+
+        .pin-marker:hover .pin-label,
+        .pin-marker.active .pin-label {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        .module-tab {
+            transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .module-tab.active-tab {
+            background: linear-gradient(135deg, #f97316, #ea580c);
+            color: #ffffff;
+            box-shadow: 0 6px 18px -4px rgba(234, 88, 12, 0.55);
+        }
+
+        input[type="range"].phys-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 6px;
+            border-radius: 9999px;
+            background: rgba(148, 163, 184, 0.35);
+            outline: none;
+        }
+
+        input[type="range"].phys-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 9999px;
+            background: #f97316;
+            border: 2px solid #fff;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(234, 88, 12, 0.6);
+        }
+
+        input[type="range"].phys-slider::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            border-radius: 9999px;
+            background: #f97316;
+            border: 2px solid #fff;
+            cursor: pointer;
+        }
+
+        .termo-btn.active-termo {
+            background: linear-gradient(135deg, #f97316, #ea580c);
+            color: #ffffff;
+            border-color: rgba(255, 255, 255, 0.35);
+            box-shadow: 0 4px 14px -2px rgba(234, 88, 12, 0.5);
+        }
+
+        #toast-banner {
+            transition: opacity 0.25s ease, transform 0.25s ease;
+        }
+    </style>
+    <link rel="stylesheet" href="assets/lab-ui-sma.css">
+</head>
+<body class="overflow-hidden">
+    <!-- 3D Viewport & Interactive Pins -->
+    <div id="canvas-container"></div>
+    <div id="pins-layer"></div>
+
+    <!-- Floating Header -->
+    <header class="fixed top-3 left-3 right-3 z-30 pointer-events-none">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+            <!-- Brand Card -->
+            <div class="glass-card rounded-2xl px-3 py-2 flex items-center gap-2.5 pointer-events-auto">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-orange-500 to-amber-600 flex items-center justify-center text-white shadow-lg shrink-0 text-lg font-extrabold">
+                    ⚙️
+                </div>
+                <div class="leading-tight">
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-[10px] uppercase tracking-wider font-extrabold px-2 py-0.5 rounded-full bg-orange-500/20 text-orange-300 border border-orange-400/30">
+                            Fisika SMA Kelas 11
+                        </span>
+                    </div>
+                    <h1 class="text-xs sm:text-sm font-extrabold text-white tracking-tight mt-0.5">
+                        Seri 3: Mekanika &amp; Termodinamika 3D
+                    </h1>
+                </div>
+            </div>
+
+            <!-- 3 Module Tabs -->
+            <nav class="glass-card rounded-2xl p-1.5 flex items-center gap-1 pointer-events-auto overflow-x-auto max-w-full">
+                <button id="tab-parabola" type="button" onclick="switchModule('parabola')"
+                    class="module-tab active-tab text-white px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap flex items-center gap-1.5">
+                    <span>🎯</span><span>1. Parabola</span>
+                </button>
+                <button id="tab-fluida" type="button" onclick="switchModule('fluida')"
+                    class="module-tab text-slate-300 hover:text-white hover:bg-white/10 px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap flex items-center gap-1.5">
+                    <span>🌊</span><span>2. Fluida Venturi</span>
+                </button>
+                <button id="tab-termo" type="button" onclick="switchModule('termo')"
+                    class="module-tab text-slate-300 hover:text-white hover:bg-white/10 px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap flex items-center gap-1.5">
+                    <span>🔥</span><span>3. Mesin Kalor</span>
+                </button>
+            </nav>
+
+            <!-- Desktop Actions -->
+            <div class="hidden lg:flex items-center gap-2 pointer-events-auto">
+                <button id="btn-quran-desktop" type="button" onclick="openQuranModal()"
+                    class="bg-emerald-600/90 hover:bg-emerald-500 text-white shadow-sm active:scale-95 transition-all rounded-2xl px-3.5 py-2.5 text-xs font-extrabold flex items-center gap-1.5">
+                    <span>📖</span><span>Ayat Al-Qur'an</span>
+                </button>
+                <button id="btn-quiz-desktop" type="button" onclick="toggleQuizMode()"
+                    class="bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-sm active:scale-95 transition-all rounded-2xl px-3.5 py-2.5 text-xs font-extrabold flex items-center gap-1.5">
+                    <span>🏆</span><span>Mode Kuis</span>
+                </button>
+                <button id="btn-fs-desktop" type="button" onclick="toggleFullscreen()" title="Layar Penuh (F)"
+                    class="bg-white/85 backdrop-blur-md shadow-sm hover:brightness-105 active:scale-95 transition-all rounded-2xl p-2.5 flex items-center justify-center text-slate-700">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Live Physics Calculator Badge -->
+    <aside id="live-status-badge"
+        class="fixed left-3 sm:left-5 z-20 glass-card rounded-2xl px-3.5 py-2.5 max-w-[270px] sm:max-w-[300px] pointer-events-auto transition-all duration-300"
+        style="top: 78px;">
+        <div class="flex items-center justify-between gap-2 mb-1.5">
+            <span id="live-badge-title" class="text-[10px] uppercase tracking-wider font-extrabold text-orange-300">
+                Kalkulator Kinematika Live
+            </span>
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        </div>
+        <div id="live-badge-content" class="grid grid-cols-2 gap-1.5 text-[11px] font-semibold text-slate-200">
+            <!-- Populated dynamically -->
+        </div>
+    </aside>
+
+    <!-- Quran Pill Banner (Bottom-Left above Footer) -->
+    <button id="quran-pill-banner" type="button" onclick="openQuranModal()"
+        class="fixed left-3 sm:left-5 bottom-24 z-20 glass-card hover:bg-emerald-950/85 border-emerald-400/35 rounded-2xl px-3.5 py-2 flex items-center gap-2.5 text-left transition-all active:scale-95 max-w-[280px] sm:max-w-xs">
+        <span class="w-8 h-8 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-base shrink-0">📖</span>
+        <div class="min-w-0">
+            <div class="text-[10px] uppercase tracking-wider font-extrabold text-emerald-300">Integrasi Al-Qur'an</div>
+            <div id="quran-pill-ref" class="text-xs font-bold text-white truncate">QS. Al-Qamar [54]: 49 — Ukuran Pasti</div>
+        </div>
+    </button>
+
+    <!-- Info Card (Right side) -->
+    <section id="info-card"
+        class="fixed right-3 sm:right-5 top-24 z-30 w-[calc(100vw-1.5rem)] sm:w-[23rem] glass-light text-slate-800 rounded-3xl p-5 opacity-0 pointer-events-none translate-x-4 transition-all duration-300">
+        <div class="flex items-start justify-between gap-3">
+            <div>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                    <span id="info-badge" class="text-[10px] uppercase tracking-wider font-extrabold px-2.5 py-0.5 rounded-full bg-orange-100 text-orange-700">
+                        Fisika Mekanika
+                    </span>
+                    <span id="info-nickname" class="text-[11px] font-bold text-slate-500">Pin 1</span>
+                </div>
+                <h2 id="info-title" class="text-base sm:text-lg font-extrabold text-slate-900 mt-1.5 leading-snug">
+                    Judul Konsep
+                </h2>
+            </div>
+            <button type="button" onclick="closeInfoCard()"
+                class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold flex items-center justify-center shrink-0">
+                ✕
+            </button>
+        </div>
+        <p id="info-desc" class="text-xs sm:text-sm text-slate-600 leading-relaxed mt-3"></p>
+        <div class="mt-3.5 p-3 rounded-2xl bg-orange-50 border border-orange-200/80">
+            <div class="text-[10px] uppercase tracking-wider font-extrabold text-orange-700 mb-1">💡 Rumus &amp; Fakta Fisika</div>
+            <p id="info-fact" class="text-xs text-slate-700 font-semibold leading-relaxed"></p>
+        </div>
+    </section>
+
+    <!-- Quiz Panel (Right side, managed with lab-ui-sma.css & lab-shared-sma.js) -->
+    <section id="quiz-panel"
+        class="fixed right-3 sm:right-5 z-40 glass-light text-slate-800 rounded-3xl p-4 sm:p-5 opacity-0 pointer-events-none transition-all duration-300"
+        style="top: 78px;">
+        <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-200/80">
+            <div class="flex items-center gap-2">
+                <span id="quiz-progress" class="text-[11px] uppercase tracking-wider font-extrabold text-amber-700 bg-amber-100 px-2.5 py-1 rounded-full">
+                    Soal 1 / 5
+                </span>
+                <span id="quiz-score" class="text-xs font-extrabold text-emerald-700 bg-emerald-100 px-2.5 py-1 rounded-full">
+                    Skor: 0
+                </span>
+            </div>
+            <button type="button" onclick="toggleQuizMode(false)"
+                class="w-7 h-7 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold flex items-center justify-center shrink-0">
+                ✕
+            </button>
+        </div>
+        <p id="quiz-question" class="text-sm font-extrabold text-slate-900 mt-3 leading-snug">
+            Klik pin (?) pada model 3D yang sesuai dengan pertanyaan!
+        </p>
+        <p class="text-[11px] text-slate-500 mt-1">
+            Petunjuk: Putar model 3D lalu klik penanda <strong>?</strong> yang paling tepat.
+        </p>
+        <div id="quiz-feedback" class="hidden mt-3 p-3 rounded-2xl text-xs font-bold leading-relaxed"></div>
+        <div class="mt-3 flex items-center justify-end gap-2">
+            <button id="btn-next-quiz" type="button" onclick="nextQuizQuestion()"
+                class="hidden px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-extrabold shadow-md active:scale-95 transition-all">
+                Soal Berikutnya →
+            </button>
+        </div>
+    </section>
+
+    <!-- Quran Tadabbur Modal -->
+    <div id="quran-modal"
+        class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-md p-4">
+        <div class="glass-light text-slate-800 rounded-3xl max-w-xl w-full p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between gap-3 mb-4">
+                <div class="flex items-center gap-2">
+                    <span class="w-9 h-9 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-lg">📖</span>
+                    <div>
+                        <span id="quran-surah-badge" class="text-[11px] uppercase tracking-wider font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                            QS. Al-Qamar [54]: 49
+                        </span>
+                        <h3 id="quran-modal-title" class="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">
+                            Integrasi Al-Qur'an &amp; Fisika
+                        </h3>
+                    </div>
+                </div>
+                <button type="button" onclick="closeQuranModal()"
+                    class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold">✕</button>
+            </div>
+            <div class="p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-200/80 text-right" dir="rtl">
+                <p id="quran-arabic" class="font-arabic text-2xl sm:text-3xl font-bold text-emerald-950"></p>
+            </div>
+            <div class="mt-4">
+                <div class="text-[10px] uppercase tracking-wider font-extrabold text-slate-400 mb-1">Terjemahan</div>
+                <p id="quran-translation" class="text-xs sm:text-sm italic text-slate-700 font-semibold leading-relaxed"></p>
+            </div>
+            <div class="mt-4 p-4 rounded-2xl bg-orange-50 border border-orange-200/80">
+                <div class="text-[10px] uppercase tracking-wider font-extrabold text-orange-700 mb-1">🔬 Tadabbur Sains &amp; Fisika</div>
+                <p id="quran-tadabbur" class="text-xs sm:text-sm text-slate-700 leading-relaxed"></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast-banner"
+        class="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-slate-900/95 text-white text-xs font-bold border border-white/15 shadow-xl opacity-0 pointer-events-none translate-y-2">
+        Notifikasi
+    </div>
+
+    <!-- Bottom Interactive Controls Footer -->
+    <footer class="fixed bottom-3 left-3 right-3 z-20 pointer-events-none">
+        <div class="max-w-6xl mx-auto flex justify-center">
+            <div class="glass-card rounded-2xl px-3 py-2 flex flex-wrap items-center justify-center gap-2 sm:gap-3 pointer-events-auto">
+                <!-- Play/Pause -->
+                <button id="btn-play-pause" type="button" onclick="toggleAnimation()"
+                    class="px-3 py-1.5 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-md active:scale-95 transition-all">
+                    <span id="play-icon">⏸️</span><span id="play-label">Jeda</span>
+                </button>
+
+                <!-- Module 1 Controls: Parabola -->
+                <div id="ctrl-parabola" class="flex flex-wrap items-center gap-2 sm:gap-3">
+                    <label class="flex items-center gap-1.5 text-[11px] font-bold text-slate-200">
+                        <span>θ:</span>
+                        <input id="slider-theta" type="range" min="15" max="75" step="1" value="45" class="phys-slider w-20 sm:w-24">
+                        <span id="val-theta" class="text-orange-300 w-8 text-right">45°</span>
+                    </label>
+                    <label class="flex items-center gap-1.5 text-[11px] font-bold text-slate-200">
+                        <span>v₀:</span>
+                        <input id="slider-v0" type="range" min="10" max="30" step="1" value="22" class="phys-slider w-20 sm:w-24">
+                        <span id="val-v0" class="text-cyan-300 w-12 text-right">22 m/s</span>
+                    </label>
+                    <button type="button" onclick="relaunchParabola()"
+                        class="px-3 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/35 border border-cyan-400/40 text-cyan-200 text-xs font-extrabold active:scale-95 transition-all">
+                        🚀 Luncurkan Ulang
+                    </button>
+                </div>
+
+                <!-- Module 2 Controls: Fluida Venturi -->
+                <div id="ctrl-fluida" class="hidden flex-wrap items-center gap-2 sm:gap-3">
+                    <label class="flex items-center gap-2 text-[11px] font-bold text-slate-200">
+                        <span>Kecepatan Aliran v₁:</span>
+                        <input id="slider-v1" type="range" min="1.0" max="4.5" step="0.1" value="2.2" class="phys-slider w-28 sm:w-36">
+                        <span id="val-v1" class="text-sky-300 w-14 text-right">2.2 m/s</span>
+                    </label>
+                </div>
+
+                <!-- Module 3 Controls: Termodinamika -->
+                <div id="ctrl-termo" class="hidden flex-wrap items-center gap-1.5">
+                    <button id="btn-termo-isobarik" type="button" onclick="setTermoProcess('isobarik')"
+                        class="termo-btn active-termo px-2.5 py-1.5 rounded-xl border border-white/15 bg-white/5 text-slate-200 text-[11px] font-extrabold transition-all">
+                        Isobarik (P tetap)
+                    </button>
+                    <button id="btn-termo-isotermal" type="button" onclick="setTermoProcess('isotermal')"
+                        class="termo-btn px-2.5 py-1.5 rounded-xl border border-white/15 bg-white/5 text-slate-200 text-[11px] font-extrabold transition-all">
+                        Isotermal (T tetap)
+                    </button>
+                    <button id="btn-termo-adiabatik" type="button" onclick="setTermoProcess('adiabatik')"
+                        class="termo-btn px-2.5 py-1.5 rounded-xl border border-white/15 bg-white/5 text-slate-200 text-[11px] font-extrabold transition-all">
+                        Adiabatik (Q = 0)
+                    </button>
+                </div>
+
+                <div class="h-5 w-px bg-white/15 hidden sm:block"></div>
+
+                <!-- Pins Toggle & Reset Camera -->
+                <button id="btn-toggle-pins" type="button" onclick="togglePinsVisibility()"
+                    class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-slate-100 text-xs font-bold active:scale-95 transition-all">
+                    📍 Pin: Aktif
+                </button>
+                <button type="button" onclick="resetCameraView()"
+                    class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-slate-100 text-xs font-bold active:scale-95 transition-all">
+                    🎥 Reset Kamera
+                </button>
+                <!-- Mobile Quiz shortcut -->
+                <button type="button" onclick="toggleQuizMode()"
+                    class="lg:hidden px-2.5 py-1.5 rounded-xl bg-amber-500 text-slate-950 text-xs font-extrabold active:scale-95 transition-all">
+                    🏆 Kuis
+                </button>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        'use strict';
+
+        // =========================================================================
+        // 1. DATA MODUL, PIN EDUKASI, KUIS, & INTEGRASI AL-QUR'AN
+        // =========================================================================
+        const MODULES = {
+            parabola: {
+                key: 'parabola',
+                badge: 'Kinematika 2D / 3D',
+                cameraPos: [0, 7.2, 22.5],
+                cameraTarget: [0, 3.0, 0],
+                quran: {
+                    ref: 'QS. Al-Qamar [54]: 49',
+                    pill: 'QS. Al-Qamar [54]: 49 — Ukuran Pasti',
+                    title: 'Keteraturan Hukum Gerak & Ukuran Pasti',
+                    arabic: 'إِنَّا كُلَّ شَيْءٍ خَلَقْنَاهُ بِقَدَرٍ',
+                    translation: '"Sesungguhnya Kami menciptakan segala sesuatu menurut ukuran."',
+                    tadabbur: 'Lintasan gerak parabola tunduk pada persamaan kinematika yang presisi dengan percepatan gravitasi konstan (g ≈ 9,8 m/s²). Sudut elevasi dan kecepatan awal menentukan tinggi maksimum serta jangkauan terjauh secara pasti — mencerminkan ketetapan (qadar) Allah yang terukur di alam semesta.'
+                },
+                pins: [
+                    {
+                        id: 'p1',
+                        label: 'Meriam & Sudut Elevasi θ',
+                        nickname: 'Peluncuran Awal',
+                        title: 'Meriam Peluncur & Sudut Elevasi (θ)',
+                        desc: 'Proyektil ditembakkan dengan kecepatan awal v₀ pada sudut elevasi θ terhadap bidang horizontal. Kecepatan awal terurai menjadi komponen horizontal (v₀x) dan vertikal (v₀y).',
+                        fact: 'v₀x = v₀ cos(θ) dan v₀y = v₀ sin(θ). Pada permukaan datar tanpa hambatan udara, sudut θ = 45° menghasilkan jangkauan horizontal terjauh (X_maks).',
+                        pos: [-11.5, 1.8, 0],
+                        quizQ: 'Komponen manakah yang menentukan sudut elevasi θ dan penguraian kecepatan awal v₀x serta v₀y saat proyektil ditembakkan?'
+                    },
+                    {
+                        id: 'p2',
+                        label: 'Vektor Vx (Konstan)',
+                        nickname: 'Gerak Lurus Beraturan',
+                        title: 'Vektor Kecepatan Horizontal (Vx — Cyan)',
+                        desc: 'Sepanjang lintasan udara (tanpa gesekan), tidak ada gaya horizontal yang bekerja sehingga percepatan horizontal ax = 0. Akibatnya, panjang panah cyan Vx selalu konstan dari awal hingga jatuh.',
+                        fact: 'Vx(t) = v₀ cos(θ) = konstan, sehingga posisi horizontal memenuhi x(t) = (v₀ cos θ) · t.',
+                        pos: [-5.2, 4.1, 0],
+                        quizQ: 'Manakah komponen vektor kecepatan berwarna cyan yang nilainya selalu tetap (GLB) selama proyektil mengudara?'
+                    },
+                    {
+                        id: 'p3',
+                        label: 'Vektor Vy (Berubah)',
+                        nickname: 'Pengaruh Gravitasi',
+                        title: 'Vektor Kecepatan Vertikal (Vy — Amber)',
+                        desc: 'Gravitasi menarik proyektil ke bawah dengan percepatan tetap g = 9,8 m/s². Panah amber Vy memendek saat naik, bernilai nol di puncak, lalu berbalik arah ke bawah dan memanjang saat turun.',
+                        fact: 'Vy(t) = v₀ sin(θ) − g·t, dan posisi vertikal y(t) = (v₀ sin θ)·t − ½·g·t².',
+                        pos: [5.0, 4.0, 0],
+                        quizQ: 'Vektor manakah yang berubah panjang dan berbalik arah akibat percepatan gravitasi g = 9,8 m/s²?'
+                    },
+                    {
+                        id: 'p4',
+                        label: 'Titik Puncak (H_maks)',
+                        nickname: 'Syarat Vy = 0',
+                        title: 'Ketinggian Maksimum (H_maks)',
+                        desc: 'Di titik tertinggi lintasan parabola, proyektil berhenti naik sesaat sehingga komponen kecepatan vertikal Vy = 0, namun proyektil tetap bergerak maju karena Vx ≠ 0.',
+                        fact: 'Waktu puncak t_p = (v₀ sin θ) / g, dan tinggi maksimum H_maks = (v₀² sin² θ) / (2g).',
+                        pos: [0, 6.2, 0],
+                        quizQ: 'Titik manakah pada lintasan parabola di mana kecepatan vertikal Vy bernilai nol sesaat (H_maks)?'
+                    },
+                    {
+                        id: 'p5',
+                        label: 'Jangkauan Terjauh (X_maks)',
+                        nickname: 'Titik Jatuh',
+                        title: 'Jangkauan Horizontal Maksimum (X_maks)',
+                        desc: 'Jarak horizontal total yang ditempuh proyektil dari titik peluncuran hingga kembali menyentuh ketinggian awal (y = 0). Waktu terbang total tepat dua kali waktu mencapai puncak.',
+                        fact: 't_total = (2 v₀ sin θ) / g, dan X_maks = (v₀² sin 2θ) / g.',
+                        pos: [8.5, 0.8, 0],
+                        quizQ: 'Titik manakah yang menunjukkan jarak horizontal total saat proyektil kembali mencapai ketinggian awal (X_maks)?'
+                    }
+                ]
+            },
+
+            fluida: {
+                key: 'fluida',
+                badge: 'Fluida Dinamis',
+                cameraPos: [0, 4.8, 17.5],
+                cameraTarget: [0, 1.4, 0],
+                quran: {
+                    ref: 'QS. Ar-Rahman [55]: 7',
+                    pill: 'QS. Ar-Rahman [55]: 7 — Keseimbangan Al-Mizan',
+                    title: 'Keseimbangan Hukum Alam (Al-Mizan) pada Fluida',
+                    arabic: 'وَالسَّمَاءَ رَفَعَهَا وَوَضَعَ الْمِيزَانَ',
+                    translation: '"Dan langit telah ditinggikan-Nya dan Dia ciptakan keseimbangan (al-mizan)."',
+                    tadabbur: 'Hukum Bernoulli (P + ½ρv² + ρgh = konstan) adalah wujud kekekalan energi dan keseimbangan (al-mizan) dalam fluida dinamis. Ketika kecepatan fluida meningkat tajam di leher sempit Venturi, tekanan statisnya turun secara terukur agar jumlah energi total tetap seimbang.'
+                },
+                pins: [
+                    {
+                        id: 'f1',
+                        label: 'Inlet Lebar (A₁)',
+                        nickname: 'Tekanan Statis Tinggi',
+                        title: 'Penampang Lebar Inlet (A₁) — Laju Rendah, Tekanan Tinggi',
+                        desc: 'Pada bagian pipa yang berdiameter lebar, ruang gerak fluida luas sehingga kecepatan alirannya (v₁) relatif lambat. Sesuai prinsip Bernoulli, tekanan statis P₁ di bagian ini tinggi.',
+                        fact: 'Debit aliran Q = A₁·v₁ tetap konstan sepanjang pipa tertutup yang dialiri fluida tak termampatkan.',
+                        pos: [-6.0, 0.0, 1.7],
+                        quizQ: 'Bagian pipa Venturi manakah yang memiliki luas penampang lebar, laju fluida lambat (v₁), dan tekanan statis tinggi?'
+                    },
+                    {
+                        id: 'f2',
+                        label: 'Leher Venturi (A₂)',
+                        nickname: 'Asas Kontinuitas',
+                        title: 'Leher Sempit Venturi (A₂) — Akselerasi Fluida',
+                        desc: 'Saat fluida memasuki penyempitan berpenampang kecil A₂, partikel-partikel air dipaksa melaju jauh lebih cepat (v₂ > v₁) agar debit volume per detik tetap sama.',
+                        fact: 'Asas Kontinuitas: A₁·v₁ = A₂·v₂ ⇒ v₂ = v₁ · (R₁ / R₂)². Pada model ini, v₂ ≈ 3,77 × v₁.',
+                        pos: [0.0, 0.0, 1.15],
+                        quizQ: 'Bagian manakah yang memaksa partikel fluida mengalami percepatan paling tinggi sesuai Asas Kontinuitas A₁v₁ = A₂v₂?'
+                    },
+                    {
+                        id: 'f3',
+                        label: 'Manometer Leher (h₂)',
+                        nickname: 'Efek Bernoulli',
+                        title: 'Pipa Manometer Tekanan (h₁ > h₂)',
+                        desc: 'Tinggi kolom cairan dalam pipa vertikal merepresentasikan tekanan statis fluida (P = ρgh). Di atas leher sempit, tinggi kolom h₂ paling rendah karena tekanan turun drastis saat kecepatan memuncak.',
+                        fact: 'Selisih tekanan ΔP = P₁ − P₂ = ½ ρ (v₂² − v₁²) = ρ·g·Δh. Prinsip ini dipakai pada venturimeter, karburator, dan sayap pesawat.',
+                        pos: [0.0, 3.6, 0.0],
+                        quizQ: 'Tabung vertikal manakah yang menunjukkan tinggi kolom cairan paling rendah sebagai bukti turunnya tekanan di zona kecepatan tinggi?'
+                    },
+                    {
+                        id: 'f4',
+                        label: 'Manometer Inlet (h₁)',
+                        nickname: 'Tekanan Awal',
+                        title: 'Kolom Tekanan Inlet (h₁)',
+                        desc: 'Kolom cairan pada manometer inlet menjulang paling tinggi karena energi kinetik fluida masih kecil sehingga sebagian besar energi mekanik fluida tersimpan sebagai energi tekanan.',
+                        fact: 'Semakin besar kecepatan v₁ yang kamu geser pada slider, semakin besar pula beda ketinggian Δh = h₁ − h₂.',
+                        pos: [-5.5, 4.4, 0.0],
+                        quizQ: 'Manometer manakah yang memiliki kolom cairan paling tinggi akibat tekanan statis P₁ yang besar?'
+                    },
+                    {
+                        id: 'f5',
+                        label: 'Diffuser Outlet (A₃)',
+                        nickname: 'Pemulihan Tekanan',
+                        title: 'Penampang Melebar Outlet (A₃) — Pemulihan Tekanan',
+                        desc: 'Setelah melewati leher sempit, pipa kembali melebar (diffuser). Kecepatan fluida melambat kembali ke v₁ dan tekanan statisnya pulih naik sebagaimana terlihat pada kolom manometer ketiga.',
+                        fact: 'Pada fluida ideal tanpa viskositas, h₃ = h₁. Pada fluida nyata, h₃ sedikit lebih rendah dari h₁ karena sebagian kecil energi hilang akibat gesekan.',
+                        pos: [5.5, 2.4, 0.6],
+                        quizQ: 'Zona manakah di mana fluida kembali melambat sehingga tekanan statisnya mengalami pemulihan?'
+                    }
+                ]
+            },
+
+            termo: {
+                key: 'termo',
+                badge: 'Termodinamika',
+                cameraPos: [0, 4.2, 14.5],
+                cameraTarget: [0, 1.5, 0],
+                quran: {
+                    ref: 'QS. Yasin [36]: 80',
+                    pill: 'QS. Yasin [36]: 80 — Energi Panas & Transformasi',
+                    title: 'Energi Kalor & Transformasi Energi bagi Manusia',
+                    arabic: 'الَّذِي جَعَلَ لَكُم مِّنَ الشَّجَرِ الْأَخْضَرِ نَارًا فَإِذَا أَنتُم مِّنْهُ تُوقِدُونَ',
+                    translation: '"Yaitu (Allah) yang menjadikan api untukmu dari kayu yang hijau, maka seketika itu kamu nyalakan (api) dari kayu itu."',
+                    tadabbur: 'Ayat ini mengisyaratkan transformasi energi tersimpan menjadi kalor (api). Dalam mesin kalor dan Hukum I Termodinamika (ΔU = Q − W), energi panas yang masuk ke gas ideal diubah menjadi perubahan energi dalam dan usaha mekanis piston untuk menggerakkan berbagai teknologi.'
+                },
+                pins: [
+                    {
+                        id: 't1',
+                        label: 'Kepala Piston (W)',
+                        nickname: 'Usaha Mekanis',
+                        title: 'Kepala Piston & Usaha Gas (W = ∫ P dV)',
+                        desc: 'Ketika gas memuai mendorong piston ke atas (ΔV > 0), gas melakukan usaha positif (W > 0). Sebaliknya, saat piston menekan gas ke bawah (ΔV < 0), usaha dilakukan pada gas (W < 0).',
+                        fact: 'Pada proses Isobarik (P tetap), usaha dihitung langsung dengan W = P · ΔV. Pada Isotermal, W = nRT ln(V₂ / V₁).',
+                        pos: [2.2, 2.5, 0],
+                        quizQ: 'Bagian bergerak manakah yang naik-turun akibat pemuaian dan pemampatan gas untuk menghasilkan usaha mekanis W?'
+                    },
+                    {
+                        id: 't2',
+                        label: 'Partikel Gas Ideal (U)',
+                        nickname: 'Teori Kinetik Gas',
+                        title: 'Partikel Gas Ideal & Energi Dalam (U)',
+                        desc: '40 bola gas bergerak acak dan bertumbukan elastis dengan dinding silinder serta piston. Semakin tinggi suhu mutlak T, semakin cepat partikel bergerak dan warnanya bergeser dari biru dingin ke merah-oranye panas.',
+                        fact: 'Energi dalam gas monoatomik: U = (3/2) nRT. Karena itu, pada proses Isotermal (T tetap), ΔU = 0 sehingga seluruh kalor menjadi usaha (Q = W).',
+                        pos: [-1.6, 0.5, 1.6],
+                        quizQ: 'Komponen manakah yang kecepatan gerak dan warnanya merepresentasikan suhu mutlak T serta energi dalam gas (U)?'
+                    },
+                    {
+                        id: 't3',
+                        label: 'Pelat Kalor (Q)',
+                        nickname: 'Reservoir Termal',
+                        title: 'Pelat Sumber / Pembuang Kalor (Q)',
+                        desc: 'Pelat termal di dasar silinder menyuplai kalor (menyala merah-oranye saat Q > 0) atau menyerap kalor keluar (biru dingin saat Q < 0). Pada mode Adiabatik, pelat terisolasi sehingga Q = 0.',
+                        fact: 'Hukum I Termodinamika: Q = ΔU + W. Pada proses Adiabatik (Q = 0), pemampatan cepat menaikkan suhu secara drastis (ΔU = −W).',
+                        pos: [0, -2.55, 2.1],
+                        quizQ: 'Bagian di dasar silinder manakah yang berfungsi menyuplai atau membuang energi kalor Q ke dalam sistem gas?'
+                    },
+                    {
+                        id: 't4',
+                        label: 'Silinder & Isolator',
+                        nickname: 'Sistem Tertutup',
+                        title: 'Dinding Silinder & Selubung Adiabatik',
+                        desc: 'Silinder transparan menjaga jumlah mol gas n tetap konstan (sistem tertutup) memenuhi persamaan gas ideal P·V = n·R·T. Saat mode Adiabatik aktif, selubung isolator menahan aliran kalor keluar-masuk.',
+                        fact: 'Pada proses Adiabatik gas monoatomik (γ = 5/3), berlaku P·V^γ = konstan dan T·V^(γ−1) = konstan.',
+                        pos: [-2.6, 1.4, 0],
+                        quizQ: 'Struktur transparan manakah yang menjaga sistem gas tetap tertutup dan dilengkapi selubung isolator saat mode Adiabatik aktif?'
+                    },
+                    {
+                        id: 't5',
+                        label: 'Batang Penggerak',
+                        nickname: 'Transmisi Kerja',
+                        title: 'Batang Piston & Mekanisme Siklus Mesin Kalor',
+                        desc: 'Batang penghubung meneruskan gaya dorong tekanan gas (F = P · A) dari kepala piston menuju roda gila atau poros keluaran agar siklus mesin kalor dapat melakukan kerja berulang.',
+                        fact: 'Efisiensi mesin kalor ideal (Carnot): η = 1 − (T_dingin / T_panas) × 100%, selalu kurang dari 100% sesuai Hukum II Termodinamika.',
+                        pos: [0, 4.9, 0],
+                        quizQ: 'Komponen atas manakah yang meneruskan gaya dorong piston (F = P·A) menjadi gerak kerja mekanis?'
+                    }
+                ]
+            }
+        };
+
+        // =========================================================================
+        // 2. THREE.JS CORE SETUP & GPU CLEANUP
+        // =========================================================================
+        let scene, camera, renderer, controls, clock;
+        let moduleRoot = null;
+        let currentModuleKey = 'parabola';
+        window.currentModuleKey = currentModuleKey;
+
+        let isPlaying = true;
+        let pinsVisible = true;
+        let activePinId = null;
+        let activePinElements = [];
+
+        // Quiz state
+        let isQuizMode = false;
+        let quizList = [];
+        let quizIndex = 0;
+        let quizScore = 0;
+        let quizAnswered = false;
+
+        // Module-specific simulation states
+        const G_ACCEL = 9.8;
+        const PARA_SCALE = 0.24;
+        const PARA_ORIGIN = { x: -11.2, y: 0.45 };
+
+        let paraState = {
+            thetaDeg: 45,
+            v0: 22,
+            t: 0,
+            pauseTimer: 0,
+            tTotal: 3.17,
+            hMax: 12.35,
+            xMax: 49.39,
+            barrelGroup: null,
+            projectile: null,
+            vxArrow: null,
+            vyArrow: null,
+            arcGroup: null,
+            impactRing: null,
+            apexMarker: null,
+            landingMarker: null
+        };
+
+        let fluidaState = {
+            v1: 2.2,
+            R1: 1.55,
+            R2: 0.80,
+            particles: [],
+            col1: null,
+            col2: null,
+            col3: null,
+            men1: null,
+            men2: null,
+            men3: null,
+            h1: 3.6,
+            h2: 1.8,
+            h3: 3.35
+        };
+
+        let termoState = {
+            process: 'isobarik', // 'isobarik' | 'isotermal' | 'adiabatik'
+            phase: 0,
+            pistonGroup: null,
+            rodMesh: null,
+            heatPlateMat: null,
+            heatLight: null,
+            adiabaticJacket: null,
+            particles: [],
+            cylinderRadius: 2.15,
+            floorY: -2.1,
+            pistonY: 1.5,
+            P: 2.0,
+            V: 4.0,
+            T: 400
+        };
+
+        function initThree() {
+            const container = document.getElementById('canvas-container');
+            scene = new THREE.Scene();
+            scene.fog = new THREE.FogExp2(0x090f1d, 0.014);
+
+            camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.1, 180);
+            camera.position.set(0, 7.2, 22.5);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.12;
+            container.appendChild(renderer.domElement);
+
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.065;
+            controls.maxDistance = 42;
+            controls.minDistance = 6;
+            controls.maxPolarAngle = Math.PI * 0.56;
+
+            // Studio Lighting
+            const hemi = new THREE.HemisphereLight(0xffffff, 0xc7d2fe, 1.1);
+            scene.add(hemi);
+
+            const keyLight = new THREE.DirectionalLight(0xfff7ed, 1.25);
+            keyLight.position.set(12, 18, 14);
+            keyLight.castShadow = true;
+            keyLight.shadow.mapSize.width = 1024;
+            keyLight.shadow.mapSize.height = 1024;
+            keyLight.shadow.camera.near = 2;
+            keyLight.shadow.camera.far = 55;
+            keyLight.shadow.camera.left = -18;
+            keyLight.shadow.camera.right = 18;
+            keyLight.shadow.camera.top = 18;
+            keyLight.shadow.camera.bottom = -12;
+            scene.add(keyLight);
+
+            const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.65);
+            rimLight.position.set(-14, 10, -12);
+            scene.add(rimLight);
+
+            const warmAccent = new THREE.PointLight(0xf97316, 0.55, 45);
+            warmAccent.position.set(0, 8, 8);
+            scene.add(warmAccent);
+
+            clock = new THREE.Clock();
+
+            window.addEventListener('resize', onWindowResize);
+            bindControlEvents();
+            switchModule('parabola');
+            animate();
+        }
+
+        function onWindowResize() {
+            if (!camera || !renderer) return;
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        function disposeObject3D(obj) {
+            if (!obj) return;
+            obj.traverse((child) => {
+                if (child.geometry) {
+                    child.geometry.dispose();
+                }
+                if (child.material) {
+                    const mats = Array.isArray(child.material) ? child.material : [child.material];
+                    mats.forEach((m) => {
+                        if (!m) return;
+                        for (const key in m) {
+                            if (m[key] && m[key].isTexture) {
+                                m[key].dispose();
+                            }
+                        }
+                        m.dispose();
+                    });
+                }
+            });
+        }
+
+        // Helper: 3D Arrow built from cylinder + cone (oriented along +Y by default)
+        function createVectorArrow(colorHex) {
+            const group = new THREE.Group();
+            const mat = new THREE.MeshStandardMaterial({
+                color: colorHex,
+                emissive: colorHex,
+                emissiveIntensity: 0.55,
+                roughness: 0.25,
+                metalness: 0.3
+            });
+            const shaftGeo = new THREE.CylinderGeometry(0.065, 0.065, 1, 12);
+            shaftGeo.translate(0, 0.5, 0);
+            const shaft = new THREE.Mesh(shaftGeo, mat);
+
+            const headGeo = new THREE.ConeGeometry(0.17, 0.42, 14);
+            headGeo.translate(0, 0.21, 0);
+            const head = new THREE.Mesh(headGeo, mat);
+
+            group.add(shaft);
+            group.add(head);
+            group.userData = { shaft, head };
+            return group;
+        }
+
+        function updateVectorArrow(arrow, dirVec, length) {
+            const absLen = Math.abs(length);
+            if (absLen < 0.08) {
+                arrow.visible = false;
+                return;
+            }
+            arrow.visible = true;
+            const shaftLen = Math.max(0.05, absLen - 0.38);
+            arrow.userData.shaft.scale.set(1, shaftLen, 1);
+            arrow.userData.head.position.set(0, shaftLen, 0);
+            const up = new THREE.Vector3(0, 1, 0);
+            const dir = dirVec.clone().normalize();
+            arrow.quaternion.setFromUnitVectors(up, dir);
+        }
+
+        // =========================================================================
+        // 3. MODUL 1: GERAK PARABOLA 3D & VEKTOR (Vx, Vy)
+        // =========================================================================
+        function buildParabolaScene() {
+            const root = new THREE.Group();
+
+            // Gridded Physics Range Base
+            const baseGeo = new THREE.BoxGeometry(27, 0.35, 9.5);
+            const baseMat = new THREE.MeshStandardMaterial({
+                color: 0x0f172a,
+                roughness: 0.6,
+                metalness: 0.35
+            });
+            const baseMesh = new THREE.Mesh(baseGeo, baseMat);
+            baseMesh.position.set(0, -0.18, 0);
+            baseMesh.receiveShadow = true;
+            root.add(baseMesh);
+
+            // Glowing grid lines on range
+            const grid = new THREE.GridHelper(26, 26, 0xf97316, 0x1e293b);
+            grid.position.set(0, 0.01, 0);
+            grid.scale.set(1, 1, 0.36);
+            root.add(grid);
+
+            // Subtle vertical reference backdrop grid behind trajectory
+            const backGrid = new THREE.GridHelper(24, 24, 0x334155, 0x1e293b);
+            backGrid.rotation.x = Math.PI / 2;
+            backGrid.position.set(0, 5.2, -2.8);
+            backGrid.scale.set(1, 1, 0.42);
+            root.add(backGrid);
+
+            // Distance markers along X (every 20m)
+            for (let m = 0; m <= 80; m += 20) {
+                const tickGeo = new THREE.BoxGeometry(0.08, 0.04, 1.4);
+                const tickMat = new THREE.MeshBasicMaterial({ color: m === 0 ? 0xf97316 : 0x38bdf8 });
+                const tick = new THREE.Mesh(tickGeo, tickMat);
+                tick.position.set(PARA_ORIGIN.x + m * PARA_SCALE, 0.03, 0);
+                root.add(tick);
+            }
+
+            // 3D Cannon / Launcher Assembly
+            const cannonBase = new THREE.Group();
+            cannonBase.position.set(PARA_ORIGIN.x, 0, 0);
+
+            const pedMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7, roughness: 0.3 });
+            const accentMat = new THREE.MeshStandardMaterial({ color: 0xea580c, metalness: 0.45, roughness: 0.35 });
+
+            const platform = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.25, 0.38, 24), pedMat);
+            platform.position.y = 0.19;
+            platform.castShadow = true;
+            cannonBase.add(platform);
+
+            // Side carriage plates
+            [-0.42, 0.42].forEach((zOff) => {
+                const cheek = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.75, 0.16), pedMat);
+                cheek.position.set(0, 0.58, zOff);
+                cheek.castShadow = true;
+                cannonBase.add(cheek);
+            });
+
+            // Elevation protractor arc
+            const arcCurveGeo = new THREE.TorusGeometry(1.25, 0.03, 8, 36, Math.PI / 2);
+            const arcCurveMat = new THREE.MeshBasicMaterial({ color: 0xfb923c, transparent: true, opacity: 0.6 });
+            const protractor = new THREE.Mesh(arcCurveGeo, arcCurveMat);
+            protractor.position.set(0, PARA_ORIGIN.y, 0.55);
+            cannonBase.add(protractor);
+
+            // Rotating Barrel Group
+            const barrelGroup = new THREE.Group();
+            barrelGroup.position.set(0, PARA_ORIGIN.y, 0);
+
+            const barrelGeo = new THREE.CylinderGeometry(0.24, 0.33, 2.2, 24);
+            barrelGeo.rotateZ(-Math.PI / 2);
+            barrelGeo.translate(0.9, 0, 0);
+            const barrel = new THREE.Mesh(barrelGeo, new THREE.MeshStandardMaterial({
+                color: 0x475569,
+                metalness: 0.85,
+                roughness: 0.22
+            }));
+            barrel.castShadow = true;
+            barrelGroup.add(barrel);
+
+            const muzzleRing = new THREE.Mesh(
+                new THREE.TorusGeometry(0.25, 0.055, 12, 24),
+                new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0xea580c, emissiveIntensity: 0.65 })
+            );
+            muzzleRing.rotation.y = Math.PI / 2;
+            muzzleRing.position.set(1.98, 0, 0);
+            barrelGroup.add(muzzleRing);
+
+            const breech = new THREE.Mesh(new THREE.SphereGeometry(0.35, 18, 18), accentMat);
+            barrelGroup.add(breech);
+
+            cannonBase.add(barrelGroup);
+            root.add(cannonBase);
+            paraState.barrelGroup = barrelGroup;
+
+            // Trajectory Arc Group (rebuilt on slider change)
+            const arcGroup = new THREE.Group();
+            root.add(arcGroup);
+            paraState.arcGroup = arcGroup;
+
+            // Glowing Projectile Sphere
+            const projMat = new THREE.MeshStandardMaterial({
+                color: 0xfef08a,
+                emissive: 0xf97316,
+                emissiveIntensity: 0.9,
+                roughness: 0.15,
+                metalness: 0.35
+            });
+            const projectile = new THREE.Mesh(new THREE.SphereGeometry(0.32, 24, 24), projMat);
+            projectile.castShadow = true;
+            const projGlow = new THREE.PointLight(0xf97316, 1.3, 6.5);
+            projectile.add(projGlow);
+            root.add(projectile);
+            paraState.projectile = projectile;
+
+            // Orthogonal Live Velocity Vector Arrows (Vx = Cyan, Vy = Amber)
+            const vxArrow = createVectorArrow(0x22d3ee);
+            const vyArrow = createVectorArrow(0xfbbf24);
+            root.add(vxArrow);
+            root.add(vyArrow);
+            paraState.vxArrow = vxArrow;
+            paraState.vyArrow = vyArrow;
+
+            // Impact Pulse Ring on Ground
+            const impactRing = new THREE.Mesh(
+                new THREE.RingGeometry(0.25, 0.48, 32),
+                new THREE.MeshBasicMaterial({ color: 0x22d3ee, side: THREE.DoubleSide, transparent: true, opacity: 0 })
+            );
+            impactRing.rotation.x = -Math.PI / 2;
+            impactRing.position.y = 0.04;
+            root.add(impactRing);
+            paraState.impactRing = impactRing;
+
+            // Apex & Landing Markers
+            const apexMarker = new THREE.Mesh(
+                new THREE.OctahedronGeometry(0.24, 0),
+                new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xf59e0b, emissiveIntensity: 0.8 })
+            );
+            root.add(apexMarker);
+            paraState.apexMarker = apexMarker;
+
+            const landingMarker = new THREE.Mesh(
+                new THREE.TorusGeometry(0.45, 0.06, 12, 28),
+                new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x059669, emissiveIntensity: 0.7 })
+            );
+            landingMarker.rotation.x = Math.PI / 2;
+            landingMarker.position.y = 0.05;
+            root.add(landingMarker);
+            paraState.landingMarker = landingMarker;
+
+            rebuildParabolaTrajectory();
+            return root;
+        }
+
+        function rebuildParabolaTrajectory() {
+            const rad = (paraState.thetaDeg * Math.PI) / 180;
+            const v0 = paraState.v0;
+            const v0x = v0 * Math.cos(rad);
+            const v0y = v0 * Math.sin(rad);
+
+            paraState.tTotal = (2 * v0y) / G_ACCEL;
+            paraState.hMax = (v0y * v0y) / (2 * G_ACCEL);
+            paraState.xMax = (v0 * v0 * Math.sin(2 * rad)) / G_ACCEL;
+
+            if (paraState.barrelGroup) {
+                paraState.barrelGroup.rotation.z = rad;
+            }
+
+            if (paraState.arcGroup) {
+                disposeObject3D(paraState.arcGroup);
+                while (paraState.arcGroup.children.length > 0) {
+                    paraState.arcGroup.remove(paraState.arcGroup.children[0]);
+                }
+
+                const dotCount = 34;
+                const dotGeo = new THREE.SphereGeometry(0.085, 10, 10);
+                const dotMat = new THREE.MeshBasicMaterial({ color: 0xfdba74, transparent: true, opacity: 0.82 });
+                const pts = [];
+
+                for (let i = 0; i <= dotCount; i++) {
+                    const ti = (i / dotCount) * paraState.tTotal;
+                    const xM = v0x * ti;
+                    const yM = v0y * ti - 0.5 * G_ACCEL * ti * ti;
+                    const wx = PARA_ORIGIN.x + xM * PARA_SCALE;
+                    const wy = PARA_ORIGIN.y + Math.max(0, yM) * PARA_SCALE;
+                    pts.push(new THREE.Vector3(wx, wy, 0));
+
+                    if (i > 0 && i < dotCount) {
+                        const dot = new THREE.Mesh(dotGeo, dotMat);
+                        dot.position.set(wx, wy, 0);
+                        paraState.arcGroup.add(dot);
+                    }
+                }
+
+                const lineGeo = new THREE.BufferGeometry().setFromPoints(pts);
+                const lineMat = new THREE.LineBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.45 });
+                paraState.arcGroup.add(new THREE.Line(lineGeo, lineMat));
+            }
+
+            // Update Apex & Landing markers + dynamic pin positions
+            const apexX = PARA_ORIGIN.x + (paraState.xMax * 0.5) * PARA_SCALE;
+            const apexY = PARA_ORIGIN.y + paraState.hMax * PARA_SCALE;
+            const landX = PARA_ORIGIN.x + paraState.xMax * PARA_SCALE;
+
+            if (paraState.apexMarker) {
+                paraState.apexMarker.position.set(apexX, apexY + 0.45, 0);
+            }
+            if (paraState.landingMarker) {
+                paraState.landingMarker.position.set(landX, 0.06, 0);
+            }
+
+            // Sync educational pin coordinates dynamically with current arc
+            const pins = MODULES.parabola.pins;
+            pins[1].pos = [PARA_ORIGIN.x + (paraState.xMax * 0.24) * PARA_SCALE, PARA_ORIGIN.y + (paraState.hMax * 0.72) * PARA_SCALE, 0];
+            pins[2].pos = [PARA_ORIGIN.x + (paraState.xMax * 0.76) * PARA_SCALE, PARA_ORIGIN.y + (paraState.hMax * 0.72) * PARA_SCALE, 0];
+            pins[3].pos = [apexX, apexY + 0.55, 0];
+            pins[4].pos = [landX, 0.45, 0];
+
+            updateParabolaBadge(v0x, v0y);
+        }
+
+        function updateParabola(dt) {
+            const rad = (paraState.thetaDeg * Math.PI) / 180;
+            const v0 = paraState.v0;
+            const vx = v0 * Math.cos(rad);
+            const v0y = v0 * Math.sin(rad);
+
+            if (paraState.pauseTimer > 0) {
+                paraState.pauseTimer -= dt;
+                if (paraState.impactRing) {
+                    const p = 1 - Math.max(0, paraState.pauseTimer / 0.75);
+                    paraState.impactRing.scale.setScalar(1 + p * 2.4);
+                    paraState.impactRing.material.opacity = Math.max(0, 0.85 * (1 - p));
+                }
+                if (paraState.pauseTimer <= 0) {
+                    paraState.t = 0;
+                    if (paraState.impactRing) paraState.impactRing.material.opacity = 0;
+                }
+            } else {
+                paraState.t += dt;
+                if (paraState.t >= paraState.tTotal) {
+                    paraState.t = paraState.tTotal;
+                    paraState.pauseTimer = 0.75;
+                    if (paraState.impactRing) {
+                        paraState.impactRing.position.x = PARA_ORIGIN.x + paraState.xMax * PARA_SCALE;
+                        paraState.impactRing.scale.setScalar(1);
+                        paraState.impactRing.material.opacity = 0.85;
+                    }
+                }
+            }
+
+            const t = paraState.t;
+            const xM = vx * t;
+            const yM = Math.max(0, v0y * t - 0.5 * G_ACCEL * t * t);
+            const vy = v0y - G_ACCEL * t;
+
+            const wx = PARA_ORIGIN.x + xM * PARA_SCALE;
+            const wy = PARA_ORIGIN.y + yM * PARA_SCALE;
+
+            if (paraState.projectile) {
+                paraState.projectile.position.set(wx, wy, 0);
+            }
+
+            // Update 3D velocity arrows
+            const vecScale = 0.115;
+            if (paraState.vxArrow) {
+                paraState.vxArrow.position.set(wx, wy, 0);
+                updateVectorArrow(paraState.vxArrow, new THREE.Vector3(1, 0, 0), vx * vecScale);
+            }
+            if (paraState.vyArrow) {
+                paraState.vyArrow.position.set(wx, wy, 0);
+                const dirY = vy >= 0 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(0, -1, 0);
+                updateVectorArrow(paraState.vyArrow, dirY, Math.abs(vy) * vecScale);
+            }
+
+            if (paraState.apexMarker) {
+                paraState.apexMarker.rotation.y += dt * 1.8;
+            }
+
+            updateParabolaBadge(vx, vy);
+        }
+
+        function updateParabolaBadge(vx, vy) {
+            if (currentModuleKey !== 'parabola') return;
+            document.getElementById('live-badge-title').textContent = 'Kalkulator Parabola (g = 9,8 m/s²)';
+            document.getElementById('live-badge-content').innerHTML = `
+                <div class="bg-white/5 rounded-xl px-2 py-1.5">
+                    <div class="text-[10px] text-slate-400">H_maks</div>
+                    <div class="text-amber-300 font-extrabold">${paraState.hMax.toFixed(2)} m</div>
+                </div>
+                <div class="bg-white/5 rounded-xl px-2 py-1.5">
+                    <div class="text-[10px] text-slate-400">X_maks</div>
+                    <div class="text-emerald-300 font-extrabold">${paraState.xMax.toFixed(2)} m</div>
+                </div>
+                <div class="bg-white/5 rounded-xl px-2 py-1.5">
+                    <div class="text-[10px] text-slate-400">t_total</div>
+                    <div class="text-orange-300 font-extrabold">${paraState.tTotal.toFixed(2)} s</div>
+                </div>
+                <div class="bg-white/5 rounded-xl px-2 py-1.5">
+                    <div class="text-[10px] text-slate-400">Vx / Vy</div>
+                    <div class="text-cyan-300 font-extrabold">${vx.toFixed(1)} / ${vy.toFixed(1)}</div>
+                </div>
+            `;
+        }
+
+        function relaunchParabola() {
+            paraState.t = 0;
+            paraState.pauseTimer = 0;
+            if (!isPlaying) toggleAnimation();
+            showToast('Proyektil diluncurkan ulang!');
+        }
+        window.relaunchParabola = relaunchParabola;
+
+        // =========================================================================
+        // 4. MODUL 2: FLUIDA DINAMIS (TABUNG VENTURI & BERNOULLI)
+        // =========================================================================
+        function getVenturiRadiusAtX(x) {
+            const R1 = fluidaState.R1;
+            const R2 = fluidaState.R2;
+            const ax = Math.abs(x);
+            if (ax >= 3.6) return R1;
+            if (ax <= 1.35) return R2;
+            // Smooth cosine interpolation between 1.35 and 3.6
+            const u = (ax - 1.35) / (3.6 - 1.35);
+            const smooth = 0.5 - 0.5 * Math.cos(u * Math.PI);
+            return R2 + (R1 - R2) * smooth;
+        }
+
+        function buildFluidaScene() {
+            const root = new THREE.Group();
+
+            // Lab pedestal floor
+            const floor = new THREE.Mesh(
+                new THREE.BoxGeometry(20, 0.35, 7),
+                new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.65, metalness: 0.3 })
+            );
+            floor.position.set(0, -2.55, 0);
+            floor.receiveShadow = true;
+            root.add(floor);
+
+            // Support brackets under Venturi pipe
+            const standMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.75, roughness: 0.3 });
+            [-6.4, 6.4].forEach((sx) => {
+                const post = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.34, 1.35, 16), standMat);
+                post.position.set(sx, -1.78, 0);
+                root.add(post);
+                const cradle = new THREE.Mesh(new THREE.TorusGeometry(fluidaState.R1 + 0.08, 0.11, 12, 32), standMat);
+                cradle.rotation.y = Math.PI / 2;
+                cradle.position.set(sx, 0, 0);
+                root.add(cradle);
+            });
+
+            // Transparent 3D Venturi Pipe via LatheGeometry
+            const lathePts = [];
+            const steps = 64;
+            for (let i = 0; i <= steps; i++) {
+                const x = -8.5 + (i / steps) * 17.0;
+                const r = getVenturiRadiusAtX(x);
+                lathePts.push(new THREE.Vector2(r, x));
+            }
+            const pipeGeo = new THREE.LatheGeometry(lathePts, 40);
+            pipeGeo.rotateZ(-Math.PI / 2);
+
+            const glassMat = new THREE.MeshPhysicalMaterial({
+                color: 0xbae6fd,
+                transparent: true,
+                opacity: 0.24,
+                roughness: 0.08,
+                metalness: 0.05,
+                reflectivity: 0.9,
+                side: THREE.DoubleSide,
+                depthWrite: false
+            });
+            const pipeMesh = new THREE.Mesh(pipeGeo, glassMat);
+            root.add(pipeMesh);
+
+            // Subtle inner water volume tint
+            const innerWaterGeo = pipeGeo.clone();
+            innerWaterGeo.scale(0.99, 0.96, 0.96);
+            const innerWaterMat = new THREE.MeshBasicMaterial({
+                color: 0x0284c7,
+                transparent: true,
+                opacity: 0.14,
+                depthWrite: false
+            });
+            root.add(new THREE.Mesh(innerWaterGeo, innerWaterMat));
+
+            // Metallic End Flanges & Throat Ring
+            const flangeMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.85, roughness: 0.25 });
+            [-8.45, 8.45].forEach((fx) => {
+                const flange = new THREE.Mesh(new THREE.TorusGeometry(fluidaState.R1 + 0.05, 0.14, 14, 36), flangeMat);
+                flange.rotation.y = Math.PI / 2;
+                flange.position.set(fx, 0, 0);
+                root.add(flange);
+            });
+            const throatRing = new THREE.Mesh(
+                new THREE.TorusGeometry(fluidaState.R2 + 0.04, 0.06, 12, 32),
+                new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0xea580c, emissiveIntensity: 0.55 })
+            );
+            throatRing.rotation.y = Math.PI / 2;
+            root.add(throatRing);
+
+            // 3 Vertical Transparent Manometer Pressure Tubes
+            const manometerX = [-5.5, 0.0, 5.5];
+            const cols = [];
+            const mens = [];
+
+            const tubeGlassMat = new THREE.MeshPhysicalMaterial({
+                color: 0xe0f2fe,
+                transparent: true,
+                opacity: 0.28,
+                roughness: 0.1,
+                side: THREE.DoubleSide,
+                depthWrite: false
+            });
+            const liquidMat = new THREE.MeshStandardMaterial({
+                color: 0x0ea5e9,
+                emissive: 0x0284c7,
+                emissiveIntensity: 0.6,
+                transparent: true,
+                opacity: 0.88,
+                roughness: 0.15
+            });
+            const meniscusMat = new THREE.MeshBasicMaterial({ color: 0x7dd3fc });
+
+            manometerX.forEach((mx, idx) => {
+                const baseR = getVenturiRadiusAtX(mx);
+                const tubeHeight = 4.9;
+                const tubeBottomY = baseR - 0.15;
+
+                // Collar at junction
+                const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.34, 0.24, 18), flangeMat);
+                collar.position.set(mx, baseR + 0.02, 0);
+                root.add(collar);
+
+                // Outer glass tube
+                const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, tubeHeight, 20, 1, true), tubeGlassMat);
+                tube.position.set(mx, tubeBottomY + tubeHeight / 2, 0);
+                root.add(tube);
+
+                // Scale ticks on glass tube
+                for (let t = 1; t <= 5; t++) {
+                    const tick = new THREE.Mesh(
+                        new THREE.TorusGeometry(0.255, 0.012, 6, 20),
+                        new THREE.MeshBasicMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.65 })
+                    );
+                    tick.rotation.x = Math.PI / 2;
+                    tick.position.set(mx, tubeBottomY + t * 0.85, 0);
+                    root.add(tick);
+                }
+
+                // Dynamic Liquid Column (height = 1, anchored at bottom)
+                const colGeo = new THREE.CylinderGeometry(0.195, 0.195, 1, 18);
+                colGeo.translate(0, 0.5, 0);
+                const colMesh = new THREE.Mesh(colGeo, idx === 1 ? liquidMat.clone() : liquidMat);
+                if (idx === 1) {
+                    colMesh.material.color.setHex(0x38bdf8);
+                    colMesh.material.emissive.setHex(0x0369a1);
+                }
+                colMesh.position.set(mx, tubeBottomY, 0);
+                root.add(colMesh);
+
+                const menMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.06, 18), meniscusMat);
+                menMesh.position.set(mx, tubeBottomY + 1, 0);
+                root.add(menMesh);
+
+                cols.push({ mesh: colMesh, baseY: tubeBottomY });
+                mens.push(menMesh);
+            });
+
+            fluidaState.col1 = cols[0];
+            fluidaState.col2 = cols[1];
+            fluidaState.col3 = cols[2];
+            fluidaState.men1 = mens[0];
+            fluidaState.men2 = mens[1];
+            fluidaState.men3 = mens[2];
+
+            // 76 Glowing Fluid Particles streaming through the Venturi tube
+            fluidaState.particles = [];
+            const pGeo = new THREE.SphereGeometry(0.11, 12, 12);
+            for (let i = 0; i < 76; i++) {
+                const pMat = new THREE.MeshStandardMaterial({
+                    color: 0x38bdf8,
+                    emissive: 0x0ea5e9,
+                    emissiveIntensity: 0.85,
+                    roughness: 0.2
+                });
+                const mesh = new THREE.Mesh(pGeo, pMat);
+                const x = -8.3 + Math.random() * 16.6;
+                const radialFrac = Math.sqrt(Math.random()) * 0.78;
+                const angle = Math.random() * Math.PI * 2;
+                const rLocal = getVenturiRadiusAtX(x) * radialFrac;
+                mesh.position.set(x, Math.sin(angle) * rLocal, Math.cos(angle) * rLocal);
+                root.add(mesh);
+                fluidaState.particles.push({ mesh, x, radialFrac, angle });
+            }
+
+            updateFluidaCalculations();
+            return root;
+        }
+
+        function updateFluidaCalculations() {
+            const v1 = fluidaState.v1;
+            const areaRatio = (fluidaState.R1 * fluidaState.R1) / (fluidaState.R2 * fluidaState.R2); // ~3.75
+            const v2 = v1 * areaRatio;
+            const rho = 1000; // kg/m³ (air)
+            const dP = 0.5 * rho * (v2 * v2 - v1 * v1); // Pascal
+            const dhPhys = dP / (rho * G_ACCEL); // meter
+
+            // Visual column heights (clamped cleanly within manometer tube 0.45 .. 4.4)
+            const h1Vis = 4.15;
+            const dropVis = Math.min(3.55, 0.22 + (v1 - 1.0) * 0.92);
+            const h2Vis = Math.max(0.45, h1Vis - dropVis);
+            const h3Vis = h1Vis - dropVis * 0.12; // subtle real-world minor loss
+
+            fluidaState.h1 = h1Vis;
+            fluidaState.h2 = h2Vis;
+            fluidaState.h3 = h3Vis;
+
+            if (currentModuleKey === 'fluida') {
+                document.getElementById('live-badge-title').textContent = 'Bernoulli & Kontinuitas (Air)';
+                document.getElementById('live-badge-content').innerHTML = `
+                    <div class="bg-white/5 rounded-xl px-2 py-1.5">
+                        <div class="text-[10px] text-slate-400">Laju Inlet v₁</div>
+                        <div class="text-sky-300 font-extrabold">${v1.toFixed(1)} m/s</div>
+                    </div>
+                    <div class="bg-white/5 rounded-xl px-2 py-1.5">
+                        <div class="text-[10px] text-slate-400">Laju Leher v₂</div>
+                        <div class="text-cyan-300 font-extrabold">${v2.toFixed(1)} m/s</div>
+                    </div>
+                    <div class="bg-white/5 rounded-xl px-2 py-1.5">
+                        <div class="text-[10px] text-slate-400">Beda Tekanan ΔP</div>
+                        <div class="text-orange-300 font-extrabold">${(dP / 1000).toFixed(1)} kPa</div>
+                    </div>
+                    <div class="bg-white/5 rounded-xl px-2 py-1.5">
+                        <div class="text-[10px] text-slate-400">Beda Kolom Δh</div>
+                        <div class="text-amber-300 font-extrabold">${dhPhys.toFixed(2)} m</div>
+                    </div>
+                `;
+            }
+        }
+
+        function updateFluida(dt, elapsed) {
+            const v1 = fluidaState.v1;
+            const R1 = fluidaState.R1;
+
+            // Animate fluid particles accelerating in the narrow throat
+            for (let i = 0; i < fluidaState.particles.length; i++) {
+                const p = fluidaState.particles[i];
+                const rPipe = getVenturiRadiusAtX(p.x);
+                const speedFactor = (R1 * R1) / (rPipe * rPipe);
+                const localSpeed = v1 * 1.15 * speedFactor;
+
+                p.x += localSpeed * dt;
+                if (p.x > 8.35) {
+                    p.x = -8.35 + (p.x - 8.35);
+                }
+
+                const newRPipe = getVenturiRadiusAtX(p.x);
+                const rLocal = newRPipe * p.radialFrac;
+                p.mesh.position.set(p.x, Math.sin(p.angle) * rLocal, Math.cos(p.angle) * rLocal);
+
+                // Elongate slightly & brighten color when accelerating through throat
+                const stretch = 1 + Math.min(1.6, (speedFactor - 1) * 0.48);
+                p.mesh.scale.set(stretch, 1 / Math.sqrt(stretch), 1 / Math.sqrt(stretch));
+
+                const heat = Math.min(1, (speedFactor - 1) / 2.6);
+                p.mesh.material.color.setHSL(0.54 - heat * 0.06, 0.92, 0.56 + heat * 0.24);
+                p.mesh.material.emissive.setHSL(0.55 - heat * 0.05, 0.95, 0.35 + heat * 0.25);
+            }
+
+            // Smoothly lerp manometer liquid columns + gentle surface ripple
+            const ripple1 = Math.sin(elapsed * 3.8) * 0.04;
+            const ripple2 = Math.sin(elapsed * 5.2 + 1.1) * 0.05;
+            const ripple3 = Math.sin(elapsed * 4.1 + 2.3) * 0.04;
+
+            const targets = [
+                { col: fluidaState.col1, men: fluidaState.men1, h: fluidaState.h1 + ripple1 },
+                { col: fluidaState.col2, men: fluidaState.men2, h: fluidaState.h2 + ripple2 },
+                { col: fluidaState.col3, men: fluidaState.men3, h: fluidaState.h3 + ripple3 }
+            ];
+
+            targets.forEach((item) => {
+                if (!item.col) return;
+                const cur = item.col.mesh.scale.y;
+                const next = cur + (item.h - cur) * Math.min(1, dt * 8);
+                item.col.mesh.scale.y = Math.max(0.2, next);
+                if (item.men) {
+                    item.men.position.y = item.col.baseY + next;
+                }
+            });
+        }
+
+        // =========================================================================
+        // 5. MODUL 3: SIKLUS MESIN KALOR (PISTON GAS IDEAL)
+        // =========================================================================
+        function buildTermoScene() {
+            const root = new THREE.Group();
+            const cylR = termoState.cylinderRadius;
+            const cylH = 5.6;
+
+            // Pedestal Base
+            const ped = new THREE.Mesh(
+                new THREE.CylinderGeometry(3.5, 3.8, 0.45, 36),
+                new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.6, metalness: 0.4 })
+            );
+            ped.position.y = -2.85;
+            ped.receiveShadow = true;
+            root.add(ped);
+
+            // Bottom Heat Source / Sink Glow Plate
+            const heatPlateMat = new THREE.MeshStandardMaterial({
+                color: 0xf97316,
+                emissive: 0xea580c,
+                emissiveIntensity: 0.95,
+                roughness: 0.3,
+                metalness: 0.5
+            });
+            const heatPlate = new THREE.Mesh(new THREE.CylinderGeometry(cylR + 0.18, cylR + 0.25, 0.42, 36), heatPlateMat);
+            heatPlate.position.y = -2.36;
+            root.add(heatPlate);
+            termoState.heatPlateMat = heatPlateMat;
+
+            const heatLight = new THREE.PointLight(0xf97316, 1.4, 9.5);
+            heatLight.position.set(0, -1.75, 0);
+            root.add(heatLight);
+            termoState.heatLight = heatLight;
+
+            // Cutaway Transparent 3D Cylinder Wall
+            const wallGeo = new THREE.CylinderGeometry(cylR + 0.12, cylR + 0.12, cylH, 40, 1, true);
+            const wallMat = new THREE.MeshPhysicalMaterial({
+                color: 0xe2e8f0,
+                transparent: true,
+                opacity: 0.22,
+                roughness: 0.08,
+                metalness: 0.05,
+                side: THREE.DoubleSide,
+                depthWrite: false
+            });
+            const wall = new THREE.Mesh(wallGeo, wallMat);
+            wall.position.y = termoState.floorY + cylH / 2;
+            root.add(wall);
+
+            // Adiabatic Thermal Insulation Jacket (visible only in Adiabatik mode)
+            const jacketGeo = new THREE.CylinderGeometry(cylR + 0.28, cylR + 0.28, cylH - 0.15, 36, 1, true, 0, Math.PI * 1.45);
+            const jacketMat = new THREE.MeshStandardMaterial({
+                color: 0xf59e0b,
+                emissive: 0xb45309,
+                emissiveIntensity: 0.28,
+                transparent: true,
+                opacity: 0.32,
+                side: THREE.DoubleSide,
+                depthWrite: false
+            });
+            const adiabaticJacket = new THREE.Mesh(jacketGeo, jacketMat);
+            adiabaticJacket.position.y = termoState.floorY + cylH / 2;
+            adiabaticJacket.rotation.y = Math.PI * 0.78;
+            adiabaticJacket.visible = (termoState.process === 'adiabatik');
+            root.add(adiabaticJacket);
+            termoState.adiabaticJacket = adiabaticJacket;
+
+            // Metallic Top & Bottom Cylinder Flanges + 2 Cutaway Struts
+            const frameMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.85, roughness: 0.25 });
+            const topFlange = new THREE.Mesh(new THREE.TorusGeometry(cylR + 0.15, 0.13, 14, 40), frameMat);
+            topFlange.rotation.x = Math.PI / 2;
+            topFlange.position.y = termoState.floorY + cylH;
+            root.add(topFlange);
+
+            const botFlange = new THREE.Mesh(new THREE.TorusGeometry(cylR + 0.15, 0.13, 14, 40), frameMat);
+            botFlange.rotation.x = Math.PI / 2;
+            botFlange.position.y = termoState.floorY;
+            root.add(botFlange);
+
+            [-1, 1].forEach((s) => {
+                const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, cylH, 12), frameMat);
+                strut.position.set(s * (cylR + 0.22), termoState.floorY + cylH / 2, -0.4);
+                root.add(strut);
+            });
+
+            // Moving Metallic Piston Head Group
+            const pistonGroup = new THREE.Group();
+            const pistonMetal = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.88, roughness: 0.22 });
+            const pistonHead = new THREE.Mesh(new THREE.CylinderGeometry(cylR + 0.04, cylR + 0.04, 0.62, 36), pistonMetal);
+            pistonHead.position.y = 0.31;
+            pistonHead.castShadow = true;
+            pistonGroup.add(pistonHead);
+
+            // Copper Compression Seal Rings on Piston
+            [0.18, 0.42].forEach((ry) => {
+                const ring = new THREE.Mesh(
+                    new THREE.TorusGeometry(cylR + 0.055, 0.045, 10, 36),
+                    new THREE.MeshStandardMaterial({ color: 0xf97316, metalness: 0.7, roughness: 0.25 })
+                );
+                ring.rotation.x = Math.PI / 2;
+                ring.position.y = ry;
+                pistonGroup.add(ring);
+            });
+
+            // Piston Connecting Rod
+            const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 3.6, 20), frameMat);
+            rod.position.y = 2.35;
+            pistonGroup.add(rod);
+
+            // Top Crosshead Collar
+            const cap = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.45, 0.45, 0.35, 20),
+                new THREE.MeshStandardMaterial({ color: 0xea580c, metalness: 0.6, roughness: 0.3 })
+            );
+            cap.position.y = 4.15;
+            pistonGroup.add(cap);
+
+            pistonGroup.position.y = 1.4;
+            root.add(pistonGroup);
+            termoState.pistonGroup = pistonGroup;
+
+            // 40 Bouncing 3D Gas Particles
+            termoState.particles = [];
+            const gasGeo = new THREE.SphereGeometry(0.14, 14, 14);
+            for (let i = 0; i < 40; i++) {
+                const gMat = new THREE.MeshStandardMaterial({
+                    color: 0xfbbf24,
+                    emissive: 0xf59e0b,
+                    emissiveIntensity: 0.75,
+                    roughness: 0.2
+                });
+                const mesh = new THREE.Mesh(gasGeo, gMat);
+                const angle = Math.random() * Math.PI * 2;
+                const rad = Math.sqrt(Math.random()) * (cylR - 0.3);
+                const py = termoState.floorY + 0.25 + Math.random() * 2.6;
+                mesh.position.set(Math.cos(angle) * rad, py, Math.sin(angle) * rad);
+                root.add(mesh);
+
+                // Unit random velocity direction
+                const vx = (Math.random() - 0.5) * 2;
+                const vy = (Math.random() - 0.5) * 2;
+                const vz = (Math.random() - 0.5) * 2;
+                const dir = new THREE.Vector3(vx, vy, vz).normalize();
+                termoState.particles.push({ mesh, dir });
+            }
+
+            return root;
+        }
+
+        function setTermoProcess(mode) {
+            termoState.process = mode;
+            ['isobarik', 'isotermal', 'adiabatik'].forEach((k) => {
+                const btn = document.getElementById('btn-termo-' + k);
+                if (btn) btn.classList.toggle('active-termo', k === mode);
+            });
+            if (termoState.adiabaticJacket) {
+                termoState.adiabaticJacket.visible = (mode === 'adiabatik');
+            }
+            const names = {
+                isobarik: 'Proses Isobarik (Tekanan P tetap)',
+                isotermal: 'Proses Isotermal (Suhu T tetap)',
+                adiabatik: 'Proses Adiabatik (Isolasi Q = 0)'
+            };
+            showToast(names[mode] || mode);
+        }
+        window.setTermoProcess = setTermoProcess;
+
+        function updateTermo(dt) {
+            const speedMult = termoState.process === 'adiabatik' ? 1.85 : 1.15;
+            termoState.phase += dt * speedMult;
+            const s = Math.sin(termoState.phase); // -1 .. +1
+            const ds = Math.cos(termoState.phase); // rate of expansion (+ expanding, - compressing)
+
+            // Volume & Piston Stroke (height above floorY)
+            const strokeMin = termoState.process === 'adiabatik' ? 1.25 : 1.55;
+            const strokeMax = termoState.process === 'isobarik' ? 4.35 : 3.95;
+            const chamberH = strokeMin + ((s + 1) * 0.5) * (strokeMax - strokeMin);
+            const pistonY = termoState.floorY + chamberH;
+            termoState.pistonY = pistonY;
+
+            if (termoState.pistonGroup) {
+                termoState.pistonGroup.position.y = pistonY;
+            }
+
+            // Compute Thermodynamic State (P in atm, V in L, T in K)
+            const V = 2.0 + ((chamberH - 1.25) / 3.1) * 4.0; // 2.0 .. 6.0 L
+            let P = 2.0;
+            let T = 360;
+            let heatFlowText = 'Q = 0';
+
+            if (termoState.process === 'isobarik') {
+                // P constant = 2.0 atm; T proportional to V
+                P = 2.0;
+                T = 220 + (V / 6.0) * 420; // ~360K .. 640K
+                heatFlowText = ds >= 0 ? 'Q > 0 (Serap Kalor)' : 'Q < 0 (Lepas Kalor)';
+                if (termoState.heatPlateMat) {
+                    const col = ds >= 0 ? 0xf97316 : 0x0ea5e9;
+                    termoState.heatPlateMat.color.setHex(col);
+                    termoState.heatPlateMat.emissive.setHex(col);
+                    termoState.heatPlateMat.emissiveIntensity = 0.45 + Math.abs(ds) * 0.85;
+                    termoState.heatLight.color.setHex(col);
+                    termoState.heatLight.intensity = 0.7 + Math.abs(ds) * 1.1;
+                }
+            } else if (termoState.process === 'isotermal') {
+                // T constant = 380 K; P * V = constant (8.0 atm·L)
+                T = 380;
+                P = 8.0 / V;
+                heatFlowText = ds >= 0 ? 'Q = +W (T Konstan)' : 'Q = −W (T Konstan)';
+                if (termoState.heatPlateMat) {
+                    termoState.heatPlateMat.color.setHex(0xf59e0b);
+                    termoState.heatPlateMat.emissive.setHex(0xd97706);
+                    termoState.heatPlateMat.emissiveIntensity = 0.52;
+                    termoState.heatLight.color.setHex(0xf59e0b);
+                    termoState.heatLight.intensity = 0.85;
+                }
+            } else {
+                // Adiabatik (Q = 0): T * V^(2/3) = const, P * V^(5/3) = const
+                const Vref = 3.5;
+                const Tref = 380;
+                T = Tref * Math.pow(Vref / V, 2 / 3);
+                P = 2.2 * Math.pow(Vref / V, 5 / 3);
+                heatFlowText = 'Q = 0 (Terisolasi)';
+                if (termoState.heatPlateMat) {
+                    termoState.heatPlateMat.color.setHex(0x334155);
+                    termoState.heatPlateMat.emissive.setHex(0x1e293b);
+                    termoState.heatPlateMat.emissiveIntensity = 0.15;
+                    termoState.heatLight.intensity = 0.15;
+                }
+            }
+
+            termoState.P = P;
+            termoState.V = V;
+            termoState.T = T;
+
+            // Update 40 Gas Particles Speed & Thermal Color
+            const tempNorm = Math.max(0, Math.min(1, (T - 240) / 420)); // 0 (cool) .. 1 (hot)
+            const particleSpeed = 2.0 + tempNorm * 7.2;
+            const rLimit = termoState.cylinderRadius - 0.18;
+            const yMin = termoState.floorY + 0.18;
+            const yMax = pistonY - 0.18;
+
+            // Color interpolation: Cool Cyan-Blue (0.58) -> Gold (0.12) -> Hot Red-Orange (0.02)
+            const hue = 0.56 - tempNorm * 0.54;
+            const light = 0.56;
+
+            for (let i = 0; i < termoState.particles.length; i++) {
+                const p = termoState.particles[i];
+                const pos = p.mesh.position;
+
+                pos.x += p.dir.x * particleSpeed * dt;
+                pos.y += p.dir.y * particleSpeed * dt;
+                pos.z += p.dir.z * particleSpeed * dt;
+
+                // Floor & Piston elastic collisions
+                if (pos.y < yMin) {
+                    pos.y = yMin;
+                    p.dir.y = Math.abs(p.dir.y);
+                } else if (pos.y > yMax) {
+                    pos.y = yMax;
+                    p.dir.y = -Math.abs(p.dir.y);
+                }
+
+                // Cylindrical wall elastic collision
+                const rSq = pos.x * pos.x + pos.z * pos.z;
+                if (rSq > rLimit * rLimit) {
+                    const r = Math.sqrt(rSq);
+                    const nx = pos.x / r;
+                    const nz = pos.z / r;
+                    pos.x = nx * rLimit;
+                    pos.z = nz * rLimit;
+                    const dot = p.dir.x * nx + p.dir.z * nz;
+                    if (dot > 0) {
+                        p.dir.x -= 2 * dot * nx;
+                        p.dir.z -= 2 * dot * nz;
+                    }
+                }
+
+                p.mesh.material.color.setHSL(hue, 0.92, light);
+                p.mesh.material.emissive.setHSL(hue, 0.95, 0.35 + tempNorm * 0.22);
+            }
+
+            // Update Live Status Badge
+            if (currentModuleKey === 'termo') {
+                const procTitle = termoState.process.charAt(0).toUpperCase() + termoState.process.slice(1);
+                document.getElementById('live-badge-title').textContent = `Mesin Kalor — ${procTitle}`;
+                document.getElementById('live-badge-content').innerHTML = `
+                    <div class="bg-white/5 rounded-xl px-2 py-1.5">
+                        <div class="text-[10px] text-slate-400">Tekanan (P)</div>
+                        <div class="text-orange-300 font-extrabold">${P.toFixed(2)} atm</div>
+                    </div>
+                    <div class="bg-white/5 rounded-xl px-2 py-1.5">
+                        <div class="text-[10px] text-slate-400">Volume (V)</div>
+                        <div class="text-cyan-300 font-extrabold">${V.toFixed(2)} L</div>
+                    </div>
+                    <div class="bg-white/5 rounded-xl px-2 py-1.5">
+                        <div class="text-[10px] text-slate-400">Suhu (T)</div>
+                        <div class="text-amber-300 font-extrabold">${Math.round(T)} K</div>
+                    </div>
+                    <div class="bg-white/5 rounded-xl px-2 py-1.5">
+                        <div class="text-[10px] text-slate-400">Kalor</div>
+                        <div class="text-emerald-300 font-extrabold truncate">${heatFlowText.split(' ')[0]} ${heatFlowText.split(' ')[1] || ''}</div>
+                    </div>
+                `;
+            }
+        }
+
+        // =========================================================================
+        // 6. MODULE SWITCHING, PINS PROJECTION, INFO CARD, QUIZ & QURAN MODAL
+        // =========================================================================
+        function switchModule(key) {
+            if (!MODULES[key]) key = 'parabola';
+            currentModuleKey = key;
+            window.currentModuleKey = key;
+
+            // Dispose previous 3D scene cleanly
+            if (moduleRoot) {
+                scene.remove(moduleRoot);
+                disposeObject3D(moduleRoot);
+                moduleRoot = null;
+            }
+
+            closeInfoCard();
+            if (isQuizMode) toggleQuizMode(false);
+
+            // Build new 3D scene
+            if (key === 'parabola') moduleRoot = buildParabolaScene();
+            else if (key === 'fluida') moduleRoot = buildFluidaScene();
+            else if (key === 'termo') moduleRoot = buildTermoScene();
+
+            if (moduleRoot) scene.add(moduleRoot);
+
+            // Update Tabs
+            ['parabola', 'fluida', 'termo'].forEach((k) => {
+                const tab = document.getElementById('tab-' + k);
+                if (!tab) return;
+                const active = k === key;
+                tab.classList.toggle('active-tab', active);
+                tab.classList.toggle('text-white', active);
+                tab.classList.toggle('text-slate-300', !active);
+            });
+
+            // Toggle footer module controls
+            ['parabola', 'fluida', 'termo'].forEach((k) => {
+                const el = document.getElementById('ctrl-' + k);
+                if (!el) return;
+                el.classList.toggle('hidden', k !== key);
+                el.classList.toggle('flex', k === key);
+            });
+
+            // Update Quran Banner & Modal Content
+            const q = MODULES[key].quran;
+            document.getElementById('quran-pill-ref').textContent = q.pill;
+            document.getElementById('quran-surah-badge').textContent = q.ref;
+            document.getElementById('quran-modal-title').textContent = q.title;
+            document.getElementById('quran-arabic').textContent = q.arabic;
+            document.getElementById('quran-translation').textContent = q.translation;
+            document.getElementById('quran-tadabbur').textContent = q.tadabbur;
+
+            resetCameraView(true);
+            buildPinMarkers();
+        }
+        window.switchModule = switchModule;
+
+        function buildPinMarkers() {
+            const layer = document.getElementById('pins-layer');
+            layer.innerHTML = '';
+            activePinElements = [];
+
+            const mod = MODULES[currentModuleKey];
+            mod.pins.forEach((pin, idx) => {
+                const el = document.createElement('div');
+                el.className = 'pin-marker' + (isQuizMode ? ' quiz-pin' : '');
+                el.dataset.pinId = pin.id;
+                el.innerHTML = `
+                    <div class="pin-dot">${isQuizMode ? '?' : (idx + 1)}</div>
+                    <div class="pin-label">${isQuizMode ? 'Pilih Pin' : pin.label}</div>
+                `;
+                el.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    if (isQuizMode) handleQuizPinClick(pin, el);
+                    else openInfoCard(pin, el);
+                });
+                layer.appendChild(el);
+                activePinElements.push({ pin, el });
+            });
+        }
+
+        function updatePinScreenPositions() {
+            if (!camera || !activePinElements.length) return;
+            const w = window.innerWidth;
+            const h = window.innerHeight;
+            const vec = new THREE.Vector3();
+
+            activePinElements.forEach(({ pin, el }) => {
+                if (!pinsVisible && !isQuizMode) {
+                    el.style.display = 'none';
+                    return;
+                }
+                vec.set(pin.pos[0], pin.pos[1], pin.pos[2]);
+                vec.project(camera);
+
+                if (vec.z > 1) {
+                    el.style.display = 'none';
+                    return;
+                }
+                const sx = (vec.x * 0.5 + 0.5) * w;
+                const sy = (-vec.y * 0.5 + 0.5) * h;
+
+                el.style.display = 'flex';
+                el.style.left = `${sx}px`;
+                el.style.top = `${sy}px`;
+            });
+        }
+
+        function openInfoCard(pin, el) {
+            activePinId = pin.id;
+            activePinElements.forEach((item) => item.el.classList.toggle('active', item.el === el));
+
+            const mod = MODULES[currentModuleKey];
+            document.getElementById('info-badge').textContent = mod.badge;
+            document.getElementById('info-nickname').textContent = pin.nickname;
+            document.getElementById('info-title').textContent = pin.title;
+            document.getElementById('info-desc').textContent = pin.desc;
+            document.getElementById('info-fact').textContent = pin.fact;
+
+            const card = document.getElementById('info-card');
+            card.classList.remove('opacity-0', 'pointer-events-none', 'translate-x-4');
+        }
+
+        function closeInfoCard() {
+            activePinId = null;
+            activePinElements.forEach((item) => item.el.classList.remove('active'));
+            const card = document.getElementById('info-card');
+            card.classList.add('opacity-0', 'pointer-events-none', 'translate-x-4');
+        }
+        window.closeInfoCard = closeInfoCard;
+
+        // =========================================================================
+        // 7. MODE KUIS INTERAKTIF (PIN ?)
+        // =========================================================================
+        function toggleQuizMode(forceState) {
+            const next = typeof forceState === 'boolean' ? forceState : !isQuizMode;
+            isQuizMode = next;
+
+            const panel = document.getElementById('quiz-panel');
+            if (isQuizMode) {
+                closeInfoCard();
+                quizList = [...MODULES[currentModuleKey].pins].sort(() => Math.random() - 0.5);
+                quizIndex = 0;
+                quizScore = 0;
+                quizAnswered = false;
+                panel.classList.remove('opacity-0', 'pointer-events-none');
+                buildPinMarkers();
+                renderQuizQuestion();
+            } else {
+                panel.classList.add('opacity-0', 'pointer-events-none');
+                buildPinMarkers();
+            }
+        }
+        window.toggleQuizMode = toggleQuizMode;
+
+        function renderQuizQuestion() {
+            const total = quizList.length;
+            const progEl = document.getElementById('quiz-progress');
+            const scoreEl = document.getElementById('quiz-score');
+            const qEl = document.getElementById('quiz-question');
+            const fbEl = document.getElementById('quiz-feedback');
+            const nextBtn = document.getElementById('btn-next-quiz');
+
+            scoreEl.textContent = `Skor: ${quizScore}/${total}`;
+            fbEl.classList.add('hidden');
+            nextBtn.classList.add('hidden');
+            quizAnswered = false;
+
+            activePinElements.forEach(({ el }) => {
+                el.classList.remove('quiz-correct', 'quiz-wrong', 'active');
+            });
+
+            if (quizIndex >= total) {
+                progEl.textContent = 'Kuis Selesai!';
+                qEl.textContent = `Hebat! Skor akhir kamu: ${quizScore} dari ${total} soal tepat!`;
+                fbEl.className = 'mt-3 p-3 rounded-2xl text-xs font-bold leading-relaxed bg-emerald-100 text-emerald-800 border border-emerald-200';
+                fbEl.textContent = quizScore === total
+                    ? 'Sempurna! Kamu menguasai konsep 3D Fisika Mekanika & Termodinamika pada modul ini.'
+                    : 'Bagus! Klik "Ulangi Kuis" atau eksplorasi ulang pin 3D untuk meraih 3 bintang penuh.';
+                fbEl.classList.remove('hidden');
+                nextBtn.textContent = '🔄 Ulangi Kuis';
+                nextBtn.classList.remove('hidden');
+                return;
+            }
+
+            progEl.textContent = `Soal ${quizIndex + 1} / ${total}`;
+            qEl.textContent = quizList[quizIndex].quizQ;
+            nextBtn.textContent = quizIndex === total - 1 ? 'Lihat Hasil →' : 'Soal Berikutnya →';
+        }
+
+        function handleQuizPinClick(clickedPin, el) {
+            if (quizAnswered || quizIndex >= quizList.length) return;
+            quizAnswered = true;
+
+            const target = quizList[quizIndex];
+            const fbEl = document.getElementById('quiz-feedback');
+            const nextBtn = document.getElementById('btn-next-quiz');
+
+            if (clickedPin.id === target.id) {
+                quizScore++;
+                el.classList.add('quiz-correct', 'active');
+                fbEl.className = 'mt-3 p-3 rounded-2xl text-xs font-bold leading-relaxed bg-emerald-100 text-emerald-800 border border-emerald-200';
+                fbEl.textContent = `✅ Benar! Itu adalah ${target.title}.`;
+            } else {
+                el.classList.add('quiz-wrong');
+                const rightItem = activePinElements.find((x) => x.pin.id === target.id);
+                if (rightItem) rightItem.el.classList.add('quiz-correct', 'active');
+                fbEl.className = 'mt-3 p-3 rounded-2xl text-xs font-bold leading-relaxed bg-rose-100 text-rose-800 border border-rose-200';
+                fbEl.textContent = `❌ Kurang tepat. Jawaban yang benar adalah: ${target.title}.`;
+            }
+
+            document.getElementById('quiz-score').textContent = `Skor: ${quizScore}/${quizList.length}`;
+            fbEl.classList.remove('hidden');
+            nextBtn.classList.remove('hidden');
+        }
+
+        function nextQuizQuestion() {
+            if (quizIndex >= quizList.length) {
+                toggleQuizMode(true);
+                return;
+            }
+            quizIndex++;
+            renderQuizQuestion();
+        }
+        window.nextQuizQuestion = nextQuizQuestion;
+
+        // =========================================================================
+        // 8. UTILITY CONTROLS & UI HANDLERS
+        // =========================================================================
+        function openQuranModal() {
+            const modal = document.getElementById('quran-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+        window.openQuranModal = openQuranModal;
+
+        function closeQuranModal() {
+            const modal = document.getElementById('quran-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+        window.closeQuranModal = closeQuranModal;
+
+        function toggleAnimation() {
+            isPlaying = !isPlaying;
+            document.getElementById('play-icon').textContent = isPlaying ? '⏸️' : '▶️';
+            document.getElementById('play-label').textContent = isPlaying ? 'Jeda' : 'Lanjut';
+            showToast(isPlaying ? 'Simulasi dilanjutkan' : 'Simulasi dijeda');
+        }
+        window.toggleAnimation = toggleAnimation;
+
+        function togglePinsVisibility() {
+            pinsVisible = !pinsVisible;
+            document.getElementById('btn-toggle-pins').textContent = pinsVisible ? '📍 Pin: Aktif' : '📍 Pin: Sembunyi';
+        }
+        window.togglePinsVisibility = togglePinsVisibility;
+
+        function resetCameraView(silent) {
+            const mod = MODULES[currentModuleKey];
+            if (!mod || !camera || !controls) return;
+            camera.position.set(mod.cameraPos[0], mod.cameraPos[1], mod.cameraPos[2]);
+            controls.target.set(mod.cameraTarget[0], mod.cameraTarget[1], mod.cameraTarget[2]);
+            controls.update();
+            if (!silent) showToast('Posisi kamera dikembalikan');
+        }
+        window.resetCameraView = resetCameraView;
+
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen?.().catch(() => {});
+            } else {
+                document.exitFullscreen?.().catch(() => {});
+            }
+        }
+        window.toggleFullscreen = toggleFullscreen;
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const el = document.getElementById('toast-banner');
+            if (!el) return;
+            el.textContent = msg;
+            el.classList.remove('opacity-0', 'translate-y-2');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                el.classList.add('opacity-0', 'translate-y-2');
+            }, 2200);
+        }
+        window.showToast = showToast;
+
+        function bindControlEvents() {
+            const sliderTheta = document.getElementById('slider-theta');
+            const sliderV0 = document.getElementById('slider-v0');
+            const sliderV1 = document.getElementById('slider-v1');
+
+            sliderTheta.addEventListener('input', (e) => {
+                paraState.thetaDeg = parseFloat(e.target.value);
+                document.getElementById('val-theta').textContent = `${paraState.thetaDeg}°`;
+                paraState.t = 0;
+                paraState.pauseTimer = 0;
+                rebuildParabolaTrajectory();
+            });
+
+            sliderV0.addEventListener('input', (e) => {
+                paraState.v0 = parseFloat(e.target.value);
+                document.getElementById('val-v0').textContent = `${paraState.v0} m/s`;
+                paraState.t = 0;
+                paraState.pauseTimer = 0;
+                rebuildParabolaTrajectory();
+            });
+
+            sliderV1.addEventListener('input', (e) => {
+                fluidaState.v1 = parseFloat(e.target.value);
+                document.getElementById('val-v1').textContent = `${fluidaState.v1.toFixed(1)} m/s`;
+                updateFluidaCalculations();
+            });
+
+            document.getElementById('quran-modal').addEventListener('click', (e) => {
+                if (e.target.id === 'quran-modal') closeQuranModal();
+            });
+
+            window.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') closeQuranModal();
+            });
+        }
+
+        // =========================================================================
+        // 9. MAIN ANIMATION LOOP
+        // =========================================================================
+        function animate() {
+            requestAnimationFrame(animate);
+            const dt = Math.min(clock.getDelta(), 0.05);
+            const elapsed = clock.elapsedTime;
+
+            if (isPlaying) {
+                if (currentModuleKey === 'parabola') updateParabola(dt);
+                else if (currentModuleKey === 'fluida') updateFluida(dt, elapsed);
+                else if (currentModuleKey === 'termo') updateTermo(dt);
+            }
+
+            controls.update();
+            renderer.render(scene, camera);
+            updatePinScreenPositions();
+        }
+
+        window.addEventListener('DOMContentLoaded', initThree);
+    </script>
+    <script src="assets/lab-shared-sma.js"></script>
+</body>
+</html>

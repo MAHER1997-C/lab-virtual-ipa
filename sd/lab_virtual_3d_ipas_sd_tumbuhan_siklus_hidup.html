@@ -1,0 +1,2618 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Lab Virtual 3D IPAS SD: Tumbuhan & Siklus Hidup</title>
+    <meta name="theme-color" content="#10b981">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+    <link rel="stylesheet" href="assets/lab-ui.css">
+
+    <!-- Font Inter untuk tipografi ramah anak & bersih di proyektor -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Three.js r128 & OrbitControls CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Latar belakang gradien langit & mint cerah, kontras tinggi untuk proyektor kelas */
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at 50% 35%, #f0fdf4 0%, #dcfce7 38%, #e0f2fe 78%, #bae6fd 100%);
+            color: #0f172a;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        /* Kontainer kanvas 3D penuh */
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            touch-action: none;
+        }
+
+        /* Kartu Glassmorphism putih bersih tanpa garis tepi kaku (outline-free) */
+        .nature-card {
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            box-shadow: 0 16px 40px rgba(15, 118, 110, 0.12), 0 4px 12px rgba(15, 23, 42, 0.05);
+        }
+
+        .nature-pill {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            box-shadow: 0 8px 24px rgba(15, 118, 110, 0.12), 0 2px 6px rgba(15, 23, 42, 0.05);
+        }
+
+        /* Slider kustom modern */
+        input[type="range"].nature-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 7px;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #a7f3d0, #7dd3fc);
+            outline: none;
+            cursor: pointer;
+        }
+
+        input[type="range"].nature-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #10b981, #0ea5e9);
+            box-shadow: 0 2px 10px rgba(16, 185, 129, 0.45), 0 0 0 3px #ffffff;
+            cursor: pointer;
+            transition: transform 0.15s ease;
+        }
+
+        input[type="range"].nature-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.16);
+        }
+
+        input[type="range"].nature-slider::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            border: 3px solid #ffffff;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #10b981, #0ea5e9);
+            box-shadow: 0 2px 10px rgba(16, 185, 129, 0.45);
+            cursor: pointer;
+        }
+
+        /* Pin / Hotspot 3D melayang */
+        .pin-marker {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            pointer-events: auto;
+            cursor: pointer;
+            z-index: 15;
+            transition: opacity 0.2s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .pin-dot {
+            width: 32px;
+            height: 32px;
+            border-radius: 9999px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            font-weight: 800;
+            color: #ffffff;
+            box-shadow: 0 6px 18px rgba(15, 23, 42, 0.22), 0 0 0 3.5px rgba(255, 255, 255, 0.95);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .pin-marker:hover .pin-dot,
+        .pin-marker.active .pin-dot {
+            transform: scale(1.24);
+            box-shadow: 0 8px 24px rgba(16, 185, 129, 0.4), 0 0 0 4px #ffffff;
+        }
+
+        .pin-tooltip {
+            position: absolute;
+            left: 50%;
+            bottom: calc(100% + 8px);
+            transform: translateX(-50%) translateY(4px);
+            white-space: nowrap;
+            padding: 5px 12px;
+            border-radius: 9999px;
+            font-size: 12px;
+            font-weight: 700;
+            background: rgba(15, 23, 42, 0.9);
+            color: #ffffff;
+            box-shadow: 0 8px 20px rgba(15, 23, 42, 0.2);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+        }
+
+        .pin-marker:hover .pin-tooltip,
+        .pin-marker.active .pin-tooltip {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* Sembunyikan scrollbar horizontal */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Animasi feedback kuis */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-6px); }
+            40% { transform: translateX(6px); }
+            60% { transform: translateX(-4px); }
+            80% { transform: translateX(4px); }
+        }
+        .animate-shake {
+            animation: shake 0.38s ease-in-out;
+        }
+
+        @keyframes pulseGreen {
+            0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55); }
+            70% { box-shadow: 0 0 0 14px rgba(16, 185, 129, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+        }
+        .pulse-correct {
+            animation: pulseGreen 0.65s ease-out;
+        }
+
+        /* Partikel Konfeti Kuis */
+        .confetti-piece {
+            position: fixed;
+            width: 9px;
+            height: 9px;
+            border-radius: 3px;
+            pointer-events: none;
+            z-index: 60;
+            animation: confettiFall 1.1s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+        }
+        @keyframes confettiFall {
+            0% { transform: translate(0, 0) rotate(0deg) scale(1); opacity: 1; }
+            100% { transform: translate(var(--tx), var(--ty)) rotate(360deg) scale(0.4); opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Kontainer Kanvas Three.js -->
+    <div id="canvas-container"></div>
+
+    <!-- Lapisan Overlay Pin 3D -->
+    <div id="pins-layer" class="fixed inset-0 pointer-events-none z-10 overflow-hidden"></div>
+
+    <!-- Header Mengambang: Judul, Tab 3 Modul, & Tombol Aksi Kanan -->
+    <header class="fixed top-3 left-3 right-3 sm:top-4 sm:left-5 sm:right-5 z-30 flex flex-col xl:flex-row items-center justify-between gap-2.5 pointer-events-none">
+
+        <!-- Kiri: Brand & Tombol Mobile -->
+        <div class="w-full xl:w-auto flex items-center justify-between gap-2 pointer-events-auto">
+            <div class="nature-card rounded-2xl px-3.5 py-2 sm:px-4 sm:py-2.5 flex items-center gap-3">
+                <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-emerald-400 via-teal-500 to-sky-500 flex items-center justify-center shadow-md shadow-emerald-500/25 shrink-0">
+                    <!-- Ikon Daun SVG -->
+                    <svg class="w-5 h-5 sm:w-6 sm:h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 21c.5-4.5 2.5-8 7-10 4.5-2 7-5 7-9-4.5 0-8.5 1.5-11.5 4.5S3 13.5 5 21z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 21l6-6" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-xs sm:text-sm font-extrabold tracking-tight text-slate-800 leading-tight">Lab Virtual 3D IPAS SD</h1>
+                    <p class="text-[11px] font-bold text-emerald-600 leading-tight">Seri 2: Tumbuhan &amp; Siklus Hidup</p>
+                </div>
+            </div>
+
+            <!-- Tombol Aksi Mobile/Tablet -->
+            <div class="flex items-center gap-1.5 xl:hidden">
+                <button onclick="toggleQuizMode()" id="btn-quiz-mobile" class="nature-pill active:scale-95 transition-all rounded-2xl px-3 py-2.5 text-xs font-extrabold text-amber-600 flex items-center gap-1.5">
+                    <span>★</span>
+                    <span id="quiz-label-mobile">Mode Kuis</span>
+                </button>
+                <button onclick="toggleFullscreen()" title="Layar Penuh" class="nature-pill active:scale-95 transition-all rounded-2xl p-2.5 text-slate-700">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Tengah: 3 Tab Switcher Modul -->
+        <nav class="w-full xl:w-auto flex justify-center pointer-events-auto">
+            <div class="nature-card rounded-2xl p-1.5 flex items-center gap-1 overflow-x-auto no-scrollbar max-w-full">
+                <button onclick="switchModule('tumbuhan')" id="tab-tumbuhan" class="module-tab shrink-0 px-3.5 py-2 sm:px-4 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                    <span>1. Tumbuhan &amp; Fotosintesis</span>
+                </button>
+                <button onclick="switchModule('metamorfosis')" id="tab-metamorfosis" class="module-tab shrink-0 px-3.5 py-2 sm:px-4 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                    <span>2. Metamorfosis Kupu-kupu</span>
+                </button>
+                <button onclick="switchModule('piramida')" id="tab-piramida" class="module-tab shrink-0 px-3.5 py-2 sm:px-4 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-orange-500"></span>
+                    <span>3. Piramida Rantai Makanan</span>
+                </button>
+            </div>
+        </nav>
+
+        <!-- Kanan Desktop: Mode Kuis & Layar Penuh -->
+        <div class="hidden xl:flex items-center gap-2 pointer-events-auto">
+            <button onclick="toggleQuizMode()" id="btn-quiz-desktop" class="nature-pill hover:bg-white active:scale-95 transition-all rounded-2xl px-4 py-2.5 text-sm font-extrabold text-amber-600 flex items-center gap-2">
+                <svg class="w-4 h-4 text-amber-500" fill="currentColor" viewBox="0 0 20 20">
+                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                </svg>
+                <span id="quiz-label-desktop">Mode Kuis</span>
+            </button>
+            <button onclick="toggleFullscreen()" title="Layar Penuh untuk Proyektor" class="nature-pill hover:bg-white active:scale-95 transition-all rounded-2xl px-3.5 py-2.5 text-sm font-bold text-slate-700 flex items-center gap-1.5">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+                </svg>
+                <span>Layar Penuh</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Banner Mode Kuis Cepat (Atas Tengah) -->
+    <section id="quiz-panel" class="fixed top-28 xl:top-24 left-3 right-3 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 sm:w-[560px] z-30 nature-card rounded-3xl p-4 sm:p-5 transition-all duration-300 opacity-0 -translate-y-4 pointer-events-none">
+        <div class="flex items-center justify-between gap-2 mb-2">
+            <div class="flex items-center gap-2">
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-gradient-to-r from-amber-400 to-orange-500 text-white shadow-sm">MODE KUIS CEPAT</span>
+                <span id="quiz-progress" class="text-xs font-bold text-slate-500">Soal 1 / 5</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+                <span class="text-xs font-semibold text-slate-500">Skor:</span>
+                <span id="quiz-score" class="px-2.5 py-0.5 rounded-xl bg-emerald-100 text-emerald-700 font-extrabold text-sm">0 / 5</span>
+            </div>
+        </div>
+
+        <p id="quiz-question" class="text-sm sm:text-base font-extrabold text-slate-800 leading-snug mb-2.5">
+            Klik bagian 3D atau pin (?) yang sesuai dengan pertanyaan!
+        </p>
+
+        <!-- Umpan Balik Jawaban -->
+        <div id="quiz-feedback" class="hidden rounded-2xl p-3 text-xs sm:text-sm font-bold mb-2.5"></div>
+
+        <!-- Ringkasan Akhir & Tombol Ulangi Kuis -->
+        <div class="flex items-center justify-between gap-2">
+            <span id="quiz-hint" class="text-[11px] font-semibold text-slate-500">Klik langsung objek 3D atau pin (?) di layar.</span>
+            <button id="btn-restart-quiz" onclick="restartQuiz()" class="hidden px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white text-xs sm:text-sm font-bold shadow-md shadow-emerald-500/25 hover:brightness-110 active:scale-95 transition-all">
+                Ulangi Kuis ↻
+            </button>
+        </div>
+    </section>
+
+    <!-- Kartu Informasi Bagian/Tahap (Kanan Bawah Desktop, Bottom Sheet Mobile) -->
+    <section id="info-card" class="fixed z-30 bottom-24 left-3 right-3 sm:left-auto sm:right-5 sm:bottom-24 sm:w-80 md:w-96 nature-card rounded-3xl p-5 transition-all duration-300 opacity-0 translate-y-6 pointer-events-none">
+        <div class="flex items-start justify-between gap-3 mb-3">
+            <div class="flex items-center gap-3">
+                <div id="info-badge" class="w-10 h-10 rounded-2xl flex items-center justify-center text-white font-extrabold text-base shadow-md shrink-0">1</div>
+                <div>
+                    <span id="info-category" class="inline-block text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 mb-1">Kategori</span>
+                    <h2 id="info-title" class="text-lg font-extrabold text-slate-800 leading-tight">Nama Bagian</h2>
+                </div>
+            </div>
+            <button onclick="closeInfoCard()" title="Tutup Info" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 hover:text-slate-800 transition-colors shrink-0">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+
+        <div class="space-y-2.5 text-sm">
+            <div class="bg-slate-50/90 rounded-2xl p-3.5">
+                <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-teal-600 mb-1">Penjelasan Singkat</h3>
+                <p id="info-function" class="text-slate-700 text-xs sm:text-sm leading-relaxed font-medium"></p>
+            </div>
+
+            <div class="bg-gradient-to-br from-amber-50 to-yellow-50/90 rounded-2xl p-3.5">
+                <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-amber-600 mb-1">Fakta Seru!</h3>
+                <p id="info-fact" class="text-slate-700 text-xs sm:text-sm leading-relaxed font-medium"></p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Lencana Status Aliran Energi & Keseimbangan Ekosistem (Khusus Modul 3: Piramida) -->
+    <aside id="pyramid-status-badge" class="hidden fixed z-20 left-3 sm:left-5 bottom-24 sm:bottom-24 w-[calc(100%-1.5rem)] sm:w-80 nature-card rounded-2xl p-3.5 transition-all duration-300 pointer-events-auto">
+        <div class="flex items-center justify-between gap-2 mb-2">
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-orange-600 flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-orange-500 animate-pulse"></span>
+                Aliran Energi (Hukum 10%)
+            </span>
+            <span id="pyramid-mode-tag" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-orange-100 text-orange-700">Utuh</span>
+        </div>
+        <div class="grid grid-cols-4 gap-1 mb-2.5 text-center">
+            <button type="button" onclick="focusPyramidTier('produsen')" data-tier-pill="produsen" class="pyramid-energy-pill rounded-xl py-1.5 px-1 bg-emerald-100/90 text-emerald-800 transition-all hover:scale-105">
+                <div class="text-xs font-extrabold leading-tight">100%</div>
+                <div class="text-[9px] font-bold opacity-80">Produsen</div>
+            </button>
+            <button type="button" onclick="focusPyramidTier('konsumen1')" data-tier-pill="konsumen1" class="pyramid-energy-pill rounded-xl py-1.5 px-1 bg-lime-100/90 text-lime-800 transition-all hover:scale-105">
+                <div class="text-xs font-extrabold leading-tight">10%</div>
+                <div class="text-[9px] font-bold opacity-80">Kons. I</div>
+            </button>
+            <button type="button" onclick="focusPyramidTier('konsumen2')" data-tier-pill="konsumen2" class="pyramid-energy-pill rounded-xl py-1.5 px-1 bg-orange-100/90 text-orange-800 transition-all hover:scale-105">
+                <div class="text-xs font-extrabold leading-tight">1%</div>
+                <div class="text-[9px] font-bold opacity-80">Kons. II</div>
+            </button>
+            <button type="button" onclick="focusPyramidTier('konsumen3')" data-tier-pill="konsumen3" class="pyramid-energy-pill rounded-xl py-1.5 px-1 bg-rose-100/90 text-rose-800 transition-all hover:scale-105">
+                <div class="text-xs font-extrabold leading-tight">0.1%</div>
+                <div class="text-[9px] font-bold opacity-80">Puncak</div>
+            </button>
+        </div>
+        <div class="bg-amber-50/90 rounded-xl px-2.5 py-2 text-[11px] leading-snug text-slate-700 font-medium">
+            <span class="font-extrabold text-amber-700">Tip Keseimbangan: </span>
+            <span id="pyramid-balance-tip">Hanya sekitar 10% energi yang berpindah ke tingkat berikutnya; sisanya dipakai bergerak dan hilang sebagai panas.</span>
+        </div>
+    </aside>
+
+    <!-- Bilah Kontrol Bawah (Floating Dock) -->
+    <footer class="fixed bottom-3 left-3 right-3 sm:bottom-4 z-20 flex justify-center pointer-events-none">
+        <div class="nature-card rounded-2xl px-2.5 py-2 sm:px-3.5 sm:py-2.5 flex flex-wrap sm:flex-nowrap items-center justify-center gap-2 sm:gap-3 max-w-full pointer-events-auto">
+
+            <!-- Play / Pause Animasi -->
+            <button id="btn-play-pause" onclick="toggleAnimation()" class="shrink-0 px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white text-xs sm:text-sm font-bold shadow-md shadow-emerald-500/20 active:scale-95 transition-all flex items-center gap-1.5">
+                <svg id="icon-pause" class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                    <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" />
+                </svg>
+                <svg id="icon-play" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 20 20">
+                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd" />
+                </svg>
+                <span id="label-play-pause">Jeda</span>
+            </button>
+
+            <!-- Kontrol Slider Khusus Modul 1: X-Ray & Intensitas Sinar Matahari -->
+            <div id="ctrl-tumbuhan" class="flex flex-wrap sm:flex-nowrap items-center gap-2 bg-slate-50/90 rounded-xl px-2.5 py-1.5">
+                <div class="flex items-center gap-1.5">
+                    <label for="slider-xray" class="text-[11px] font-bold text-slate-700 whitespace-nowrap">X-Ray</label>
+                    <input id="slider-xray" type="range" min="0" max="100" value="40" class="nature-slider w-20 sm:w-24">
+                    <span id="val-xray" class="text-[11px] font-extrabold text-teal-600 w-8 text-right">40%</span>
+                </div>
+                <span class="hidden sm:inline-block w-px h-4 bg-slate-300/80"></span>
+                <div class="flex items-center gap-1.5">
+                    <label for="slider-sun" class="text-[11px] font-bold text-amber-700 whitespace-nowrap">☀️ Cahaya</label>
+                    <input id="slider-sun" type="range" min="15" max="100" value="80" class="nature-slider w-20 sm:w-24">
+                    <span id="val-sun" class="text-[11px] font-extrabold text-amber-600 w-8 text-right">80%</span>
+                </div>
+                <span id="photo-rate-badge" class="hidden md:inline-block text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 whitespace-nowrap">Fotosintesis Cepat</span>
+            </div>
+
+            <!-- Kontrol Khusus Modul 2: Tahap Metamorfosis (Semua / 1-4) -->
+            <div id="ctrl-metamorfosis" class="hidden flex items-center gap-2 bg-slate-50/90 rounded-xl px-3 py-1.5">
+                <label for="slider-stage" class="text-[11px] sm:text-xs font-bold text-slate-700 whitespace-nowrap">Tahap:</label>
+                <input id="slider-stage" type="range" min="0" max="4" step="1" value="0" class="nature-slider w-24 sm:w-32">
+                <span id="val-stage" class="text-[11px] font-extrabold text-amber-600 whitespace-nowrap min-w-[76px] text-center">Semua Tahap</span>
+            </div>
+
+            <!-- Kontrol Khusus Modul 3: Mode Bedah (Exploded View) -->
+            <div id="ctrl-piramida" class="hidden flex items-center gap-2.5 bg-slate-50/90 rounded-xl px-3 py-1.5">
+                <label for="slider-explode" class="text-[11px] sm:text-xs font-bold text-slate-700 whitespace-nowrap">Mode Bedah</label>
+                <input id="slider-explode" type="range" min="0" max="100" value="0" class="nature-slider w-24 sm:w-32">
+                <span id="val-explode" class="text-[11px] font-extrabold text-orange-600 w-8 text-right">0%</span>
+            </div>
+
+            <!-- Toggle Pin -->
+            <button id="btn-pins" onclick="togglePins()" class="shrink-0 px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs sm:text-sm font-bold active:scale-95 transition-all flex items-center gap-1.5">
+                <span id="dot-pins" class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                <span id="label-pins" class="hidden sm:inline">Pin Aktif</span>
+            </button>
+
+            <!-- Reset Kamera -->
+            <button onclick="resetCameraView()" title="Reset Kamera 360°" class="shrink-0 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold active:scale-95 transition-all flex items-center gap-1.5">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                <span class="hidden sm:inline">Reset Kamera</span>
+            </button>
+        </div>
+    </footer>
+
+    <!-- Pesan Toast Ringan (Pengganti alert) -->
+    <div id="toast-box" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-slate-800/95 text-white text-xs font-bold shadow-lg opacity-0 pointer-events-none transition-opacity duration-300"></div>
+
+    <!-- Pesan Fallback jika WebGL tidak tersedia -->
+    <div id="webgl-error" class="hidden fixed inset-0 z-50 flex items-center justify-center p-6 bg-slate-900/80">
+        <div class="nature-card rounded-3xl p-6 max-w-md text-center">
+            <h2 class="text-lg font-extrabold text-rose-600 mb-2">WebGL Tidak Tersedia</h2>
+            <p class="text-sm text-slate-600">Browser atau perangkat ini belum mendukung tampilan 3D WebGL. Silakan gunakan Chrome, Edge, atau Safari versi terbaru.</p>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * =====================================================================
+         * DATA EDUKASI 3 MODUL IPAS SD (KELAS 4 & 5)
+         * =====================================================================
+         */
+        const MODULES_DATA = {
+            tumbuhan: {
+                title: 'Tumbuhan & Fotosintesis',
+                defaultCamera: { pos: new THREE.Vector3(0.4, 2.7, 10.8), target: new THREE.Vector3(0, 1.1, 0) },
+                items: [
+                    {
+                        id: 'akar',
+                        number: 1,
+                        name: 'Akar (Tunggang, Serabut & Rambut Akar)',
+                        category: 'Penyerap Air & Penopang',
+                        color: '#d97706',
+                        pinPos: new THREE.Vector3(-0.35, -1.25, 0.85),
+                        camOffset: new THREE.Vector3(2.4, 0.6, 4.4),
+                        desc: 'Akar menancap di tanah untuk menopang tumbuhan serta menyerap air dan mineral. Akar memiliki jenis akar tunggang (satu akar utama besar) dan akar serabut (banyak cabang halus), keduanya dilengkapi rambut akar super halus agar daya serap air makin luas.',
+                        fact: 'Rambut akar yang sangat halus membuat luas penyerapan air meningkat berkali-kali lipat! Beberapa tumbuhan juga menyimpan cadangan makanan di akar, seperti singkong dan wortel.',
+                        quiz: 'Klik bagian tumbuhan di dalam tanah yang memiliki rambut akar untuk menyerap air dan mineral!'
+                    },
+                    {
+                        id: 'batang',
+                        number: 2,
+                        name: 'Batang (Pembuluh Xilem & Floem)',
+                        category: 'Jalur Pengangkut Dua Arah',
+                        color: '#16a34a',
+                        pinPos: new THREE.Vector3(0.32, 1.05, 0.35),
+                        camOffset: new THREE.Vector3(2.5, 0.6, 4.2),
+                        desc: 'Batang menopang daun dan bunga sekaligus menjadi jalan tol dua arah: pembuluh Xilem (partikel biru) mengangkut air dan mineral ke atas menuju daun, sedangkan pembuluh Floem (partikel emas) mengedarkan glukosa hasil fotosintesis dari daun ke seluruh tubuh tumbuhan.',
+                        fact: 'Geser slider X-Ray ke kanan agar batang menjadi bening! Kamu bisa melihat langsung partikel biru naik lewat Xilem dan partikel emas turun lewat Floem.',
+                        quiz: 'Klik bagian tumbuhan yang memiliki pembuluh Xilem (biru ke atas) dan Floem (emas ke bawah)!'
+                    },
+                    {
+                        id: 'daun',
+                        number: 3,
+                        name: 'Daun (Klorofil & Stomata)',
+                        category: 'Dapur Fotosintesis',
+                        color: '#10b981',
+                        pinPos: new THREE.Vector3(-1.35, 2.05, 0.35),
+                        camOffset: new THREE.Vector3(-2.4, 1.1, 4.2),
+                        desc: 'Daun adalah dapur pembuat makanan. Di dalamnya terdapat Klorofil (zat hijau daun) penangkap cahaya matahari dan Stomata (pori-pori bintik mungil pada daun) tempat masuknya gas karbon dioksida (CO2) dan keluarnya oksigen (O2).',
+                        fact: 'Coba naikkan slider Cahaya Matahari! Daun akan tampak makin hijau cerah karena klorofil aktif menangkap energi, dan stomata melepas gelembung oksigen lebih cepat.',
+                        quiz: 'Klik bagian tumbuhan berwarna hijau yang memiliki klorofil dan pori-pori stomata!'
+                    },
+                    {
+                        id: 'bunga',
+                        number: 4,
+                        name: 'Bunga (Alat Penyerbukan)',
+                        category: 'Alat Perkembangbiakan',
+                        color: '#ec4899',
+                        pinPos: new THREE.Vector3(0, 3.72, 0.45),
+                        camOffset: new THREE.Vector3(2.0, 1.0, 3.8),
+                        desc: 'Bunga adalah alat perkembangbiakan tumbuhan berbiji. Benang sari menghasilkan serbuk sari, sedangkan putik di tengah menerimanya saat penyerbukan (dibantu lebah, kupu-kupu, atau angin) untuk membentuk biji dan buah.',
+                        fact: 'Kelopak bunga berwarna cerah dan nektar manis sengaja dibuat alam untuk menarik serangga penyerbuk seperti lebah dan kupu-kupu!',
+                        quiz: 'Klik bagian tumbuhan bermahkota cerah di puncak yang memiliki benang sari dan putik untuk penyerbukan!'
+                    },
+                    {
+                        id: 'matahari',
+                        number: 5,
+                        name: 'Sinar Matahari',
+                        category: 'Sumber Energi Fotosintesis',
+                        color: '#f59e0b',
+                        pinPos: new THREE.Vector3(3.15, 3.85, -0.5),
+                        camOffset: new THREE.Vector3(1.5, 0.8, 5.0),
+                        desc: 'Sinar matahari memberikan energi cahaya utama agar klorofil di daun dapat mengubah air (H2O) dan karbon dioksida (CO2) menjadi makanan (glukosa) dan oksigen (O2).',
+                        fact: 'Intensitas cahaya sangat memengaruhi kecepatan fotosintesis. Saat mendung (cahaya kecil), fotosintesis melambat; saat cerah, daun memproduksi oksigen dengan sangat aktif!',
+                        quiz: 'Klik sumber energi cahaya utama di langit yang membuat fotosintesis berlangsung!'
+                    },
+                    {
+                        id: 'produk',
+                        number: 6,
+                        name: 'Produk Fotosintesis (Oksigen & Glukosa)',
+                        category: 'Hasil Memasak Daun',
+                        color: '#06b6d4',
+                        pinPos: new THREE.Vector3(1.35, 2.75, 0.35),
+                        camOffset: new THREE.Vector3(2.4, 1.0, 4.4),
+                        desc: 'Fotosintesis menghasilkan dua produk penting: Gas Oksigen (O2, gelembung putih-biru yang dilepas ke udara untuk pernapasan makhluk hidup) dan Glukosa/Karbohidrat (partikel emas yang diedarkan lewat Floem untuk pertumbuhan dan cadangan makanan).',
+                        fact: 'Satu pohon besar yang rimbun dapat menghasilkan cukup oksigen setiap hari untuk kebutuhan bernapas 2 hingga 4 orang manusia!',
+                        quiz: 'Klik gelembung oksigen (O2) atau produk hasil fotosintesis yang keluar dari daun!'
+                    }
+                ]
+            },
+            metamorfosis: {
+                title: 'Metamorfosis Kupu-kupu',
+                defaultCamera: { pos: new THREE.Vector3(0, 5.2, 8.9), target: new THREE.Vector3(0, 0.5, 0) },
+                items: [
+                    {
+                        id: 'telur',
+                        number: 1,
+                        stageNum: 1,
+                        name: 'Tahap 1: Telur',
+                        category: 'Awal Kehidupan',
+                        color: '#0ea5e9',
+                        pinPos: new THREE.Vector3(0, 0.78, 2.25),
+                        camOffset: new THREE.Vector3(0.4, 2.0, 3.6),
+                        desc: 'Kupu-kupu dewasa meletakkan telur-telur mungilnya di permukaan atau balik daun inang agar terlindung dari pemangsa dan langsung dekat dengan makanan saat menetas.',
+                        fact: 'Ukuran telur kupu-kupu rata-rata hanya sebesar ujung jarum pentul, berbentuk lonjong beralur, dan biasanya menetas dalam 3 hingga 5 hari!',
+                        quiz: 'Klik tahap pertama metamorfosis kupu-kupu berupa butiran putih mungil di atas daun!'
+                    },
+                    {
+                        id: 'larva',
+                        number: 2,
+                        stageNum: 2,
+                        name: 'Tahap 2: Larva (Ulat)',
+                        category: 'Masa Makan & Tumbuh',
+                        color: '#22c55e',
+                        pinPos: new THREE.Vector3(2.25, 0.92, 0),
+                        camOffset: new THREE.Vector3(3.6, 2.1, 1.4),
+                        desc: 'Setelah telur menetas, lahirlah ulat (larva) bertubuh beruas dengan kaki-kaki mungil. Tugas utama ulat adalah makan daun sebanyak-banyaknya untuk menyimpan energi dan tumbuh besar.',
+                        fact: 'Karena tumbuh sangat cepat, kulit ulat akan terasa sempit sehingga ulat harus berganti kulit (molting) sebanyak 4 sampai 5 kali sebelum menjadi kepompong!',
+                        quiz: 'Klik tahap kedua berupa hewan beruas hijau yang sangat rakus memakan daun!'
+                    },
+                    {
+                        id: 'pupa',
+                        number: 3,
+                        stageNum: 3,
+                        name: 'Tahap 3: Pupa (Kepompong)',
+                        category: 'Masa Perubahan Bentuk',
+                        color: '#eab308',
+                        pinPos: new THREE.Vector3(0, 1.55, -2.25),
+                        camOffset: new THREE.Vector3(1.6, 2.0, -3.6),
+                        desc: 'Ulat menempelkan diri pada ranting dengan benang sutra lalu membungkus tubuhnya dalam kepompong (pupa). Meski tampak diam dan berpuasa, di dalamnya tubuh ulat berubah total menjadi kupu-kupu!',
+                        fact: 'Warna kepompong sering menyatu dengan warna daun atau ranting (kamuflase) agar tidak mudah ditemukan burung pemangsa.',
+                        quiz: 'Klik tahap ketiga saat ulat berpuasa dan membungkus diri menggantung di ranting!'
+                    },
+                    {
+                        id: 'imago',
+                        number: 4,
+                        stageNum: 4,
+                        name: 'Tahap 4: Kupu-kupu Dewasa (Imago)',
+                        category: 'Siap Terbang & Bertelur',
+                        color: '#f97316',
+                        pinPos: new THREE.Vector3(-2.25, 1.9, 0),
+                        camOffset: new THREE.Vector3(-3.6, 2.0, 2.2),
+                        desc: 'Kupu-kupu dewasa (imago) keluar dari kepompong dengan sayap indah berpola, antena peraba, dan belalai penghisap nektar. Ia membantu penyerbukan bunga lalu bertelur untuk memulai siklus baru.',
+                        fact: 'Kupu-kupu mencicipi rasa manis nektar bunga menggunakan sensor perasa di telapak kakinya, sedangkan antenanya berfungsi mencium aroma bunga!',
+                        quiz: 'Klik tahap terakhir metamorfosis yang memiliki sayap berpola indah dan antena!'
+                    },
+                    {
+                        id: 'perbandingan',
+                        number: 5,
+                        stageNum: 0,
+                        name: 'Metamorfosis Sempurna vs Tidak Sempurna',
+                        category: 'Konsep Penting IPAS',
+                        color: '#8b5cf6',
+                        pinPos: new THREE.Vector3(0, 0.72, 0),
+                        camOffset: new THREE.Vector3(0, 2.8, 4.8),
+                        desc: 'Metamorfosis Sempurna (contoh: kupu-kupu, katak, nyamuk) melewati 4 tahap: Telur → Larva → Pupa (Kepompong) → Imago, dengan bentuk tubuh berubah drastis. Metamorfosis Tidak Sempurna (contoh: belalang, kecoa, capung) hanya melewati 3 tahap: Telur → Nimfa (hewan muda mirip dewasa tanpa sayap) → Imago, TANPA tahap pupa/kepompong.',
+                        fact: 'Cara mudah mengingatnya: jika ada tahap Pupa/Kepompong dan ulatnya sangat berbeda dengan dewasanya, berarti itu Metamorfosis Sempurna!',
+                        quiz: 'Klik tugu perbandingan di tengah diorama yang menjelaskan perbedaan Metamorfosis Sempurna vs Tidak Sempurna!'
+                    }
+                ]
+            },
+            piramida: {
+                title: 'Piramida Rantai Makanan',
+                defaultCamera: { pos: new THREE.Vector3(0.5, 3.0, 10.6), target: new THREE.Vector3(0, 1.6, 0) },
+                items: [
+                    {
+                        id: 'produsen',
+                        number: 1,
+                        name: 'Produsen (Tingkat I — 100% Energi)',
+                        category: 'Penghasil Makanan',
+                        color: '#16a34a',
+                        tierIndex: 0,
+                        energyPct: '100%',
+                        balanceTip: 'Produsen memegang 100% energi awal. Jika tumbuhan berkurang drastis karena penebangan liar, seluruh rantai makanan di atasnya ikut terancam kelaparan!',
+                        pinPos: new THREE.Vector3(-1.45, 0.85, 1.45),
+                        camOffset: new THREE.Vector3(-2.2, 1.6, 4.4),
+                        desc: 'Tumbuhan hijau (rumput, padi, semak, bunga liar) menempati dasar piramida yang paling luas karena populasinya terbanyak dan menyimpan 100% energi hasil fotosintesis dari sinar matahari.',
+                        fact: 'Semua energi dalam rantai makanan berasal dari matahari yang pertama kali ditangkap oleh Produsen!',
+                        quiz: 'Klik tingkat dasar piramida (100% energi) yang berisi tumbuhan hijau penghasil makanan sendiri!'
+                    },
+                    {
+                        id: 'konsumen1',
+                        number: 2,
+                        name: 'Konsumen I (Herbivora — 10% Energi)',
+                        category: 'Pemakan Tumbuhan',
+                        color: '#84cc16',
+                        tierIndex: 1,
+                        energyPct: '10%',
+                        balanceTip: 'Konsumen I hanya menerima sekitar 10% energi dari produsen. Jika predatornya hilang, populasi kelinci & belalang meledak dan menghabiskan tanaman!',
+                        pinPos: new THREE.Vector3(1.15, 1.95, 1.1),
+                        camOffset: new THREE.Vector3(2.8, 1.4, 4.2),
+                        desc: 'Hewan pemakan tumbuhan (herbivora) seperti kelinci dan belalang memperoleh sekitar 10% energi dari produsen yang dimakannya, sementara 90% sisanya dipakai untuk bergerak dan panas tubuh.',
+                        fact: 'Gigi kelinci terus tumbuh sepanjang hidupnya, sedangkan belalang memiliki kaki belakang kuat untuk melompat hingga 20 kali panjang tubuhnya!',
+                        quiz: 'Klik tingkat kedua (10% energi) yang ditempati hewan herbivora seperti kelinci dan belalang!'
+                    },
+                    {
+                        id: 'konsumen2',
+                        number: 3,
+                        name: 'Konsumen II (Karnivora — 1% Energi)',
+                        category: 'Pemakan Konsumen I',
+                        color: '#f97316',
+                        tierIndex: 2,
+                        energyPct: '1%',
+                        balanceTip: 'Konsumen II (katak & ular) mengendalikan jumlah herbivora dan hanya memperoleh 1% energi awal. Melindungi mereka menjaga sawah dari hama!',
+                        pinPos: new THREE.Vector3(-0.95, 3.15, 0.85),
+                        camOffset: new THREE.Vector3(-2.6, 1.3, 3.8),
+                        desc: 'Hewan karnivora kecil seperti katak dan ular memakan konsumen I. Karena energi terus menyusut (tinggal ~1%), jumlah individu pada tingkat ini jauh lebih sedikit dibanding herbivora.',
+                        fact: 'Katak memiliki lidah panjang dan lengket yang meluncur dalam sepersekian detik untuk menangkap serangga, membantu petani mengendalikan hama!',
+                        quiz: 'Klik tingkat ketiga (1% energi) berwarna oranye yang ditempati katak dan ular!'
+                    },
+                    {
+                        id: 'konsumen3',
+                        number: 4,
+                        name: 'Konsumen III (Puncak — 0.1% Energi)',
+                        category: 'Predator Puncak',
+                        color: '#dc2626',
+                        tierIndex: 3,
+                        energyPct: '0.1%',
+                        balanceTip: 'Predator puncak (elang) hanya mendapat 0.1% energi awal sehingga jumlahnya paling sedikit. Ia menjaga populasi hewan di bawahnya tetap sehat & seimbang!',
+                        pinPos: new THREE.Vector3(0, 4.55, 0.45),
+                        camOffset: new THREE.Vector3(2.2, 1.2, 4.0),
+                        desc: 'Predator puncak seperti burung elang berada di ujung piramida. Karena hanya sekitar 0.1% energi awal yang sampai ke puncak, populasinya paling sedikit dan wilayah berburunya luas.',
+                        fact: 'Penglihatan burung elang 4 hingga 8 kali lebih tajam dibandingkan mata manusia, mampu melihat mangsa kecil dari ketinggian ratusan meter!',
+                        quiz: 'Klik puncak piramida (0.1% energi) yang ditempati predator teratas seperti burung elang!'
+                    },
+                    {
+                        id: 'pengurai',
+                        number: 5,
+                        name: 'Pengurai (Dekomposer)',
+                        category: 'Pendaur Ulang Alam',
+                        color: '#9333ea',
+                        tierIndex: -1,
+                        energyPct: 'Daur Ulang',
+                        balanceTip: 'Pengurai menutup siklus ekosistem! Jamur & bakteri mengembalikan nutrisi dari makhluk mati ke tanah agar Produsen tumbuh subur kembali.',
+                        pinPos: new THREE.Vector3(3.15, 0.65, 0.85),
+                        camOffset: new THREE.Vector3(3.4, 1.8, 4.2),
+                        desc: 'Jamur dan bakteri pengurai menguraikan daun kering serta sisa makhluk hidup dari semua tingkat piramida menjadi zat hara subur yang diserap kembali oleh tumbuhan (Produsen).',
+                        fact: 'Tanpa pengurai, sampah organik tidak akan pernah hancur dan tanah akan kehabisan nutrisi sehingga tumbuhan tidak bisa hidup!',
+                        quiz: 'Klik jamur di samping dasar piramida yang bertugas menguraikan sisa makhluk hidup menjadi nutrisi tanah!'
+                    }
+                ]
+            }
+        };
+
+        // Variabel Global Three.js
+        let scene, camera, renderer, controls;
+        let clock = new THREE.Clock();
+        let raycaster = new THREE.Raycaster();
+        let pointer = new THREE.Vector2();
+        let pointerDownPos = { x: 0, y: 0 };
+
+        // Grup Modul & Elemen Interaktif
+        let currentModuleKey = 'tumbuhan';
+        let moduleGroups = {};
+        let interactiveMeshes = { tumbuhan: [], metamorfosis: [], piramida: [] };
+        let pinElements = {};
+
+        // State Umum
+        let isPlaying = true;
+        let showPins = true;
+        let animTime = 0;
+        let selectedItemId = null;
+
+        // Referensi Animasi Khusus Tiap Modul
+        let mod1Refs = {
+            soilMat: null,
+            stemMat: null,
+            leafMat: null,
+            sunMat: null,
+            sunHalo: null,
+            sunRaysGroup: null,
+            flowerGroup: null,
+            sunIntensity: 0.8,
+            o2Phase: 0,
+            waterParticles: [],
+            glucoseParticles: [],
+            sunParticles: [],
+            o2Particles: [],
+            waterPaths: [],
+            glucosePaths: [],
+            sunPaths: []
+        };
+
+        let mod2Refs = {
+            stageGroups: {},        // 1..4
+            emblemGroup: null,
+            eggMeshes: [],
+            caterpillarSegs: [],
+            pupaPivot: null,
+            butterflyGroup: null,
+            wingLeft: null,
+            wingRight: null,
+            activeStageFilter: 0    // 0 = Semua Tahap, 1..4 = fokus tahap
+        };
+
+        let mod3Refs = {
+            tierGroups: [],         // 4 tingkat piramida
+            tierBaseY: [0, 1.15, 2.25, 3.3],
+            explodeFactor: 0,
+            targetExplodeFactor: 0,
+            rabbitGroup: null,
+            frogGroup: null,
+            eagleGroup: null,
+            eagleWingL: null,
+            eagleWingR: null,
+            energyOrbs: [],
+            nutrientOrbs: []
+        };
+
+        // Animasi Kamera Halus
+        let cameraAnim = {
+            active: false,
+            startPos: new THREE.Vector3(),
+            endPos: new THREE.Vector3(),
+            startTarget: new THREE.Vector3(),
+            endTarget: new THREE.Vector3(),
+            progress: 0
+        };
+
+        // State Mode Kuis Cepat
+        let quizMode = false;
+        let quizQuestions = [];
+        let currentQuizIndex = 0;
+        let quizScore = 0;
+        let quizLocked = false;
+        let quizTimer = null;
+
+        /**
+         * Inisialisasi utama saat halaman selesai dimuat
+         */
+        window.onload = function () {
+            try {
+                initScene();
+                buildModuleTumbuhan();
+                buildModuleMetamorfosis();
+                buildModulePiramida();
+                setupEventListeners();
+                switchModule('tumbuhan');
+                animate();
+            } catch (err) {
+                console.error('Gagal menginisialisasi WebGL:', err);
+                document.getElementById('webgl-error').classList.remove('hidden');
+            }
+        };
+
+        /**
+         * Setup Scene, Camera, Renderer (Soft Shadow), Pencahayaan, & OrbitControls
+         */
+        function initScene() {
+            const container = document.getElementById('canvas-container');
+            scene = new THREE.Scene();
+
+            camera = new THREE.PerspectiveCamera(44, container.clientWidth / container.clientHeight, 0.1, 120);
+            camera.position.set(0.4, 2.6, 10.6);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.06;
+            container.appendChild(renderer.domElement);
+
+            // OrbitControls lengkap (putar 360, zoom, pan) dengan damping lembut
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.065;
+            controls.enablePan = true;
+            controls.maxPolarAngle = Math.PI * 0.85;
+            controls.minDistance = 4.2;
+            controls.maxDistance = 19.0;
+
+            // Pencahayaan cerah & hangat bernuansa alam
+            const hemiLight = new THREE.HemisphereLight(0xf0f9ff, 0x86efac, 0.88);
+            scene.add(hemiLight);
+
+            const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.05);
+            dirLight.position.set(7, 12, 8);
+            dirLight.castShadow = true;
+            dirLight.shadow.mapSize.width = 1024;
+            dirLight.shadow.mapSize.height = 1024;
+            dirLight.shadow.camera.near = 1;
+            dirLight.shadow.camera.far = 35;
+            dirLight.shadow.camera.left = -8;
+            dirLight.shadow.camera.right = 8;
+            dirLight.shadow.camera.top = 8;
+            dirLight.shadow.camera.bottom = -8;
+            dirLight.shadow.bias = -0.001;
+            scene.add(dirLight);
+
+            const fillLight = new THREE.DirectionalLight(0xbae6fd, 0.45);
+            fillLight.position.set(-8, 5, -6);
+            scene.add(fillLight);
+        }
+
+        /**
+         * Helper: Mendaftarkan mesh agar bisa diklik via Raycaster
+         */
+        function registerClickable(mesh, moduleKey, itemId) {
+            mesh.userData.itemId = itemId;
+            interactiveMeshes[moduleKey].push(mesh);
+        }
+
+        /**
+         * =====================================================================
+         * MODUL 1: TUMBUHAN & FOTOSINTESIS
+         * =====================================================================
+         */
+        function buildModuleTumbuhan() {
+            const group = new THREE.Group();
+
+            // 1. Blok Tanah Potongan (Cutaway Soil Block + Rumput Atas)
+            const soilMat = new THREE.MeshStandardMaterial({
+                color: 0x78350f,
+                roughness: 0.88,
+                transparent: true,
+                opacity: 0.62,
+                depthWrite: false
+            });
+            mod1Refs.soilMat = soilMat;
+
+            const soilBlock = new THREE.Mesh(new THREE.BoxGeometry(4.4, 2.2, 3.2), soilMat);
+            soilBlock.position.set(0, -1.1, 0);
+            soilBlock.receiveShadow = true;
+            group.add(soilBlock);
+
+            // Lapisan tanah bawah lebih gelap
+            const subSoilMat = new THREE.MeshStandardMaterial({
+                color: 0x451a03,
+                roughness: 0.9,
+                transparent: true,
+                opacity: 0.45,
+                depthWrite: false
+            });
+            const subSoil = new THREE.Mesh(new THREE.BoxGeometry(4.42, 0.7, 3.22), subSoilMat);
+            subSoil.position.set(0, -1.85, 0);
+            group.add(subSoil);
+
+            // Lapisan Rumput Hijau di permukaan atas blok tanah
+            const grassTopMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.65 });
+            const grassTop = new THREE.Mesh(new THREE.BoxGeometry(4.55, 0.24, 3.35), grassTopMat);
+            grassTop.position.set(0, 0.08, 0);
+            grassTop.receiveShadow = true;
+            group.add(grassTop);
+
+            // 2. AKAR (Akar Tunggang Utama + Cabang Serabut + Rambut Akar Halus)
+            const rootMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.65 });
+            const rootHairMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.7 });
+            const rootCurves = [
+                new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0.05, 0), new THREE.Vector3(-0.04, -0.7, 0.04), new THREE.Vector3(-0.12, -1.45, 0.1), new THREE.Vector3(-0.18, -2.02, 0.14)]),
+                new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0.05, 0), new THREE.Vector3(-0.18, -0.65, 0.12), new THREE.Vector3(-0.48, -1.42, 0.28), new THREE.Vector3(-0.78, -1.88, 0.35)]),
+                new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0.05, 0), new THREE.Vector3(0.28, -0.58, -0.1), new THREE.Vector3(0.78, -1.25, -0.2), new THREE.Vector3(1.18, -1.75, -0.1)]),
+                new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0.05, 0), new THREE.Vector3(-0.55, -0.48, -0.15), new THREE.Vector3(-1.28, -1.08, -0.25)]),
+                new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0.05, 0), new THREE.Vector3(0.12, -0.75, 0.45), new THREE.Vector3(0.48, -1.45, 0.78)]),
+                new THREE.CatmullRomCurve3([new THREE.Vector3(-0.18, -0.65, 0.12), new THREE.Vector3(-0.92, -1.25, 0.48)]),
+                new THREE.CatmullRomCurve3([new THREE.Vector3(0.28, -0.58, -0.1), new THREE.Vector3(0.18, -1.35, -0.58)])
+            ];
+            rootCurves.forEach((curve, idx) => {
+                const radius = idx === 0 ? 0.115 : idx < 3 ? 0.08 : 0.055;
+                const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 20, radius, 10, false), rootMat);
+                registerClickable(mesh, 'tumbuhan', 'akar');
+                group.add(mesh);
+
+                // Rambut akar super halus memanjang dari setiap cabang
+                for (let h = 1; h <= 4; h++) {
+                    const pt = curve.getPoint(h * 0.22);
+                    const hairAngle = idx * 1.3 + h * 1.9;
+                    const hairEnd = new THREE.Vector3(
+                        pt.x + Math.cos(hairAngle) * 0.28,
+                        pt.y - 0.12,
+                        pt.z + Math.sin(hairAngle) * 0.28
+                    );
+                    const hairCurve = new THREE.CatmullRomCurve3([pt, hairEnd]);
+                    const hairMesh = new THREE.Mesh(new THREE.TubeGeometry(hairCurve, 6, 0.016, 6, false), rootHairMat);
+                    registerClickable(hairMesh, 'tumbuhan', 'akar');
+                    group.add(hairMesh);
+                }
+            });
+
+            // 3. BATANG (Kokoh, X-Ray menampilkan saluran Xilem biru & Floem emas di dalam)
+            const stemMat = new THREE.MeshStandardMaterial({
+                color: 0x16a34a,
+                roughness: 0.45,
+                transparent: true,
+                opacity: 0.72
+            });
+            mod1Refs.stemMat = stemMat;
+
+            const stemCurve = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(0, 0.05, 0),
+                new THREE.Vector3(0.06, 1.15, 0.03),
+                new THREE.Vector3(-0.04, 2.3, -0.02),
+                new THREE.Vector3(0, 3.3, 0)
+            ]);
+            const stemMesh = new THREE.Mesh(new THREE.TubeGeometry(stemCurve, 28, 0.2, 16, false), stemMat);
+            stemMesh.castShadow = true;
+            registerClickable(stemMesh, 'tumbuhan', 'batang');
+            group.add(stemMesh);
+
+            // Saluran tipis Xilem (biru) & Floem (emas) di dalam batang
+            const xylemCurve = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(-0.055, 0.08, 0.02),
+                new THREE.Vector3(0.005, 1.15, 0.04),
+                new THREE.Vector3(-0.085, 2.3, 0.0),
+                new THREE.Vector3(-0.04, 3.22, 0.01)
+            ]);
+            const phloemCurve = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(0.06, 0.08, -0.01),
+                new THREE.Vector3(0.115, 1.15, 0.02),
+                new THREE.Vector3(0.02, 2.3, -0.03),
+                new THREE.Vector3(0.045, 3.22, -0.01)
+            ]);
+            const xylemPipe = new THREE.Mesh(
+                new THREE.TubeGeometry(xylemCurve, 24, 0.032, 8, false),
+                new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.45 })
+            );
+            const phloemPipe = new THREE.Mesh(
+                new THREE.TubeGeometry(phloemCurve, 24, 0.03, 8, false),
+                new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.48 })
+            );
+            group.add(xylemPipe, phloemPipe);
+
+            // 4. DAUN (Dengan Tulang Daun & Bintik Stomata Terlihat + Klorofil Bereaksi terhadap Cahaya)
+            const leafMat = new THREE.MeshStandardMaterial({
+                color: 0x10b981,
+                emissive: 0x10b981,
+                emissiveIntensity: 0.24,
+                roughness: 0.34,
+                side: THREE.DoubleSide
+            });
+            mod1Refs.leafMat = leafMat;
+
+            const veinMat = new THREE.MeshStandardMaterial({ color: 0x6ee7b7, roughness: 0.4 });
+            const stomataMat = new THREE.MeshBasicMaterial({ color: 0xd1fae5 });
+            const stomataGeo = new THREE.SphereGeometry(0.032, 8, 8);
+
+            const leafConfigs = [
+                { pos: [-0.95, 1.85, 0.15], rot: [0.25, 0.2, 0.45], scale: [1.22, 0.1, 0.74] },
+                { pos: [0.95, 1.55, -0.1], rot: [-0.2, -0.3, -0.42], scale: [1.18, 0.1, 0.7] },
+                { pos: [-0.85, 2.45, -0.25], rot: [-0.3, 0.5, 0.38], scale: [1.02, 0.1, 0.62] },
+                { pos: [0.85, 2.25, 0.35], rot: [0.35, -0.45, -0.35], scale: [1.08, 0.1, 0.64] }
+            ];
+            leafConfigs.forEach(cfg => {
+                const leafPivot = new THREE.Group();
+                leafPivot.position.set(...cfg.pos);
+                leafPivot.rotation.set(...cfg.rot);
+
+                const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.78, 22, 16), leafMat);
+                leaf.scale.set(...cfg.scale);
+                leaf.castShadow = true;
+                registerClickable(leaf, 'tumbuhan', 'daun');
+                leafPivot.add(leaf);
+
+                // Tulang daun utama
+                const midrib = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.026, 1.35 * cfg.scale[0] * 0.85, 8), veinMat);
+                midrib.rotation.z = Math.PI / 2;
+                midrib.position.y = 0.055;
+                leafPivot.add(midrib);
+
+                // Bintik-bintik Stomata (pori pertukaran gas CO2 & O2) di permukaan daun
+                const stomataCoords = [
+                    [-0.36, 0.085, 0.16], [-0.08, 0.09, -0.18], [0.22, 0.088, 0.19],
+                    [0.42, 0.08, -0.12], [-0.2, 0.088, -0.04], [0.08, 0.09, 0.06],
+                    [-0.12, -0.085, 0.15], [0.18, -0.085, -0.15]
+                ];
+                stomataCoords.forEach(sc => {
+                    const dot = new THREE.Mesh(stomataGeo, stomataMat);
+                    dot.position.set(sc[0], sc[1], sc[2]);
+                    dot.scale.set(1.25, 0.45, 0.85);
+                    registerClickable(dot, 'tumbuhan', 'daun');
+                    leafPivot.add(dot);
+                });
+
+                group.add(leafPivot);
+            });
+
+            // 5. BUNGA MEKAR LENGKAP (Kelopak Hijau, Mahkota 2 Lapis, Putik & Benang Sari)
+            const flowerGroup = new THREE.Group();
+            flowerGroup.position.set(0, 3.45, 0);
+            flowerGroup.rotation.x = 0.25;
+
+            // Kelopak hijau (calyx) di bawah mahkota
+            const sepalMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.45 });
+            for (let i = 0; i < 5; i++) {
+                const a = (i / 5) * Math.PI * 2;
+                const sepal = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.42, 8), sepalMat);
+                sepal.position.set(Math.cos(a) * 0.26, -0.14, Math.sin(a) * 0.26);
+                sepal.rotation.z = -Math.cos(a) * 0.9;
+                sepal.rotation.x = Math.sin(a) * 0.9;
+                flowerGroup.add(sepal);
+            }
+
+            // Putik tengah emas
+            const centerMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xeab308, emissiveIntensity: 0.28, roughness: 0.28 });
+            const flowerCenter = new THREE.Mesh(new THREE.SphereGeometry(0.36, 24, 24), centerMat);
+            flowerCenter.scale.set(1, 0.68, 1);
+            registerClickable(flowerCenter, 'tumbuhan', 'bunga');
+            flowerGroup.add(flowerCenter);
+
+            // Benang sari & kepala sari (serbuk sari kuning cerah)
+            const stamenMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, roughness: 0.35 });
+            const antherMat = new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0xea580c, emissiveIntensity: 0.25, roughness: 0.3 });
+            for (let i = 0; i < 6; i++) {
+                const a = (i / 6) * Math.PI * 2;
+                const filament = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.018, 0.3, 6), stamenMat);
+                filament.position.set(Math.cos(a) * 0.24, 0.2, Math.sin(a) * 0.24);
+                filament.rotation.z = -Math.cos(a) * 0.35;
+                filament.rotation.x = Math.sin(a) * 0.35;
+                const anther = new THREE.Mesh(new THREE.SphereGeometry(0.048, 10, 10), antherMat);
+                anther.position.set(Math.cos(a) * 0.29, 0.34, Math.sin(a) * 0.29);
+                registerClickable(anther, 'tumbuhan', 'bunga');
+                flowerGroup.add(filament, anther);
+            }
+
+            // Mahkota bunga 2 lapis (luar merah muda cerah, dalam rose lembut)
+            const petalOuterMat = new THREE.MeshStandardMaterial({ color: 0xec4899, emissive: 0xdb2777, emissiveIntensity: 0.16, roughness: 0.3 });
+            const petalInnerMat = new THREE.MeshStandardMaterial({ color: 0xf9a8d4, emissive: 0xf472b6, emissiveIntensity: 0.14, roughness: 0.28 });
+            for (let i = 0; i < 8; i++) {
+                const angle = (i / 8) * Math.PI * 2;
+                const petal = new THREE.Mesh(new THREE.SphereGeometry(0.34, 18, 16), petalOuterMat);
+                petal.scale.set(1.38, 0.3, 0.72);
+                petal.position.set(Math.cos(angle) * 0.62, 0.02, Math.sin(angle) * 0.62);
+                petal.rotation.y = -angle;
+                petal.castShadow = true;
+                registerClickable(petal, 'tumbuhan', 'bunga');
+                flowerGroup.add(petal);
+
+                const innerAngle = angle + Math.PI / 8;
+                const innerPetal = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 12), petalInnerMat);
+                innerPetal.scale.set(1.2, 0.26, 0.65);
+                innerPetal.position.set(Math.cos(innerAngle) * 0.44, 0.11, Math.sin(innerAngle) * 0.44);
+                innerPetal.rotation.y = -innerAngle;
+                registerClickable(innerPetal, 'tumbuhan', 'bunga');
+                flowerGroup.add(innerPetal);
+            }
+            mod1Refs.flowerGroup = flowerGroup;
+            group.add(flowerGroup);
+
+            // 6. MATAHARI (Bercahaya hangat dengan halo korona & sinar berputar)
+            const sunGroup = new THREE.Group();
+            sunGroup.position.set(3.2, 3.8, -0.6);
+
+            const sunMat = new THREE.MeshStandardMaterial({
+                color: 0xfde047,
+                emissive: 0xf59e0b,
+                emissiveIntensity: 0.85,
+                roughness: 0.2
+            });
+            mod1Refs.sunMat = sunMat;
+            const sunCore = new THREE.Mesh(new THREE.SphereGeometry(0.68, 28, 28), sunMat);
+            registerClickable(sunCore, 'tumbuhan', 'matahari');
+            sunGroup.add(sunCore);
+
+            const sunHalo = new THREE.Mesh(
+                new THREE.SphereGeometry(0.92, 24, 24),
+                new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.24, depthWrite: false })
+            );
+            mod1Refs.sunHalo = sunHalo;
+            sunGroup.add(sunHalo);
+
+            const sunRaysGroup = new THREE.Group();
+            const rayGeo = new THREE.ConeGeometry(0.14, 0.48, 10);
+            for (let i = 0; i < 12; i++) {
+                const a = (i / 12) * Math.PI * 2;
+                const ray = new THREE.Mesh(rayGeo, sunMat);
+                ray.position.set(Math.cos(a) * 0.98, Math.sin(a) * 0.98, 0);
+                ray.rotation.z = a - Math.PI / 2;
+                registerClickable(ray, 'tumbuhan', 'matahari');
+                sunRaysGroup.add(ray);
+            }
+            sunGroup.add(sunRaysGroup);
+            mod1Refs.sunRaysGroup = sunRaysGroup;
+            group.add(sunGroup);
+
+            // 7. PARTIKEL ANIMASI FOTOSINTESIS (XILEM BIRU NAIK + FLOEM EMAS TURUN + O2)
+            // 7a. Partikel Air Xilem (Biru bercahaya naik dari akar -> batang -> daun)
+            mod1Refs.waterPaths = [
+                new THREE.CatmullRomCurve3([
+                    new THREE.Vector3(-0.6, -1.75, 0.25),
+                    new THREE.Vector3(-0.16, -0.65, 0.1),
+                    new THREE.Vector3(-0.05, 0.35, 0.03),
+                    new THREE.Vector3(-0.04, 1.35, 0.03),
+                    new THREE.Vector3(-0.95, 1.9, 0.15)
+                ]),
+                new THREE.CatmullRomCurve3([
+                    new THREE.Vector3(0.95, -1.55, -0.15),
+                    new THREE.Vector3(0.24, -0.6, -0.1),
+                    new THREE.Vector3(-0.04, 0.35, 0.02),
+                    new THREE.Vector3(-0.05, 1.4, 0.02),
+                    new THREE.Vector3(0.95, 1.6, -0.1)
+                ])
+            ];
+            const waterGeo = new THREE.SphereGeometry(0.088, 12, 12);
+            const waterMat = new THREE.MeshBasicMaterial({ color: 0x0ea5e9 });
+            for (let i = 0; i < 14; i++) {
+                const p = new THREE.Mesh(waterGeo, waterMat);
+                p.userData = { pathIdx: i % 2, offset: i / 14, speed: 0.28 };
+                registerClickable(p, 'tumbuhan', 'batang');
+                group.add(p);
+                mod1Refs.waterParticles.push(p);
+            }
+
+            // 7b. Partikel Glukosa Floem (Emas hangat turun dari daun -> batang -> akar & bunga)
+            mod1Refs.glucosePaths = [
+                new THREE.CatmullRomCurve3([
+                    new THREE.Vector3(-0.92, 1.85, 0.12),
+                    new THREE.Vector3(0.06, 1.55, -0.02),
+                    new THREE.Vector3(0.09, 0.75, -0.01),
+                    new THREE.Vector3(0.06, -0.3, -0.02),
+                    new THREE.Vector3(-0.14, -1.45, 0.1)
+                ]),
+                new THREE.CatmullRomCurve3([
+                    new THREE.Vector3(0.92, 1.58, -0.08),
+                    new THREE.Vector3(0.08, 1.25, -0.02),
+                    new THREE.Vector3(0.08, 0.45, -0.02),
+                    new THREE.Vector3(0.26, -0.55, -0.08),
+                    new THREE.Vector3(0.75, -1.25, -0.18)
+                ])
+            ];
+            const glucoseGeo = new THREE.SphereGeometry(0.082, 12, 12);
+            const glucoseMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b });
+            for (let i = 0; i < 12; i++) {
+                const p = new THREE.Mesh(glucoseGeo, glucoseMat);
+                p.userData = { pathIdx: i % 2, offset: i / 12, speed: 0.24 };
+                registerClickable(p, 'tumbuhan', 'produk');
+                group.add(p);
+                mod1Refs.glucoseParticles.push(p);
+            }
+
+            // 7c. Partikel Sinar Matahari (Emas turun dari Matahari ke Daun)
+            mod1Refs.sunPaths = [
+                new THREE.CatmullRomCurve3([new THREE.Vector3(2.8, 3.5, -0.4), new THREE.Vector3(1.8, 2.7, -0.1), new THREE.Vector3(0.95, 1.75, -0.05)]),
+                new THREE.CatmullRomCurve3([new THREE.Vector3(2.7, 3.6, -0.4), new THREE.Vector3(0.8, 2.9, 0.05), new THREE.Vector3(-0.9, 2.0, 0.15)])
+            ];
+            const sunPGeo = new THREE.SphereGeometry(0.085, 10, 10);
+            const sunPMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+            for (let i = 0; i < 10; i++) {
+                const p = new THREE.Mesh(sunPGeo, sunPMat);
+                p.userData = { pathIdx: i % 2, offset: i / 10, speed: 0.36 };
+                group.add(p);
+                mod1Refs.sunParticles.push(p);
+            }
+
+            // 7d. Gelembung Oksigen O2 (Putih-biru mint melayang ke atas dari Stomata Daun)
+            const o2Geo = new THREE.SphereGeometry(0.092, 12, 12);
+            const o2Mat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.88 });
+            for (let i = 0; i < 16; i++) {
+                const b = new THREE.Mesh(o2Geo, o2Mat);
+                const side = i % 2 === 0 ? -1 : 1;
+                b.userData = {
+                    baseX: side * (0.72 + (i % 3) * 0.28),
+                    baseY: 1.85 + (i % 2) * 0.45,
+                    baseZ: (i % 3 - 1) * 0.25,
+                    offset: i / 16,
+                    speed: 0.34
+                };
+                registerClickable(b, 'tumbuhan', 'produk');
+                group.add(b);
+                mod1Refs.o2Particles.push(b);
+            }
+
+            moduleGroups.tumbuhan = group;
+            scene.add(group);
+        }
+
+        /**
+         * =====================================================================
+         * MODUL 2: METAMORFOSIS KUPU-KUPU (Diorama Siklus 4 Tahap)
+         * =====================================================================
+         */
+        function buildModuleMetamorfosis() {
+            const group = new THREE.Group();
+
+            // 1. Platform Diorama Bundar (Dasar Kayu + Rumput Hijau)
+            const woodBase = new THREE.Mesh(
+                new THREE.CylinderGeometry(3.55, 3.75, 0.42, 48),
+                new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.7 })
+            );
+            woodBase.position.y = -0.25;
+            woodBase.receiveShadow = true;
+            group.add(woodBase);
+
+            const grassDisc = new THREE.Mesh(
+                new THREE.CylinderGeometry(3.42, 3.48, 0.16, 48),
+                new THREE.MeshStandardMaterial({ color: 0x4ade80, roughness: 0.65 })
+            );
+            grassDisc.position.y = 0.02;
+            grassDisc.receiveShadow = true;
+            group.add(grassDisc);
+
+            // Cincin dekoratif & tugu perbandingan pusat diorama (Sempurna vs Tidak Sempurna)
+            const centerStone = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.76, 0.88, 0.14, 24),
+                new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.45 })
+            );
+            centerStone.position.y = 0.09;
+            registerClickable(centerStone, 'metamorfosis', 'perbandingan');
+            group.add(centerStone);
+
+            const emblemGroup = new THREE.Group();
+            emblemGroup.position.set(0, 0.52, 0);
+            const emblemOrb = new THREE.Mesh(
+                new THREE.OctahedronGeometry(0.24, 0),
+                new THREE.MeshStandardMaterial({ color: 0x8b5cf6, emissive: 0x6d28d9, emissiveIntensity: 0.35, roughness: 0.25 })
+            );
+            const emblemRing = new THREE.Mesh(
+                new THREE.TorusGeometry(0.36, 0.032, 10, 28),
+                new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xd97706, emissiveIntensity: 0.25, roughness: 0.3 })
+            );
+            emblemRing.rotation.x = Math.PI / 3;
+            registerClickable(emblemOrb, 'metamorfosis', 'perbandingan');
+            registerClickable(emblemRing, 'metamorfosis', 'perbandingan');
+            emblemGroup.add(emblemOrb, emblemRing);
+            mod2Refs.emblemGroup = emblemGroup;
+            group.add(emblemGroup);
+
+            // 2. Panah Lengkung Bercahaya Menghubungkan Tahap 1 -> 2 -> 3 -> 4 -> 1
+            const arrowMat = new THREE.MeshStandardMaterial({
+                color: 0x38bdf8,
+                emissive: 0x0ea5e9,
+                emissiveIntensity: 0.45,
+                roughness: 0.25
+            });
+            const arcAngles = [
+                { start: Math.PI * 0.42, end: Math.PI * 0.08 },   // 1 (Depan) -> 2 (Kanan)
+                { start: -Math.PI * 0.08, end: -Math.PI * 0.42 }, // 2 (Kanan) -> 3 (Belakang)
+                { start: -Math.PI * 0.58, end: -Math.PI * 0.92 }, // 3 (Belakang) -> 4 (Kiri)
+                { start: Math.PI * 0.92, end: Math.PI * 0.58 }    // 4 (Kiri) -> 1 (Depan)
+            ];
+            arcAngles.forEach(a => {
+                const pts = [];
+                for (let s = 0; s <= 12; s++) {
+                    const ang = a.start + (a.end - a.start) * (s / 12);
+                    pts.push(new THREE.Vector3(Math.cos(ang) * 2.25, 0.22, Math.sin(ang) * 2.25));
+                }
+                const curve = new THREE.CatmullRomCurve3(pts);
+                group.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 18, 0.055, 8, false), arrowMat));
+
+                // Kepala panah (kerucut) di ujung kurva
+                const tipPos = curve.getPoint(1);
+                const tangent = curve.getTangent(1);
+                const head = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.3, 10), arrowMat);
+                head.position.copy(tipPos);
+                head.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tangent);
+                group.add(head);
+            });
+
+            // 3. TAHAP 1: TELUR (Depan: 0, 0.12, 2.25)
+            const stage1 = new THREE.Group();
+            stage1.position.set(0, 0.12, 2.25);
+            const leafMat = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.38 });
+            const leafVeinMat = new THREE.MeshStandardMaterial({ color: 0x86efac, roughness: 0.45 });
+            const eggLeaf = new THREE.Mesh(new THREE.SphereGeometry(0.74, 20, 14), leafMat);
+            eggLeaf.scale.set(1.22, 0.12, 0.8);
+            eggLeaf.position.y = 0.08;
+            eggLeaf.castShadow = true;
+            registerClickable(eggLeaf, 'metamorfosis', 'telur');
+            const eggLeafVein = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.025, 1.5, 8), leafVeinMat);
+            eggLeafVein.rotation.z = Math.PI / 2;
+            eggLeafVein.position.y = 0.15;
+            stage1.add(eggLeaf, eggLeafVein);
+
+            const eggMat = new THREE.MeshStandardMaterial({ color: 0xfef9c3, emissive: 0xfef08a, emissiveIntensity: 0.24, roughness: 0.18 });
+            const eggOffsets = [
+                [0, 0.23, 0], [0.22, 0.22, 0.12], [-0.2, 0.22, 0.14],
+                [0.12, 0.22, -0.18], [-0.18, 0.22, -0.14], [0.02, 0.23, 0.25],
+                [0.34, 0.21, -0.05], [-0.34, 0.21, 0.02]
+            ];
+            eggOffsets.forEach((p, idx) => {
+                const egg = new THREE.Mesh(new THREE.SphereGeometry(0.105, 14, 14), eggMat);
+                egg.scale.set(0.95, 1.38, 0.95);
+                egg.position.set(...p);
+                egg.userData.baseY = p[1];
+                egg.userData.phase = idx * 0.8;
+                registerClickable(egg, 'metamorfosis', 'telur');
+                stage1.add(egg);
+                mod2Refs.eggMeshes.push(egg);
+            });
+            group.add(stage1);
+            mod2Refs.stageGroups[1] = stage1;
+
+            // 4. TAHAP 2: LARVA / ULAT (Kanan: 2.25, 0.12, 0 — Beruas, Kaki Mungil & Antena)
+            const stage2 = new THREE.Group();
+            stage2.position.set(2.25, 0.12, 0);
+            const ulatLeaf = new THREE.Mesh(new THREE.SphereGeometry(0.78, 20, 14), leafMat);
+            ulatLeaf.scale.set(0.88, 0.12, 1.38);
+            ulatLeaf.position.y = 0.08;
+            ulatLeaf.castShadow = true;
+            registerClickable(ulatLeaf, 'metamorfosis', 'larva');
+            const ulatVein = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.024, 1.75, 8), leafVeinMat);
+            ulatVein.rotation.x = Math.PI / 2;
+            ulatVein.position.y = 0.15;
+            stage2.add(ulatLeaf, ulatVein);
+
+            const catGreen = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.35 });
+            const catYellow = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.35 });
+            const catStripe = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.4 });
+            const legMat = new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.5 });
+            const eyeMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+
+            for (let i = 0; i < 8; i++) {
+                const segRadius = i === 0 ? 0.21 : i === 7 ? 0.13 : 0.175 - i * 0.004;
+                const segMat = i === 0 ? catGreen : (i % 2 === 0 ? catGreen : catYellow);
+                const seg = new THREE.Mesh(new THREE.SphereGeometry(segRadius, 16, 16), segMat);
+                seg.position.set(0, 0.33, 0.62 - i * 0.185);
+                seg.castShadow = true;
+                registerClickable(seg, 'metamorfosis', 'larva');
+
+                // Kepala: mata mungil + 2 antena peraba
+                if (i === 0) {
+                    const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.044, 10, 10), eyeMat);
+                    eyeL.position.set(-0.085, 0.05, 0.175);
+                    const eyeR = eyeL.clone();
+                    eyeR.position.x = 0.085;
+
+                    const antL = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.018, 0.16, 6), catStripe);
+                    antL.position.set(-0.07, 0.18, 0.12);
+                    antL.rotation.z = 0.35;
+                    antL.rotation.x = 0.35;
+                    const antR = antL.clone();
+                    antR.position.x = 0.07;
+                    antR.rotation.z = -0.35;
+                    seg.add(eyeL, eyeR, antL, antR);
+                } else if (i <= 6) {
+                    // Sepasang kaki mungil di bawah tiap segmen tubuh
+                    const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.016, 0.14, 6), legMat);
+                    legL.position.set(-0.11, -0.14, 0);
+                    legL.rotation.z = 0.25;
+                    const legR = legL.clone();
+                    legR.position.x = 0.11;
+                    legR.rotation.z = -0.25;
+                    seg.add(legL, legR);
+                }
+                stage2.add(seg);
+                mod2Refs.caterpillarSegs.push(seg);
+            }
+            group.add(stage2);
+            mod2Refs.stageGroups[2] = stage2;
+
+            // 5. TAHAP 3: PUPA / KEPOMPONG (Belakang: 0, 0.12, -2.25 — Ranting Berdaun & Benang Sutra)
+            const stage3 = new THREE.Group();
+            stage3.position.set(0, 0.12, -2.25);
+
+            // Ranting kayu kecil + daun kecil untuk tempat menggantung kepompong
+            const branchMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.8 });
+            const post = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 1.8, 12), branchMat);
+            post.position.set(-0.55, 0.88, 0);
+            post.rotation.z = -0.15;
+            post.castShadow = true;
+            const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.08, 1.25, 12), branchMat);
+            arm.position.set(0.04, 1.68, 0);
+            arm.rotation.z = Math.PI / 2 - 0.12;
+            arm.castShadow = true;
+            // Dua daun mungil di ujung ranting
+            const twigLeaf1 = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10), leafMat);
+            twigLeaf1.scale.set(1.2, 0.16, 0.65);
+            twigLeaf1.position.set(0.68, 1.66, 0.1);
+            twigLeaf1.rotation.z = -0.35;
+            const twigLeaf2 = twigLeaf1.clone();
+            twigLeaf2.position.set(-0.28, 1.82, -0.12);
+            twigLeaf2.rotation.z = 0.45;
+            stage3.add(post, arm, twigLeaf1, twigLeaf2);
+
+            // Pivot Kepompong bergantung pada benang sutra agar berayun lembut
+            const pupaPivot = new THREE.Group();
+            pupaPivot.position.set(0.16, 1.62, 0);
+
+            const silkThread = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.015, 0.015, 0.24, 8),
+                new THREE.MeshBasicMaterial({ color: 0xfef9c3 })
+            );
+            silkThread.position.y = -0.12;
+
+            const pupaMat = new THREE.MeshStandardMaterial({
+                color: 0xa3e635,
+                emissive: 0xca8a04,
+                emissiveIntensity: 0.2,
+                roughness: 0.28
+            });
+            const pupaBody = new THREE.Mesh(new THREE.SphereGeometry(0.26, 20, 20), pupaMat);
+            pupaBody.scale.set(0.84, 1.9, 0.84);
+            pupaBody.position.y = -0.62;
+            pupaBody.castShadow = true;
+            registerClickable(pupaBody, 'metamorfosis', 'pupa');
+
+            // Garis cincin emas dekoratif & ruas halus pada kepompong
+            const goldRingMat = new THREE.MeshBasicMaterial({ color: 0xfde047 });
+            const ringGold1 = new THREE.Mesh(new THREE.TorusGeometry(0.215, 0.025, 10, 20), goldRingMat);
+            ringGold1.rotation.x = Math.PI / 2;
+            ringGold1.position.y = -0.48;
+            const ringGold2 = new THREE.Mesh(new THREE.TorusGeometry(0.185, 0.02, 10, 20), goldRingMat);
+            ringGold2.rotation.x = Math.PI / 2;
+            ringGold2.position.y = -0.74;
+            pupaPivot.add(silkThread, pupaBody, ringGold1, ringGold2);
+
+            stage3.add(pupaPivot);
+            mod2Refs.pupaPivot = pupaPivot;
+            group.add(stage3);
+            mod2Refs.stageGroups[3] = stage3;
+
+            // 6. TAHAP 4: IMAGO / KUPU-KUPU DEWASA (Kiri: -2.25, 0.12, 0 — Sayap Berpola + Antena)
+            const stage4 = new THREE.Group();
+            stage4.position.set(-2.25, 0.12, 0);
+
+            // Bunga mekar mungil di bawah kupu-kupu
+            const miniStem = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 0.68, 10), leafMat);
+            miniStem.position.y = 0.34;
+            const miniCenter = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 12), new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.3 }));
+            miniCenter.position.y = 0.72;
+            stage4.add(miniStem, miniCenter);
+            const miniPetalMat = new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.3 });
+            for (let p = 0; p < 6; p++) {
+                const a = (p / 6) * Math.PI * 2;
+                const mp = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 10), miniPetalMat);
+                mp.scale.set(1.2, 0.25, 0.75);
+                mp.position.set(Math.cos(a) * 0.2, 0.7, Math.sin(a) * 0.2);
+                mp.rotation.y = -a;
+                stage4.add(mp);
+            }
+
+            // Model 3D Kupu-kupu Melayang dengan Sayap Berpola Indah & Antena
+            const butterfly = new THREE.Group();
+            butterfly.position.set(0, 1.5, 0);
+            butterfly.rotation.y = Math.PI * 0.35;
+
+            const bodyMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.35 });
+            const bThorax = new THREE.Mesh(new THREE.SphereGeometry(0.085, 14, 14), bodyMat);
+            bThorax.scale.set(0.95, 0.95, 1.6);
+            bThorax.position.z = 0.06;
+            const bAbdomen = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.032, 0.46, 12), bodyMat);
+            bAbdomen.rotation.x = Math.PI / 2;
+            bAbdomen.position.z = -0.22;
+            const bHead = new THREE.Mesh(new THREE.SphereGeometry(0.078, 12, 12), bodyMat);
+            bHead.position.set(0, 0.02, 0.26);
+            const bEyeL = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+            bEyeL.position.set(-0.055, 0.035, 0.3);
+            const bEyeR = bEyeL.clone();
+            bEyeR.position.x = 0.055;
+
+            // Sepasang antena lentik dengan ujung bulat (clubbed antennae)
+            [-1, 1].forEach(side => {
+                const antCurve = new THREE.CatmullRomCurve3([
+                    new THREE.Vector3(side * 0.03, 0.05, 0.3),
+                    new THREE.Vector3(side * 0.14, 0.18, 0.44),
+                    new THREE.Vector3(side * 0.24, 0.24, 0.54)
+                ]);
+                const antTube = new THREE.Mesh(new THREE.TubeGeometry(antCurve, 10, 0.011, 6, false), bodyMat);
+                const antTip = new THREE.Mesh(new THREE.SphereGeometry(0.024, 8, 8), bodyMat);
+                antTip.position.set(side * 0.24, 0.24, 0.54);
+                butterfly.add(antTube, antTip);
+            });
+
+            [bThorax, bAbdomen, bHead].forEach(m => {
+                registerClickable(m, 'metamorfosis', 'imago');
+                butterfly.add(m);
+            });
+            butterfly.add(bEyeL, bEyeR);
+
+            const wingBorder = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4 });
+            const wingOrange = new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0xea580c, emissiveIntensity: 0.2, roughness: 0.28 });
+            const wingGold = new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xeab308, emissiveIntensity: 0.22, roughness: 0.28 });
+            const wingBlue = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.26, roughness: 0.28 });
+            const wingSpotWhite = new THREE.MeshBasicMaterial({ color: 0xffffff });
+
+            const createWing = (side) => {
+                const wPivot = new THREE.Group();
+                // Sayap depan (forewing) dengan tepi gelap, panel oranye, & bintik biru-putih
+                const upperBg = new THREE.Mesh(new THREE.SphereGeometry(0.5, 18, 14), wingBorder);
+                upperBg.scale.set(1.22, 0.055, 0.94);
+                upperBg.position.set(side * 0.52, 0, 0.17);
+
+                const upper = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 14), wingOrange);
+                upper.scale.set(1.16, 0.08, 0.88);
+                upper.position.set(side * 0.48, 0.012, 0.16);
+
+                const accentBlue = new THREE.Mesh(new THREE.SphereGeometry(0.2, 14, 12), wingBlue);
+                accentBlue.scale.set(1.05, 0.11, 0.85);
+                accentBlue.position.set(side * 0.62, 0.025, 0.22);
+
+                const tipDot1 = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), wingSpotWhite);
+                tipDot1.scale.set(1, 0.5, 1);
+                tipDot1.position.set(side * 0.88, 0.028, 0.34);
+                const tipDot2 = tipDot1.clone();
+                tipDot2.position.set(side * 0.94, 0.028, 0.18);
+
+                // Sayap belakang (hindwing) biru-emas berpola
+                const lowerBg = new THREE.Mesh(new THREE.SphereGeometry(0.36, 16, 12), wingBorder);
+                lowerBg.scale.set(1.0, 0.055, 0.92);
+                lowerBg.position.set(side * 0.36, 0, -0.24);
+
+                const lower = new THREE.Mesh(new THREE.SphereGeometry(0.3, 14, 12), wingBlue);
+                lower.scale.set(0.95, 0.08, 0.86);
+                lower.position.set(side * 0.34, 0.012, -0.22);
+
+                const lowerGold = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), wingGold);
+                lowerGold.scale.set(1.0, 0.11, 0.9);
+                lowerGold.position.set(side * 0.38, 0.022, -0.26);
+
+                [upperBg, upper, accentBlue, tipDot1, tipDot2, lowerBg, lower, lowerGold].forEach(m => {
+                    m.castShadow = true;
+                    registerClickable(m, 'metamorfosis', 'imago');
+                    wPivot.add(m);
+                });
+                return wPivot;
+            };
+
+            const wingL = createWing(-1);
+            const wingR = createWing(1);
+            butterfly.add(wingL, wingR);
+
+            mod2Refs.butterflyGroup = butterfly;
+            mod2Refs.wingLeft = wingL;
+            mod2Refs.wingRight = wingR;
+
+            stage4.add(butterfly);
+            group.add(stage4);
+            mod2Refs.stageGroups[4] = stage4;
+
+            group.visible = false;
+            moduleGroups.metamorfosis = group;
+            scene.add(group);
+        }
+
+        /**
+         * =====================================================================
+         * MODUL 3: PIRAMIDA RANTAI MAKANAN (4 Tingkat + Pengurai + Energi)
+         * =====================================================================
+         */
+        function buildModulePiramida() {
+            const group = new THREE.Group();
+
+            // 1. TINGKAT 1 (Dasar - Hijau): PRODUSEN
+            const tier0 = new THREE.Group();
+            tier0.position.y = mod3Refs.tierBaseY[0];
+            const t0Mesh = new THREE.Mesh(
+                new THREE.CylinderGeometry(2.15, 2.75, 1.05, 4),
+                new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.45 })
+            );
+            t0Mesh.rotation.y = Math.PI / 4;
+            t0Mesh.position.y = 0.525;
+            t0Mesh.castShadow = true;
+            t0Mesh.receiveShadow = true;
+            registerClickable(t0Mesh, 'piramida', 'produsen');
+            tier0.add(t0Mesh);
+
+            // Rumpun Rumput, Padi Emas, Semak, & Bunga Liar di atas Tingkat 1
+            const tuftMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.5 });
+            const bushMat = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.55 });
+            const paddyMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.38 });
+            const flowerDots = [0xf472b6, 0xfef08a, 0x38bdf8];
+            for (let i = 0; i < 16; i++) {
+                const angle = (i / 16) * Math.PI * 2;
+                const r = 1.52 + (i % 2) * 0.28;
+                const x = Math.cos(angle) * r;
+                const z = Math.sin(angle) * r;
+                const blade = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.5, 6), i % 3 === 0 ? paddyMat : tuftMat);
+                blade.position.set(x, 1.24, z);
+                registerClickable(blade, 'piramida', 'produsen');
+                tier0.add(blade);
+
+                if (i % 3 === 1) {
+                    const fl = new THREE.Mesh(new THREE.SphereGeometry(0.095, 10, 10), new THREE.MeshBasicMaterial({ color: flowerDots[i % 3] }));
+                    fl.position.set(x, 1.5, z);
+                    registerClickable(fl, 'piramida', 'produsen');
+                    tier0.add(fl);
+                } else if (i % 4 === 2) {
+                    const bush = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), bushMat);
+                    bush.scale.set(1.2, 0.78, 1.2);
+                    bush.position.set(x * 0.92, 1.15, z * 0.92);
+                    registerClickable(bush, 'piramida', 'produsen');
+                    tier0.add(bush);
+                }
+            }
+            group.add(tier0);
+            mod3Refs.tierGroups.push(tier0);
+
+            // 2. TINGKAT 2 (Hijau Muda/Kuning): KONSUMEN I (HERBIVORA — Kelinci & Belalang)
+            const tier1 = new THREE.Group();
+            tier1.position.y = mod3Refs.tierBaseY[1];
+            const t1Mesh = new THREE.Mesh(
+                new THREE.CylinderGeometry(1.5, 2.08, 1.0, 4),
+                new THREE.MeshStandardMaterial({ color: 0xa3e635, roughness: 0.45 })
+            );
+            t1Mesh.rotation.y = Math.PI / 4;
+            t1Mesh.position.y = 0.5;
+            t1Mesh.castShadow = true;
+            t1Mesh.receiveShadow = true;
+            registerClickable(t1Mesh, 'piramida', 'konsumen1');
+            tier1.add(t1Mesh);
+
+            // Model 3D Kelinci Mungil lebih hidup (telinga pink, mata, hidung, ekor kapas)
+            const rabbit = new THREE.Group();
+            rabbit.position.set(1.05, 1.0, 0.85);
+            rabbit.rotation.y = -0.65;
+            const rabMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35 });
+            const pinkMat = new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.4 });
+            const darkEyeMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+
+            const rBody = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 16), rabMat);
+            rBody.scale.set(1, 0.9, 1.25);
+            rBody.position.y = 0.22;
+            const rTail = new THREE.Mesh(new THREE.SphereGeometry(0.095, 12, 12), rabMat);
+            rTail.position.set(0, 0.2, -0.28);
+            const rHead = new THREE.Mesh(new THREE.SphereGeometry(0.18, 16, 16), rabMat);
+            rHead.position.set(0, 0.44, 0.16);
+            const rNose = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 10), pinkMat);
+            rNose.position.set(0, 0.42, 0.34);
+            const rEyeL = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), darkEyeMat);
+            rEyeL.position.set(-0.075, 0.48, 0.3);
+            const rEyeR = rEyeL.clone();
+            rEyeR.position.x = 0.075;
+
+            const earGeo = new THREE.CylinderGeometry(0.035, 0.048, 0.3, 10);
+            const earL = new THREE.Mesh(earGeo, rabMat);
+            earL.position.set(-0.075, 0.66, 0.12);
+            earL.rotation.z = 0.16;
+            const earInL = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.025, 0.22, 8), pinkMat);
+            earInL.position.set(-0.075, 0.65, 0.145);
+            earInL.rotation.z = 0.16;
+            const earR = earL.clone();
+            earR.position.x = 0.075;
+            earR.rotation.z = -0.16;
+            const earInR = earInL.clone();
+            earInR.position.x = 0.075;
+            earInR.rotation.z = -0.16;
+
+            [rBody, rTail, rHead, rNose, rEyeL, rEyeR, earL, earInL, earR, earInR].forEach(m => {
+                m.castShadow = true;
+                registerClickable(m, 'piramida', 'konsumen1');
+                rabbit.add(m);
+            });
+            mod3Refs.rabbitGroup = rabbit;
+            tier1.add(rabbit);
+
+            // Model 3D Belalang Hijau Mungil di sudut berlawanan Tingkat 2
+            const hopper = new THREE.Group();
+            hopper.position.set(-1.02, 1.0, 0.82);
+            hopper.rotation.y = 0.72;
+            const hopMat = new THREE.MeshStandardMaterial({ color: 0x4d7c0f, roughness: 0.38 });
+            const hBody = new THREE.Mesh(new THREE.SphereGeometry(0.14, 14, 12), hopMat);
+            hBody.scale.set(0.75, 0.7, 2.2);
+            hBody.position.y = 0.16;
+            const hHead = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 12), hopMat);
+            hHead.position.set(0, 0.22, 0.28);
+            const hLegL = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.24, 0.06), hopMat);
+            hLegL.position.set(-0.13, 0.22, -0.04);
+            hLegL.rotation.x = 0.5;
+            const hLegR = hLegL.clone();
+            hLegR.position.x = 0.13;
+            [hBody, hHead, hLegL, hLegR].forEach(m => {
+                registerClickable(m, 'piramida', 'konsumen1');
+                hopper.add(m);
+            });
+            tier1.add(hopper);
+
+            group.add(tier1);
+            mod3Refs.tierGroups.push(tier1);
+
+            // 3. TINGKAT 3 (Oranye): KONSUMEN II (KARNIVORA KECIL — Katak & Ular)
+            const tier2 = new THREE.Group();
+            tier2.position.y = mod3Refs.tierBaseY[2];
+            const t2Mesh = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.85, 1.44, 0.95, 4),
+                new THREE.MeshStandardMaterial({ color: 0xfb923c, roughness: 0.45 })
+            );
+            t2Mesh.rotation.y = Math.PI / 4;
+            t2Mesh.position.y = 0.475;
+            t2Mesh.castShadow = true;
+            t2Mesh.receiveShadow = true;
+            registerClickable(t2Mesh, 'piramida', 'konsumen2');
+            tier2.add(t2Mesh);
+
+            // Model 3D Katak Hijau lebih detail (perut cerah, mata berpupil, kaki belakang terlipat)
+            const frog = new THREE.Group();
+            frog.position.set(-0.76, 0.95, 0.56);
+            frog.rotation.y = 0.7;
+            const frogMat = new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.28 });
+            const frogBellyMat = new THREE.MeshStandardMaterial({ color: 0xd9f99d, roughness: 0.4 });
+            const fBody = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 16), frogMat);
+            fBody.scale.set(1.15, 0.78, 1.15);
+            fBody.position.y = 0.18;
+            const fBelly = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 12), frogBellyMat);
+            fBelly.scale.set(1.0, 0.55, 1.0);
+            fBelly.position.set(0, 0.12, 0.08);
+            const fEyeL = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 12), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+            fEyeL.position.set(-0.095, 0.35, 0.14);
+            const fPupilL = new THREE.Mesh(new THREE.SphereGeometry(0.036, 8, 8), darkEyeMat);
+            fPupilL.position.set(-0.095, 0.36, 0.2);
+            const fEyeR = fEyeL.clone();
+            fEyeR.position.x = 0.095;
+            const fPupilR = fPupilL.clone();
+            fPupilR.position.x = 0.095;
+            const fLegL = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 10), frogMat);
+            fLegL.scale.set(0.65, 0.85, 1.35);
+            fLegL.position.set(-0.22, 0.12, -0.06);
+            const fLegR = fLegL.clone();
+            fLegR.position.x = 0.22;
+            [fBody, fBelly, fEyeL, fPupilL, fEyeR, fPupilR, fLegL, fLegR].forEach(m => {
+                registerClickable(m, 'piramida', 'konsumen2');
+                frog.add(m);
+            });
+            mod3Refs.frogGroup = frog;
+            tier2.add(frog);
+
+            // Model 3D Ular Mungil melingkar di sudut kanan Tingkat 3
+            const snakeCurve = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(0.55, 1.03, 0.55),
+                new THREE.Vector3(0.76, 1.04, 0.35),
+                new THREE.Vector3(0.62, 1.06, 0.18),
+                new THREE.Vector3(0.45, 1.15, 0.36)
+            ]);
+            const snakeMat = new THREE.MeshStandardMaterial({ color: 0x047857, roughness: 0.35 });
+            const snakeMesh = new THREE.Mesh(new THREE.TubeGeometry(snakeCurve, 20, 0.065, 10, false), snakeMat);
+            const snakeHead = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 12), snakeMat);
+            snakeHead.scale.set(0.95, 0.78, 1.3);
+            snakeHead.position.set(0.45, 1.16, 0.37);
+            registerClickable(snakeMesh, 'piramida', 'konsumen2');
+            registerClickable(snakeHead, 'piramida', 'konsumen2');
+            tier2.add(snakeMesh, snakeHead);
+
+            group.add(tier2);
+            mod3Refs.tierGroups.push(tier2);
+
+            // 4. TINGKAT 4 (Puncak - Merah/Emas): KONSUMEN III (PUNCAK - Burung Elang Gagah)
+            const tier3 = new THREE.Group();
+            tier3.position.y = mod3Refs.tierBaseY[3];
+            const t3Mesh = new THREE.Mesh(
+                new THREE.ConeGeometry(0.82, 1.0, 4),
+                new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.4 })
+            );
+            t3Mesh.rotation.y = Math.PI / 4;
+            t3Mesh.position.y = 0.5;
+            t3Mesh.castShadow = true;
+            registerClickable(t3Mesh, 'piramida', 'konsumen3');
+            tier3.add(t3Mesh);
+
+            // Model 3D Elang Gagah dengan Ekor Kipas, Mata Tajam, & Sayap Berlapis
+            const eagle = new THREE.Group();
+            eagle.position.set(0, 1.32, 0);
+            const eagleBrown = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.45 });
+            const eagleDark = new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.48 });
+            const eagleWhite = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35 });
+            const beakMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.3 });
+
+            const eBody = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 16), eagleBrown);
+            eBody.scale.set(0.85, 0.9, 1.48);
+            const eTail = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.42, 6), eagleWhite);
+            eTail.rotation.x = -Math.PI / 2 + 0.15;
+            eTail.scale.set(1.2, 1, 0.35);
+            eTail.position.set(0, -0.02, -0.45);
+            const eHead = new THREE.Mesh(new THREE.SphereGeometry(0.165, 16, 16), eagleWhite);
+            eHead.position.set(0, 0.17, 0.25);
+            const eBeak = new THREE.Mesh(new THREE.ConeGeometry(0.062, 0.2, 10), beakMat);
+            eBeak.rotation.x = Math.PI / 2 + 0.2;
+            eBeak.position.set(0, 0.14, 0.44);
+            const eEyeL = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 8), darkEyeMat);
+            eEyeL.position.set(-0.08, 0.21, 0.36);
+            const eEyeR = eEyeL.clone();
+            eEyeR.position.x = 0.08;
+
+            const makeEagleWing = (side) => {
+                const wp = new THREE.Group();
+                wp.position.set(side * 0.16, 0.06, 0);
+                const wMesh = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.06, 0.36), eagleBrown);
+                wMesh.position.set(side * 0.36, 0, 0);
+                wMesh.castShadow = true;
+                const wTip = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.045, 0.28), eagleDark);
+                wTip.position.set(side * 0.84, 0.02, -0.04);
+                wTip.rotation.z = side * 0.12;
+                registerClickable(wMesh, 'piramida', 'konsumen3');
+                registerClickable(wTip, 'piramida', 'konsumen3');
+                wp.add(wMesh, wTip);
+                return wp;
+            };
+            const eWingL = makeEagleWing(-1);
+            const eWingR = makeEagleWing(1);
+            mod3Refs.eagleGroup = eagle;
+            mod3Refs.eagleWingL = eWingL;
+            mod3Refs.eagleWingR = eWingR;
+
+            [eBody, eTail, eHead, eBeak, eEyeL, eEyeR].forEach(m => {
+                registerClickable(m, 'piramida', 'konsumen3');
+                eagle.add(m);
+            });
+            eagle.add(eWingL, eWingR);
+            tier3.add(eagle);
+            group.add(tier3);
+            mod3Refs.tierGroups.push(tier3);
+
+            // 5. PENGURAI / DEKOMPOSER (Jamur Berbintik Ungu & Serasah Daun di Samping Piramida)
+            const decompGroup = new THREE.Group();
+            decompGroup.position.set(3.15, 0, 0.65);
+
+            const soilPad = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.98, 1.08, 0.22, 24),
+                new THREE.MeshStandardMaterial({ color: 0x713f12, roughness: 0.85 })
+            );
+            soilPad.position.y = 0.11;
+            soilPad.receiveShadow = true;
+            registerClickable(soilPad, 'piramida', 'pengurai');
+            decompGroup.add(soilPad);
+
+            // Daun kering gugur (serasah) yang sedang diuraikan
+            const dryLeafMat = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.7 });
+            [[-0.52, 0.23, -0.25, 0.5], [0.46, 0.23, 0.35, -0.7], [-0.15, 0.23, 0.58, 1.1]].forEach(d => {
+                const dl = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), dryLeafMat);
+                dl.scale.set(1.2, 0.12, 0.65);
+                dl.position.set(d[0], d[1], d[2]);
+                dl.rotation.y = d[3];
+                decompGroup.add(dl);
+            });
+
+            const stemShroomMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.4 });
+            const capShroomMat = new THREE.MeshStandardMaterial({ color: 0x9333ea, emissive: 0x6b21a8, emissiveIntensity: 0.22, roughness: 0.28 });
+            const spotMat = new THREE.MeshBasicMaterial({ color: 0xfef9c3 });
+
+            const shrooms = [
+                { pos: [0, 0.22, 0], s: 1.05 },
+                { pos: [-0.4, 0.22, 0.26], s: 0.74 },
+                { pos: [0.38, 0.22, -0.22], s: 0.68 },
+                { pos: [0.18, 0.22, 0.38], s: 0.52 }
+            ];
+            shrooms.forEach(cfg => {
+                const mStem = new THREE.Mesh(new THREE.CylinderGeometry(0.08 * cfg.s, 0.11 * cfg.s, 0.44 * cfg.s, 12), stemShroomMat);
+                mStem.position.set(cfg.pos[0], cfg.pos[1] + 0.22 * cfg.s, cfg.pos[2]);
+                const mCap = new THREE.Mesh(new THREE.SphereGeometry(0.31 * cfg.s, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), capShroomMat);
+                mCap.position.set(cfg.pos[0], cfg.pos[1] + 0.38 * cfg.s, cfg.pos[2]);
+                mCap.castShadow = true;
+
+                // Bintik-bintik terang pada tudung jamur
+                for (let sp = 0; sp < 4; sp++) {
+                    const ang = (sp / 4) * Math.PI * 2 + cfg.s;
+                    const dot = new THREE.Mesh(new THREE.SphereGeometry(0.045 * cfg.s, 8, 8), spotMat);
+                    dot.position.set(
+                        cfg.pos[0] + Math.cos(ang) * 0.17 * cfg.s,
+                        cfg.pos[1] + 0.56 * cfg.s,
+                        cfg.pos[2] + Math.sin(ang) * 0.17 * cfg.s
+                    );
+                    decompGroup.add(dot);
+                }
+
+                registerClickable(mStem, 'piramida', 'pengurai');
+                registerClickable(mCap, 'piramida', 'pengurai');
+                decompGroup.add(mStem, mCap);
+            });
+            group.add(decompGroup);
+
+            // 6. Bola Energi Bercahaya (Naik dari Dasar ke Puncak Piramida)
+            const orbGeo = new THREE.SphereGeometry(0.095, 12, 12);
+            const orbMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+            for (let i = 0; i < 12; i++) {
+                const orb = new THREE.Mesh(orbGeo, orbMat);
+                orb.userData = {
+                    offset: i / 12,
+                    angleOffset: (i / 12) * Math.PI * 2
+                };
+                group.add(orb);
+                mod3Refs.energyOrbs.push(orb);
+            }
+
+            // 7. Partikel Nutrisi Ungu-Hijau (Daur Ulang dari Pengurai kembali ke Produsen)
+            const nutCurve = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(3.15, 0.55, 0.65),
+                new THREE.Vector3(2.35, 0.95, 0.85),
+                new THREE.Vector3(1.55, 0.45, 0.65)
+            ]);
+            const nutMat = new THREE.MeshBasicMaterial({ color: 0xc084fc });
+            for (let i = 0; i < 6; i++) {
+                const p = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 10), nutMat);
+                p.userData = { curve: nutCurve, offset: i / 6 };
+                group.add(p);
+                mod3Refs.nutrientOrbs.push(p);
+            }
+
+            group.visible = false;
+            moduleGroups.piramida = group;
+            scene.add(group);
+        }
+
+        /**
+         * =====================================================================
+         * NAVIGASI MODUL, PIN OVERLAY, & KARTU INFORMASI
+         * =====================================================================
+         */
+        function switchModule(key) {
+            if (!MODULES_DATA[key]) return;
+            currentModuleKey = key;
+
+            // Keluar dari kuis jika berpindah modul
+            if (quizMode) toggleQuizMode();
+            closeInfoCard();
+
+            // Tampilkan hanya modul aktif
+            Object.keys(moduleGroups).forEach(k => {
+                moduleGroups[k].visible = (k === key);
+            });
+
+            // Perbarui tampilan Tab aktif
+            document.querySelectorAll('.module-tab').forEach(btn => {
+                btn.classList.remove('bg-gradient-to-r', 'from-emerald-500', 'to-teal-500', 'text-white', 'shadow-md');
+                btn.classList.add('text-slate-600', 'hover:bg-slate-100');
+            });
+            const activeTab = document.getElementById(`tab-${key}`);
+            if (activeTab) {
+                activeTab.classList.add('bg-gradient-to-r', 'from-emerald-500', 'to-teal-500', 'text-white', 'shadow-md');
+                activeTab.classList.remove('text-slate-600', 'hover:bg-slate-100');
+            }
+
+            // Tampilkan kontrol slider khusus untuk modul aktif
+            document.getElementById('ctrl-tumbuhan').classList.toggle('hidden', key !== 'tumbuhan');
+            document.getElementById('ctrl-metamorfosis').classList.toggle('hidden', key !== 'metamorfosis');
+            document.getElementById('ctrl-piramida').classList.toggle('hidden', key !== 'piramida');
+            updatePyramidStatusBadge(null);
+
+            rebuildPins();
+            resetCameraView();
+        }
+
+        function focusPyramidTier(tierId) {
+            if (currentModuleKey !== 'piramida' || quizMode) return;
+            const item = MODULES_DATA.piramida.items.find(i => i.id === tierId);
+            if (item) selectItem(item);
+        }
+
+        function updatePyramidStatusBadge(activeItemId) {
+            const badge = document.getElementById('pyramid-status-badge');
+            if (!badge) return;
+            const visible = (currentModuleKey === 'piramida' && !quizMode);
+            badge.classList.toggle('hidden', !visible);
+            if (!visible) return;
+
+            document.querySelectorAll('.pyramid-energy-pill').forEach(btn => {
+                const isMatch = btn.dataset.tierPill === activeItemId;
+                btn.classList.toggle('ring-2', isMatch);
+                btn.classList.toggle('ring-slate-800', isMatch);
+                btn.classList.toggle('scale-105', isMatch);
+                btn.classList.toggle('shadow-md', isMatch);
+            });
+
+            const tipEl = document.getElementById('pyramid-balance-tip');
+            const tagEl = document.getElementById('pyramid-mode-tag');
+            const explodePct = Math.round(mod3Refs.targetExplodeFactor * 100);
+            if (tagEl) {
+                tagEl.textContent = explodePct > 10 ? `Bedah ${explodePct}%` : 'Utuh';
+            }
+
+            const activeItem = MODULES_DATA.piramida.items.find(i => i.id === activeItemId);
+            if (tipEl) {
+                if (activeItem && activeItem.balanceTip) {
+                    tipEl.textContent = activeItem.balanceTip;
+                } else if (explodePct > 20) {
+                    tipEl.textContent = 'Mode Bedah aktif! Amati makin ke atas ukuran tingkat makin kecil karena energi menyusut 100% → 10% → 1% → 0.1%.';
+                } else {
+                    tipEl.textContent = 'Hanya sekitar 10% energi yang berpindah ke tingkat berikutnya; sisanya dipakai bergerak dan hilang sebagai panas.';
+                }
+            }
+        }
+
+        function rebuildPins() {
+            const layer = document.getElementById('pins-layer');
+            layer.innerHTML = '';
+            pinElements = {};
+
+            MODULES_DATA[currentModuleKey].items.forEach(item => {
+                const pin = document.createElement('div');
+                pin.className = 'pin-marker';
+                pin.dataset.id = item.id;
+                pin.innerHTML = `
+                    <div class="pin-tooltip">${item.name}</div>
+                    <div class="pin-dot" style="background: ${item.color};">
+                        <span class="pin-num">${item.number}</span>
+                    </div>
+                `;
+                pin.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    handleItemInteract(item.id);
+                });
+                layer.appendChild(pin);
+                pinElements[item.id] = pin;
+            });
+            updatePinModeDisplay();
+        }
+
+        function handleItemInteract(itemId) {
+            const item = MODULES_DATA[currentModuleKey].items.find(i => i.id === itemId);
+            if (!item) return;
+
+            if (quizMode) {
+                checkQuizAnswer(item);
+            } else {
+                selectItem(item);
+            }
+        }
+
+        function selectItem(item) {
+            selectedItemId = item.id;
+
+            // Jika di modul Metamorfosis, sinkronkan slider tahap (perbandingan = 0)
+            if (currentModuleKey === 'metamorfosis') {
+                const st = (item.stageNum !== undefined) ? item.stageNum : 0;
+                mod2Refs.activeStageFilter = st;
+                document.getElementById('slider-stage').value = st;
+                document.getElementById('val-stage').textContent = st === 0 ? 'Semua Tahap' : `Tahap ${st}`;
+            }
+
+            if (currentModuleKey === 'piramida') {
+                updatePyramidStatusBadge(item.id);
+            }
+
+            // Sorot pin aktif
+            Object.keys(pinElements).forEach(k => {
+                pinElements[k].classList.toggle('active', k === item.id);
+            });
+
+            // Hitung posisi target 3D (perhitungkan mode bedah piramida)
+            const targetPos = getDynamicItemPos(item);
+            cameraAnim.startPos.copy(camera.position);
+            cameraAnim.startTarget.copy(controls.target);
+            cameraAnim.endTarget.copy(targetPos);
+            cameraAnim.endPos.copy(targetPos).add(item.camOffset);
+            cameraAnim.progress = 0;
+            cameraAnim.active = true;
+
+            // Isi & buka Kartu Penjelasan
+            const badge = document.getElementById('info-badge');
+            badge.textContent = item.number;
+            badge.style.background = item.color;
+
+            document.getElementById('info-category').textContent = item.category;
+            document.getElementById('info-title').textContent = item.name;
+            document.getElementById('info-function').textContent = item.desc;
+            document.getElementById('info-fact').textContent = item.fact;
+
+            const card = document.getElementById('info-card');
+            card.classList.remove('opacity-0', 'translate-y-6', 'pointer-events-none');
+            card.classList.add('opacity-100', 'translate-y-0', 'pointer-events-auto');
+        }
+
+        function closeInfoCard() {
+            selectedItemId = null;
+            Object.keys(pinElements).forEach(k => pinElements[k].classList.remove('active'));
+            const card = document.getElementById('info-card');
+            card.classList.add('opacity-0', 'translate-y-6', 'pointer-events-none');
+            card.classList.remove('opacity-100', 'translate-y-0', 'pointer-events-auto');
+            if (currentModuleKey === 'piramida') {
+                updatePyramidStatusBadge(null);
+            }
+        }
+
+        /**
+         * Hitung posisi pin aktual (termasuk offset vertikal Mode Bedah pada Modul 3)
+         */
+        function getDynamicItemPos(item) {
+            const p = item.pinPos.clone();
+            if (currentModuleKey === 'piramida' && item.tierIndex !== undefined && item.tierIndex >= 0) {
+                p.y += item.tierIndex * 0.72 * mod3Refs.explodeFactor;
+            }
+            return p;
+        }
+
+        function resetCameraView() {
+            closeInfoCard();
+            if (currentModuleKey === 'metamorfosis') {
+                mod2Refs.activeStageFilter = 0;
+                document.getElementById('slider-stage').value = 0;
+                document.getElementById('val-stage').textContent = 'Semua Tahap';
+            }
+            const def = MODULES_DATA[currentModuleKey].defaultCamera;
+            cameraAnim.startPos.copy(camera.position);
+            cameraAnim.startTarget.copy(controls.target);
+            cameraAnim.endPos.copy(def.pos);
+            cameraAnim.endTarget.copy(def.target);
+            cameraAnim.progress = 0;
+            cameraAnim.active = true;
+        }
+
+        /**
+         * =====================================================================
+         * KONTROL DOCK BAWAH & FULLSCREEN
+         * =====================================================================
+         */
+        function toggleAnimation() {
+            isPlaying = !isPlaying;
+            document.getElementById('icon-pause').classList.toggle('hidden', !isPlaying);
+            document.getElementById('icon-play').classList.toggle('hidden', isPlaying);
+            document.getElementById('label-play-pause').textContent = isPlaying ? 'Jeda' : 'Putar';
+        }
+
+        function togglePins() {
+            showPins = !showPins;
+            document.getElementById('label-pins').textContent = showPins ? 'Pin Aktif' : 'Pin Mati';
+            document.getElementById('dot-pins').classList.toggle('bg-emerald-500', showPins);
+            document.getElementById('dot-pins').classList.toggle('bg-slate-400', !showPins);
+            updatePinModeDisplay();
+        }
+
+        function updatePinModeDisplay() {
+            MODULES_DATA[currentModuleKey].items.forEach(item => {
+                const el = pinElements[item.id];
+                if (!el) return;
+                const numSpan = el.querySelector('.pin-num');
+                const tooltip = el.querySelector('.pin-tooltip');
+                if (quizMode) {
+                    numSpan.textContent = '?';
+                    tooltip.style.display = 'none';
+                    el.style.display = 'block';
+                } else {
+                    numSpan.textContent = item.number;
+                    tooltip.style.display = '';
+                    el.style.display = showPins ? 'block' : 'none';
+                }
+            });
+        }
+
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(() => {
+                    showToast('Layar penuh tidak diizinkan pada jendela pratinjau ini.');
+                });
+            } else {
+                document.exitFullscreen();
+            }
+        }
+
+        function showToast(msg) {
+            const box = document.getElementById('toast-box');
+            box.textContent = msg;
+            box.classList.remove('opacity-0');
+            setTimeout(() => box.classList.add('opacity-0'), 2500);
+        }
+
+        /**
+         * =====================================================================
+         * MODE KUIS CEPAT (Dengan Feedback Visual, Konfeti, & Auto-Advance)
+         * =====================================================================
+         */
+        function toggleQuizMode() {
+            quizMode = !quizMode;
+            clearTimeout(quizTimer);
+
+            const panel = document.getElementById('quiz-panel');
+            const labelD = document.getElementById('quiz-label-desktop');
+            const labelM = document.getElementById('quiz-label-mobile');
+
+            if (quizMode) {
+                closeInfoCard();
+                resetCameraView();
+                if (labelD) labelD.textContent = 'Keluar Kuis';
+                if (labelM) labelM.textContent = 'Tutup';
+
+                panel.classList.remove('opacity-0', '-translate-y-4', 'pointer-events-none');
+                panel.classList.add('opacity-100', 'translate-y-0', 'pointer-events-auto');
+                restartQuiz();
+            } else {
+                if (labelD) labelD.textContent = 'Mode Kuis';
+                if (labelM) labelM.textContent = 'Mode Kuis';
+
+                panel.classList.add('opacity-0', '-translate-y-4', 'pointer-events-none');
+                panel.classList.remove('opacity-100', 'translate-y-0', 'pointer-events-auto');
+            }
+            updatePyramidStatusBadge(selectedItemId);
+            updatePinModeDisplay();
+        }
+
+        function restartQuiz() {
+            clearTimeout(quizTimer);
+            quizQuestions = [...MODULES_DATA[currentModuleKey].items].sort(() => Math.random() - 0.5);
+            currentQuizIndex = 0;
+            quizScore = 0;
+            quizLocked = false;
+            document.getElementById('btn-restart-quiz').classList.add('hidden');
+            document.getElementById('quiz-hint').classList.remove('hidden');
+            showQuizQuestion();
+        }
+
+        function showQuizQuestion() {
+            quizLocked = false;
+            const total = quizQuestions.length;
+            const q = quizQuestions[currentQuizIndex];
+
+            document.getElementById('quiz-progress').textContent = `Soal ${currentQuizIndex + 1} / ${total}`;
+            document.getElementById('quiz-score').textContent = `${quizScore} / ${total}`;
+            document.getElementById('quiz-question').textContent = q.quiz;
+            document.getElementById('quiz-feedback').classList.add('hidden');
+        }
+
+        function checkQuizAnswer(clickedItem) {
+            if (quizLocked) return;
+
+            const total = quizQuestions.length;
+            const currentQ = quizQuestions[currentQuizIndex];
+            const panel = document.getElementById('quiz-panel');
+            const feedback = document.getElementById('quiz-feedback');
+
+            feedback.classList.remove('hidden', 'bg-emerald-100', 'text-emerald-800', 'bg-rose-100', 'text-rose-800', 'animate-shake');
+            panel.classList.remove('pulse-correct');
+
+            if (clickedItem.id === currentQ.id) {
+                quizLocked = true;
+                quizScore++;
+                document.getElementById('quiz-score').textContent = `${quizScore} / ${total}`;
+
+                feedback.classList.add('bg-emerald-100', 'text-emerald-800');
+                feedback.innerHTML = `🎉 <strong>Benar sekali!</strong> Itu adalah <strong>${currentQ.name}</strong>.`;
+                panel.classList.add('pulse-correct');
+                spawnConfettiBurst();
+
+                // Lanjut otomatis ke soal berikutnya setelah 1.3 detik
+                quizTimer = setTimeout(() => {
+                    currentQuizIndex++;
+                    if (currentQuizIndex >= total) {
+                        showQuizSummary();
+                    } else {
+                        showQuizQuestion();
+                    }
+                }, 1350);
+            } else {
+                feedback.classList.add('bg-rose-100', 'text-rose-800', 'animate-shake');
+                feedback.innerHTML = `😊 <strong>Belum tepat!</strong> Yang kamu klik adalah <strong>${clickedItem.name}</strong>. Coba lagi ya!`;
+            }
+        }
+
+        function showQuizSummary() {
+            const total = quizQuestions.length;
+            document.getElementById('quiz-progress').textContent = 'Kuis Selesai!';
+            document.getElementById('quiz-question').textContent = `Luar biasa! Kamu berhasil menjawab semua soal dengan skor ${quizScore} / ${total}! 🌟`;
+
+            const feedback = document.getElementById('quiz-feedback');
+            feedback.classList.remove('hidden', 'bg-rose-100', 'text-rose-800');
+            feedback.classList.add('bg-emerald-100', 'text-emerald-800');
+            feedback.textContent = 'Hebat! Klik "Ulangi Kuis" untuk bermain lagi atau coba modul 3D lainnya.';
+
+            document.getElementById('quiz-hint').classList.add('hidden');
+            document.getElementById('btn-restart-quiz').classList.remove('hidden');
+            spawnConfettiBurst();
+        }
+
+        function spawnConfettiBurst() {
+            const colors = ['#10b981', '#0ea5e9', '#f59e0b', '#ec4899', '#8b5cf6'];
+            const cx = window.innerWidth / 2;
+            const cy = 150;
+            for (let i = 0; i < 18; i++) {
+                const piece = document.createElement('div');
+                piece.className = 'confetti-piece';
+                piece.style.left = `${cx}px`;
+                piece.style.top = `${cy}px`;
+                piece.style.backgroundColor = colors[i % colors.length];
+                const angle = (Math.PI * 2 * i) / 18 + (Math.random() - 0.5) * 0.3;
+                const dist = 60 + Math.random() * 110;
+                piece.style.setProperty('--tx', `${Math.cos(angle) * dist}px`);
+                piece.style.setProperty('--ty', `${Math.sin(angle) * dist + 70}px`);
+                document.body.appendChild(piece);
+                setTimeout(() => piece.remove(), 1150);
+            }
+        }
+
+        /**
+         * =====================================================================
+         * EVENT LISTENERS (Slider, Resize, Fullscreen, Raycaster)
+         * =====================================================================
+         */
+        function setupEventListeners() {
+            const handleResize = () => {
+                const c = document.getElementById('canvas-container');
+                if (!c) return;
+                camera.aspect = c.clientWidth / c.clientHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(c.clientWidth, c.clientHeight);
+            };
+            window.addEventListener('resize', handleResize);
+            document.addEventListener('fullscreenchange', () => setTimeout(handleResize, 120));
+
+            // Slider Modul 1: Transparansi Tanah & Batang (X-Ray)
+            const sliderXRay = document.getElementById('slider-xray');
+            sliderXRay.addEventListener('input', (e) => {
+                const val = parseInt(e.target.value, 10);
+                document.getElementById('val-xray').textContent = `${val}%`;
+                const ratio = val / 100;
+                if (mod1Refs.soilMat) {
+                    // Semakin besar X-Ray, tanah & batang makin transparan
+                    mod1Refs.soilMat.opacity = Math.max(0.12, 0.92 - ratio * 0.78);
+                }
+                if (mod1Refs.stemMat) {
+                    mod1Refs.stemMat.opacity = Math.max(0.24, 0.96 - ratio * 0.68);
+                }
+            });
+
+            // Slider Modul 1: Intensitas Sinar Matahari (Mencerahkan Daun & Mempercepat O2)
+            const applySunIntensity = (val) => {
+                const ratio = val / 100;
+                mod1Refs.sunIntensity = ratio;
+                document.getElementById('val-sun').textContent = `${val}%`;
+
+                // Daun makin hijau cerah & bercahaya saat sinar matahari kuat
+                if (mod1Refs.leafMat) {
+                    const brightColor = new THREE.Color().setHSL(0.42 - ratio * 0.04, 0.65 + ratio * 0.25, 0.3 + ratio * 0.22);
+                    mod1Refs.leafMat.color.copy(brightColor);
+                    mod1Refs.leafMat.emissiveIntensity = 0.04 + ratio * 0.42;
+                }
+                if (mod1Refs.sunMat) {
+                    mod1Refs.sunMat.emissiveIntensity = 0.25 + ratio * 0.95;
+                }
+                if (mod1Refs.sunHalo) {
+                    const hs = 0.78 + ratio * 0.45;
+                    mod1Refs.sunHalo.scale.set(hs, hs, hs);
+                    mod1Refs.sunHalo.material.opacity = 0.08 + ratio * 0.28;
+                }
+                const rateBadge = document.getElementById('photo-rate-badge');
+                if (rateBadge) {
+                    rateBadge.className = 'hidden md:inline-block text-[10px] font-extrabold px-2 py-0.5 rounded-full whitespace-nowrap';
+                    if (val >= 70) {
+                        rateBadge.textContent = 'Fotosintesis Cepat ☀️';
+                        rateBadge.classList.add('bg-emerald-100', 'text-emerald-700');
+                    } else if (val >= 40) {
+                        rateBadge.textContent = 'Fotosintesis Sedang ⛅';
+                        rateBadge.classList.add('bg-amber-100', 'text-amber-700');
+                    } else {
+                        rateBadge.textContent = 'Fotosintesis Lambat 🌥️';
+                        rateBadge.classList.add('bg-slate-200', 'text-slate-600');
+                    }
+                }
+            };
+            const sliderSun = document.getElementById('slider-sun');
+            if (sliderSun) {
+                sliderSun.addEventListener('input', (e) => applySunIntensity(parseInt(e.target.value, 10)));
+                applySunIntensity(parseInt(sliderSun.value, 10));
+            }
+
+            // Slider Modul 2: Fokus Tahap Metamorfosis (0 = Semua, 1..4 = Tahap)
+            const sliderStage = document.getElementById('slider-stage');
+            sliderStage.addEventListener('input', (e) => {
+                const st = parseInt(e.target.value, 10);
+                mod2Refs.activeStageFilter = st;
+                const label = document.getElementById('val-stage');
+                if (st === 0) {
+                    label.textContent = 'Semua Tahap';
+                    resetCameraView();
+                } else {
+                    label.textContent = `Tahap ${st}`;
+                    const item = MODULES_DATA.metamorfosis.items.find(i => i.stageNum === st);
+                    if (item && !quizMode) selectItem(item);
+                }
+            });
+
+            // Slider Modul 3: Mode Bedah (Exploded View)
+            const sliderExplode = document.getElementById('slider-explode');
+            sliderExplode.addEventListener('input', (e) => {
+                const val = parseInt(e.target.value, 10);
+                document.getElementById('val-explode').textContent = `${val}%`;
+                mod3Refs.targetExplodeFactor = val / 100;
+                updatePyramidStatusBadge(selectedItemId);
+            });
+
+            // Klik langsung pada objek 3D (Raycasting)
+            const domEl = renderer.domElement;
+            domEl.addEventListener('pointerdown', (e) => {
+                pointerDownPos.x = e.clientX;
+                pointerDownPos.y = e.clientY;
+                cameraAnim.active = false;
+            });
+
+            domEl.addEventListener('pointerup', (e) => {
+                if (Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y) < 7) {
+                    const rect = domEl.getBoundingClientRect();
+                    pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+                    pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+                    raycaster.setFromCamera(pointer, camera);
+
+                    const hits = raycaster.intersectObjects(interactiveMeshes[currentModuleKey], false);
+                    if (hits.length > 0 && hits[0].object.userData.itemId) {
+                        handleItemInteract(hits[0].object.userData.itemId);
+                    }
+                }
+            });
+        }
+
+        /**
+         * Proyeksi posisi 3D Pin ke koordinat layar 2D setiap frame
+         */
+        function updatePinsScreenPositions() {
+            const w = window.innerWidth;
+            const h = window.innerHeight;
+            const v = new THREE.Vector3();
+
+            MODULES_DATA[currentModuleKey].items.forEach(item => {
+                const el = pinElements[item.id];
+                if (!el) return;
+                if (!quizMode && !showPins) return;
+
+                v.copy(getDynamicItemPos(item));
+                v.project(camera);
+
+                if (v.z > 1) {
+                    el.style.opacity = '0';
+                    el.style.pointerEvents = 'none';
+                    return;
+                }
+
+                // Clamp lembut agar pin tidak terpotong di tepi layar
+                const x = Math.min(w - 22, Math.max(22, (v.x * 0.5 + 0.5) * w));
+                const y = Math.min(h - 22, Math.max(22, (-v.y * 0.5 + 0.5) * h));
+
+                el.style.left = `${x}px`;
+                el.style.top = `${y}px`;
+                el.style.opacity = '1';
+                el.style.pointerEvents = 'auto';
+            });
+        }
+
+        /**
+         * =====================================================================
+         * LOOP ANIMASI UTAMA (60 FPS)
+         * =====================================================================
+         */
+        function animate() {
+            requestAnimationFrame(animate);
+            const delta = clock.getDelta();
+            if (isPlaying) animTime += delta;
+
+            // --- ANIMASI MODUL 1: TUMBUHAN & FOTOSINTESIS ---
+            if (currentModuleKey === 'tumbuhan' && isPlaying) {
+                const sunFactor = 0.25 + mod1Refs.sunIntensity * 1.45;
+                mod1Refs.o2Phase += delta * sunFactor;
+
+                if (mod1Refs.sunRaysGroup) {
+                    mod1Refs.sunRaysGroup.rotation.z += delta * (0.35 + mod1Refs.sunIntensity * 0.9);
+                }
+                if (mod1Refs.flowerGroup) {
+                    mod1Refs.flowerGroup.rotation.z = Math.sin(animTime * 1.6) * 0.06;
+                    const bloomScale = 1 + Math.sin(animTime * 2.2) * 0.025 * mod1Refs.sunIntensity;
+                    mod1Refs.flowerGroup.scale.set(bloomScale, bloomScale, bloomScale);
+                }
+                // Air Xilem (biru) naik dari akar -> batang -> daun
+                mod1Refs.waterParticles.forEach(p => {
+                    const t = (mod1Refs.o2Phase * p.userData.speed + p.userData.offset) % 1;
+                    p.position.copy(mod1Refs.waterPaths[p.userData.pathIdx].getPoint(t));
+                });
+                // Glukosa Floem (emas) turun dari daun -> batang -> akar
+                mod1Refs.glucoseParticles.forEach(p => {
+                    const t = (mod1Refs.o2Phase * p.userData.speed + p.userData.offset) % 1;
+                    p.position.copy(mod1Refs.glucosePaths[p.userData.pathIdx].getPoint(t));
+                    const gs = 0.65 + mod1Refs.sunIntensity * 0.5;
+                    p.scale.set(gs, gs, gs);
+                });
+                // Cahaya matahari turun ke daun
+                mod1Refs.sunParticles.forEach(p => {
+                    const t = (mod1Refs.o2Phase * p.userData.speed + p.userData.offset) % 1;
+                    p.position.copy(mod1Refs.sunPaths[p.userData.pathIdx].getPoint(t));
+                    const ss = 0.45 + mod1Refs.sunIntensity * 0.75;
+                    p.scale.set(ss, ss, ss);
+                });
+                // Gelembung O2 melayang naik dari stomata daun (makin cepat saat cahaya kuat)
+                mod1Refs.o2Particles.forEach(b => {
+                    const t = (mod1Refs.o2Phase * b.userData.speed + b.userData.offset) % 1;
+                    b.position.set(
+                        b.userData.baseX + Math.sin(animTime * 2.5 + b.userData.offset * 10) * 0.14,
+                        b.userData.baseY + t * 2.0,
+                        b.userData.baseZ
+                    );
+                    const s = Math.sin(t * Math.PI) * (0.55 + mod1Refs.sunIntensity * 0.75);
+                    b.scale.set(s, s, s);
+                });
+            }
+
+            // --- ANIMASI MODUL 2: METAMORFOSIS KUPU-KUPU ---
+            if (currentModuleKey === 'metamorfosis') {
+                if (isPlaying) {
+                    // Tugu perbandingan di tengah berputar lembut
+                    if (mod2Refs.emblemGroup) {
+                        mod2Refs.emblemGroup.rotation.y = animTime * 0.85;
+                        mod2Refs.emblemGroup.position.y = 0.52 + Math.sin(animTime * 2.2) * 0.05;
+                    }
+                    // Telur berdenyut lembut
+                    mod2Refs.eggMeshes.forEach(egg => {
+                        const pulse = 1 + Math.sin(animTime * 3.0 + egg.userData.phase) * 0.04;
+                        egg.scale.set(0.95 * pulse, 1.38 * pulse, 0.95 * pulse);
+                    });
+                    // Ulat bergelombang vertikal & sedikit meliuk horizontal
+                    mod2Refs.caterpillarSegs.forEach((seg, idx) => {
+                        seg.position.y = 0.33 + Math.sin(animTime * 4.8 - idx * 0.65) * 0.045;
+                        seg.position.x = Math.sin(animTime * 3.2 - idx * 0.55) * 0.032;
+                    });
+                    // Kepompong berayun halus di 2 sumbu pada benang sutra
+                    if (mod2Refs.pupaPivot) {
+                        mod2Refs.pupaPivot.rotation.z = Math.sin(animTime * 2.1) * 0.13;
+                        mod2Refs.pupaPivot.rotation.x = Math.cos(animTime * 1.5) * 0.06;
+                    }
+                    // Kupu-kupu melayang & mengepakkan sayap berpola dengan halus
+                    if (mod2Refs.butterflyGroup && mod2Refs.wingLeft && mod2Refs.wingRight) {
+                        mod2Refs.butterflyGroup.position.y = 1.52 + Math.sin(animTime * 2.8) * 0.15;
+                        mod2Refs.butterflyGroup.rotation.x = Math.sin(animTime * 2.8) * 0.08;
+                        const flap = Math.sin(animTime * 8.5) * 0.62;
+                        mod2Refs.wingLeft.rotation.z = -flap;
+                        mod2Refs.wingRight.rotation.z = flap;
+                    }
+                }
+
+                // Efek sorotan skala lembut untuk tahap yang dipilih di slider
+                [1, 2, 3, 4].forEach(num => {
+                    const g = mod2Refs.stageGroups[num];
+                    if (!g) return;
+                    let targetScale = 1.0;
+                    if (mod2Refs.activeStageFilter === num) {
+                        targetScale = 1.14 + Math.sin(animTime * 4.0) * 0.04;
+                    } else if (mod2Refs.activeStageFilter !== 0) {
+                        targetScale = 0.88;
+                    }
+                    g.scale.lerp(new THREE.Vector3(targetScale, targetScale, targetScale), 0.1);
+                });
+            }
+
+            // --- ANIMASI MODUL 3: PIRAMIDA RANTAI MAKANAN ---
+            if (currentModuleKey === 'piramida') {
+                // Interpolasi halus Mode Bedah (Exploded View)
+                mod3Refs.explodeFactor += (mod3Refs.targetExplodeFactor - mod3Refs.explodeFactor) * 0.09;
+                mod3Refs.tierGroups.forEach((tier, idx) => {
+                    tier.position.y = mod3Refs.tierBaseY[idx] + idx * 0.72 * mod3Refs.explodeFactor;
+                });
+
+                if (isPlaying) {
+                    // Kelinci & katak bernapas/bergerak lembut
+                    if (mod3Refs.rabbitGroup) {
+                        mod3Refs.rabbitGroup.position.y = 1.0 + Math.abs(Math.sin(animTime * 2.8)) * 0.05;
+                    }
+                    if (mod3Refs.frogGroup) {
+                        const fScale = 1 + Math.sin(animTime * 3.6) * 0.04;
+                        mod3Refs.frogGroup.scale.set(fScale, 1 / Math.sqrt(fScale), fScale);
+                    }
+                    // Elang melayang lembut & sayap mengepak gagah
+                    if (mod3Refs.eagleGroup) {
+                        mod3Refs.eagleGroup.position.y = 1.32 + Math.sin(animTime * 3.2) * 0.08;
+                    }
+                    if (mod3Refs.eagleWingL && mod3Refs.eagleWingR) {
+                        const flap = Math.sin(animTime * 4.8) * 0.38;
+                        mod3Refs.eagleWingL.rotation.z = flap;
+                        mod3Refs.eagleWingR.rotation.z = -flap;
+                    }
+                    // Bola Energi naik melingkar dari Dasar ke Puncak Piramida
+                    const totalHeight = 4.2 + 2.1 * mod3Refs.explodeFactor;
+                    mod3Refs.energyOrbs.forEach(orb => {
+                        const t = (animTime * 0.24 + orb.userData.offset) % 1;
+                        const rad = 2.55 * (1 - t * 0.82);
+                        const ang = animTime * 1.1 + orb.userData.angleOffset + t * 3.5;
+                        orb.position.set(Math.cos(ang) * rad, 0.25 + t * totalHeight, Math.sin(ang) * rad);
+                    });
+                    // Partikel Nutrisi daur ulang dari Pengurai ke Produsen
+                    mod3Refs.nutrientOrbs.forEach(p => {
+                        const t = (animTime * 0.32 + p.userData.offset) % 1;
+                        p.position.copy(p.userData.curve.getPoint(t));
+                    });
+                }
+            }
+
+            // Transisi Kamera Halus
+            if (cameraAnim.active) {
+                cameraAnim.progress += 0.05;
+                const ease = 1 - Math.pow(1 - Math.min(cameraAnim.progress, 1), 3);
+                camera.position.lerpVectors(cameraAnim.startPos, cameraAnim.endPos, ease);
+                controls.target.lerpVectors(cameraAnim.startTarget, cameraAnim.endTarget, ease);
+                if (cameraAnim.progress >= 1) cameraAnim.active = false;
+            }
+
+            controls.update();
+            renderer.render(scene, camera);
+            updatePinsScreenPositions();
+        }
+    </script>
+    <script src="assets/lab-shared.js"></script>
+</body>
+</html>

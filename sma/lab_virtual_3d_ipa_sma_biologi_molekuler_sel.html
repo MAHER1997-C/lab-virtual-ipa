@@ -1,0 +1,2033 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Lab Virtual 3D IPA SMA — Seri 1: Biologi Molekuler & Sel (Integrasi Al-Qur'an)</title>
+    <meta name="description" content="Laboratorium Virtual 3D Interaktif Biologi SMA/MA: Struktur Virus, Membran Plasma & Transpor Membran, serta Sintesis Protein dengan Integrasi Ayat Al-Qur'an.">
+    <meta name="theme-color" content="#059669">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <style>
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: radial-gradient(circle at 50% 38%, #0a2e36 0%, #051820 52%, #020b10 100%);
+            user-select: none;
+        }
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+        #canvas-container canvas {
+            display: block;
+            width: 100% !important;
+            height: 100% !important;
+            outline: none;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.72);
+            box-shadow: 0 10px 30px -10px rgba(2, 24, 32, 0.35);
+        }
+        .glass-dark {
+            background: rgba(6, 28, 36, 0.82);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(52, 211, 153, 0.28);
+            box-shadow: 0 12px 32px -10px rgba(0, 0, 0, 0.55);
+        }
+        .arabic-text {
+            font-family: 'Amiri', serif;
+            direction: rtl;
+            unicode-bidi: isolate;
+            line-height: 2.15;
+        }
+        /* 3D Floating Pins */
+        #pins-layer {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 12;
+            overflow: hidden;
+        }
+        .pin-marker {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            pointer-events: auto;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: opacity 0.22s ease;
+            z-index: 15;
+        }
+        .pin-dot {
+            width: 30px;
+            height: 30px;
+            border-radius: 9999px;
+            background: linear-gradient(135deg, #10b981, #059669);
+            border: 2.5px solid #ffffff;
+            color: #ffffff;
+            font-size: 12px;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 14px rgba(5, 150, 105, 0.55);
+        }
+        .pin-marker.quiz-pin .pin-dot {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            box-shadow: 0 4px 16px rgba(245, 158, 11, 0.65);
+        }
+        .pin-marker.quiz-correct .pin-dot {
+            background: linear-gradient(135deg, #10b981, #047857);
+            box-shadow: 0 0 20px rgba(16, 185, 129, 0.9);
+        }
+        .pin-marker.quiz-wrong .pin-dot {
+            background: linear-gradient(135deg, #f43f5e, #be123c);
+        }
+        .pin-label {
+            background: rgba(6, 26, 34, 0.86);
+            color: #ecfdf5;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 9999px;
+            border: 1px solid rgba(52, 211, 153, 0.4);
+            white-space: nowrap;
+            backdrop-filter: blur(8px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            transition: transform 0.2s ease, background 0.2s ease;
+        }
+        .pin-marker:hover .pin-label,
+        .pin-marker.active .pin-label {
+            background: #059669;
+            color: #ffffff;
+            border-color: #a7f3d0;
+            transform: translateX(2px);
+        }
+        /* Custom range slider */
+        input[type="range"].bio-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 6px;
+            border-radius: 9999px;
+            background: linear-gradient(90deg, #a7f3d0, #059669);
+            outline: none;
+        }
+        input[type="range"].bio-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 17px;
+            height: 17px;
+            border-radius: 9999px;
+            background: #ffffff;
+            border: 3px solid #059669;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+        }
+        /* Scrollbar polish */
+        .thin-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
+        .thin-scroll::-webkit-scrollbar-thumb { background: rgba(16, 185, 129, 0.35); border-radius: 9999px; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+    <link rel="stylesheet" href="assets/lab-ui-sma.css">
+</head>
+<body class="text-slate-800 antialiased">
+
+    <!-- 3D WebGL Canvas -->
+    <div id="canvas-container" aria-label="Area Simulasi 3D Biologi Molekuler dan Sel"></div>
+
+    <!-- 3D Projected Pins Layer -->
+    <div id="pins-layer"></div>
+
+    <!-- Floating Header -->
+    <header class="fixed top-0 left-0 right-0 z-30 p-2.5 sm:p-3.5 pointer-events-none">
+        <div class="max-w-7xl mx-auto flex flex-wrap lg:flex-nowrap items-center justify-between gap-2">
+            <!-- Brand Card (lab-shared-sma.js prepends Home button here) -->
+            <div class="glass-card pointer-events-auto rounded-2xl px-3 py-2 flex items-center gap-2.5 shrink-0">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 text-white flex items-center justify-center shadow-md shrink-0 text-lg">
+                    🧬
+                </div>
+                <div class="leading-tight">
+                    <div class="flex items-center gap-1.5">
+                        <h1 class="text-xs sm:text-sm font-extrabold text-slate-900 tracking-tight">Biologi Molekuler &amp; Sel</h1>
+                        <span class="hidden sm:inline-block px-1.5 py-0.5 rounded-md bg-emerald-100 text-emerald-700 text-[10px] font-extrabold">SMA/MA</span>
+                    </div>
+                    <p class="text-[10px] sm:text-[11px] font-semibold text-slate-500">Seri 1 • Integrasi Al-Qur'an</p>
+                </div>
+            </div>
+
+            <!-- 3 Module Tabs -->
+            <nav class="glass-card pointer-events-auto rounded-2xl p-1 flex items-center gap-1 overflow-x-auto no-scrollbar max-w-full order-3 lg:order-2 w-full lg:w-auto justify-between lg:justify-center" aria-label="Pilih Modul 3D">
+                <button id="tab-virus" type="button" onclick="switchModule('virus')" class="module-tab flex-1 lg:flex-none px-3 sm:px-4 py-2 rounded-xl text-xs font-extrabold transition-all whitespace-nowrap flex items-center justify-center gap-1.5 bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md">
+                    <span>🦠</span><span>1. Struktur Virus</span>
+                </button>
+                <button id="tab-membran" type="button" onclick="switchModule('membran')" class="module-tab flex-1 lg:flex-none px-3 sm:px-4 py-2 rounded-xl text-xs font-extrabold transition-all whitespace-nowrap flex items-center justify-center gap-1.5 text-slate-600 hover:bg-emerald-50 hover:text-emerald-700">
+                    <span>🧱</span><span>2. Membran Plasma</span>
+                </button>
+                <button id="tab-sintesis" type="button" onclick="switchModule('sintesis')" class="module-tab flex-1 lg:flex-none px-3 sm:px-4 py-2 rounded-xl text-xs font-extrabold transition-all whitespace-nowrap flex items-center justify-center gap-1.5 text-slate-600 hover:bg-emerald-50 hover:text-emerald-700">
+                    <span>🧬</span><span>3. Sintesis Protein</span>
+                </button>
+            </nav>
+
+            <!-- Desktop Actions (lab-shared-sma.js prepends ? and SFX buttons here) -->
+            <div class="hidden lg:flex items-center gap-2 pointer-events-auto order-2 lg:order-3 shrink-0">
+                <button id="btn-quran-header" type="button" onclick="toggleQuranModal(true)" title="Tadabbur Al-Qur'an Modul Aktif" class="glass-card hover:bg-emerald-50 active:scale-95 transition-all rounded-2xl px-3.5 py-2.5 text-xs font-extrabold text-emerald-700 flex items-center gap-1.5">
+                    <span>📖</span><span>Ayat &amp; Tadabbur</span>
+                </button>
+                <button id="btn-quiz-desktop" type="button" onclick="toggleQuizMode()" title="Mode Kuis Interaktif 3D (Tombol K)" class="bg-gradient-to-r from-amber-500 to-orange-500 hover:brightness-105 active:scale-95 transition-all rounded-2xl px-3.5 py-2.5 text-xs font-extrabold text-white shadow-md flex items-center gap-1.5">
+                    <span>🎯</span><span>Mode Kuis</span>
+                </button>
+                <button id="btn-fullscreen" type="button" onclick="toggleFullscreen()" title="Layar Penuh Proyektor (Tombol F)" class="glass-card hover:bg-white active:scale-95 transition-all rounded-2xl p-2.5 text-slate-700 flex items-center justify-center">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.3"><path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" /></svg>
+                </button>
+            </div>
+
+            <!-- Mobile Compact Actions -->
+            <div class="flex lg:hidden items-center gap-1.5 pointer-events-auto order-2 shrink-0">
+                <button type="button" onclick="toggleQuranModal(true)" class="glass-card rounded-xl px-2.5 py-2 text-xs font-extrabold text-emerald-700">📖</button>
+                <button type="button" onclick="toggleQuizMode()" class="bg-gradient-to-r from-amber-500 to-orange-500 rounded-xl px-2.5 py-2 text-xs font-extrabold text-white shadow">🎯 Kuis</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Live Status Badge -->
+    <div id="live-status-badge" class="fixed left-3 sm:left-5 z-20 pointer-events-none transition-all duration-300" style="top: 84px;">
+        <div class="glass-dark rounded-2xl px-3.5 py-2 flex items-center gap-2.5 text-emerald-50">
+            <span class="relative flex h-2.5 w-2.5 shrink-0">
+                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400"></span>
+            </span>
+            <div class="leading-tight">
+                <div id="live-status-title" class="text-[11px] sm:text-xs font-extrabold tracking-wide text-emerald-300">Bakteriofag T4 • Utuh</div>
+                <div id="live-status-sub" class="text-[10px] text-emerald-100/80 font-medium">Klik pin 3D atau geser slider Bedah Kapsid</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Floating Quran Pill Banner -->
+    <button id="quran-pill-banner" type="button" onclick="toggleQuranModal(true)" class="fixed right-3 sm:right-5 z-20 glass-dark hover:border-emerald-400/70 active:scale-95 transition-all duration-300 rounded-2xl px-3.5 py-2 flex items-center gap-2.5 text-left max-w-[260px] sm:max-w-xs group" style="top: 84px;">
+        <span class="w-8 h-8 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-base shrink-0 group-hover:scale-110 transition-transform">📖</span>
+        <div class="leading-tight min-w-0">
+            <div class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">Integrasi Al-Qur'an</div>
+            <div id="quran-pill-ref" class="text-xs font-bold text-white truncate">QS. Al-Baqarah [2]: 26</div>
+        </div>
+    </button>
+
+    <!-- Info Card (Pin Explanation) -->
+    <aside id="info-card" class="fixed left-3 sm:left-5 bottom-24 sm:bottom-24 z-30 w-[calc(100vw-1.5rem)] sm:w-96 glass-card rounded-3xl p-4 sm:p-5 transition-all duration-300 opacity-0 pointer-events-none translate-y-4 thin-scroll">
+        <div class="flex items-start justify-between gap-2 mb-2">
+            <div class="flex flex-wrap items-center gap-1.5">
+                <span id="info-badge" class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold uppercase tracking-wider">Bagian 1</span>
+                <span id="info-nickname" class="px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-700 text-[10px] font-bold">Struktur Virus</span>
+            </div>
+            <button type="button" onclick="closeInfoCard()" class="w-7 h-7 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-xs flex items-center justify-center shrink-0">✕</button>
+        </div>
+        <h2 id="info-title" class="text-base sm:text-lg font-extrabold text-slate-900 leading-snug mb-2">Kapsid Ikosahedral</h2>
+        <p id="info-desc" class="text-xs sm:text-sm text-slate-600 leading-relaxed mb-3"></p>
+        <div class="rounded-2xl bg-emerald-50/90 border border-emerald-200/80 p-3">
+            <div class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 mb-1">💡 Fakta Biologi &amp; Medis SMA</div>
+            <p id="info-fact" class="text-xs text-emerald-950/90 leading-relaxed font-medium"></p>
+        </div>
+    </aside>
+
+    <!-- Quiz Panel (Interactive 3D Pin Quiz) -->
+    <section id="quiz-panel" class="fixed top-24 right-3 sm:right-5 z-40 glass-card rounded-3xl p-4 sm:p-5 transition-all duration-300 opacity-0 pointer-events-none thin-scroll" aria-label="Panel Kuis 3D">
+        <div class="flex items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-2 min-w-0">
+                <span id="quiz-progress" class="px-2.5 py-1 rounded-xl bg-amber-100 text-amber-800 text-xs font-extrabold whitespace-nowrap">Soal 1 / 5</span>
+                <span id="quiz-score" class="px-2.5 py-1 rounded-xl bg-emerald-100 text-emerald-800 text-xs font-extrabold whitespace-nowrap">Skor: 0</span>
+            </div>
+            <button type="button" onclick="toggleQuizMode(false)" class="w-7 h-7 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-xs flex items-center justify-center shrink-0" title="Tutup Kuis">✕</button>
+        </div>
+        <div class="text-[11px] font-bold text-amber-700 uppercase tracking-wider mb-1">🎯 Klik Pin (?) pada Model 3D</div>
+        <p id="quiz-question" class="text-sm font-extrabold text-slate-900 leading-snug mb-3">Pertanyaan kuis akan tampil di sini.</p>
+        <div id="quiz-feedback" class="hidden rounded-2xl p-3 text-xs font-bold leading-relaxed mb-3"></div>
+        <button id="btn-next-quiz" type="button" onclick="nextQuizQuestion()" class="hidden w-full py-2.5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:brightness-105 text-white font-extrabold text-xs shadow-md transition-all active:scale-95">
+            Soal Berikutnya →
+        </button>
+    </section>
+
+    <!-- Quran Tadabbur Modal -->
+    <div id="quran-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 backdrop-blur-md p-4">
+        <div class="bg-white rounded-3xl max-w-xl w-full p-5 sm:p-7 shadow-2xl border border-emerald-100 max-h-[90vh] overflow-y-auto thin-scroll">
+            <div class="flex items-center justify-between gap-3 mb-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-700 text-white flex items-center justify-center text-xl shadow">📖</div>
+                    <div>
+                        <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-600">Integrasi Sains &amp; Al-Qur'an</div>
+                        <span id="quran-surah-badge" class="inline-block text-sm sm:text-base font-extrabold text-slate-900">QS. Al-Baqarah [2]: 26</span>
+                    </div>
+                </div>
+                <button type="button" onclick="toggleQuranModal(false)" class="w-9 h-9 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-extrabold">✕</button>
+            </div>
+
+            <div class="rounded-2xl bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-200/80 p-4 sm:p-5 mb-4">
+                <p id="quran-arabic" class="arabic-text text-xl sm:text-2xl text-emerald-950 font-bold text-right"></p>
+            </div>
+
+            <div class="mb-4">
+                <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-1">Terjemahan</div>
+                <p id="quran-translation" class="text-xs sm:text-sm text-slate-700 italic leading-relaxed font-medium"></p>
+            </div>
+
+            <div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-4">
+                <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700 mb-1.5">🔬 Tadabbur Ilmiah Biologi SMA</div>
+                <p id="quran-tadabbur" class="text-xs sm:text-sm text-slate-700 leading-relaxed"></p>
+            </div>
+
+            <div class="mt-5 flex justify-end">
+                <button type="button" onclick="toggleQuranModal(false)" class="px-5 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow transition-all active:scale-95">
+                    Lanjut Eksplorasi 3D
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast-box" class="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 translate-y-2">
+        <div id="toast-text" class="glass-dark text-emerald-50 text-xs font-bold px-4 py-2 rounded-full shadow-xl whitespace-nowrap"></div>
+    </div>
+
+    <!-- Bottom Controls Footer -->
+    <footer class="fixed bottom-0 left-0 right-0 z-20 p-2.5 sm:p-3.5 pointer-events-none">
+        <div class="max-w-5xl mx-auto flex justify-center">
+            <div class="glass-card pointer-events-auto rounded-2xl sm:rounded-3xl px-3 py-2 sm:px-4 sm:py-2.5 flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+                <!-- Play / Pause -->
+                <button id="btn-play-pause" type="button" onclick="toggleAnimation()" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-sm active:scale-95 transition-all">
+                    <span id="play-pause-icon">⏸️</span>
+                    <span id="play-pause-label">Jeda</span>
+                </button>
+
+                <!-- Divider -->
+                <div class="hidden sm:block w-px h-6 bg-slate-200"></div>
+
+                <!-- Module 1 Controls: Virus -->
+                <div id="controls-virus" class="flex flex-wrap items-center justify-center gap-2">
+                    <div class="flex items-center bg-slate-100 rounded-xl p-0.5">
+                        <button id="btn-virus-t4" type="button" onclick="setVirusType('t4')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold bg-emerald-600 text-white shadow-sm transition-all">Bakteriofag T4</button>
+                        <button id="btn-virus-corona" type="button" onclick="setVirusType('corona')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold text-slate-600 hover:text-emerald-700 transition-all">Coronavirus</button>
+                    </div>
+                    <div class="flex items-center gap-2 bg-emerald-50/90 border border-emerald-200/80 rounded-xl px-2.5 py-1.5">
+                        <button id="btn-bedah-toggle" type="button" onclick="toggleDissectVirus()" class="text-[11px] font-extrabold text-emerald-800 hover:text-emerald-600 whitespace-nowrap">🔪 Bedah Kapsid</button>
+                        <input id="slider-dissect" type="range" min="0" max="100" value="0" oninput="setVirusDissect(this.value)" class="bio-slider w-20 sm:w-28" aria-label="Slider Bedah Kapsid">
+                        <span id="dissect-val" class="text-[11px] font-extrabold text-emerald-700 w-8 text-right">0%</span>
+                    </div>
+                </div>
+
+                <!-- Module 2 Controls: Membran Plasma -->
+                <div id="controls-membran" class="hidden flex-wrap items-center justify-center gap-1.5">
+                    <button id="btn-trans-difusi" type="button" onclick="setTransportMode('difusi')" class="px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-emerald-600 text-white shadow-sm transition-all">Difusi Pasif</button>
+                    <button id="btn-trans-osmosis" type="button" onclick="setTransportMode('osmosis')" class="px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-slate-100 text-slate-700 hover:bg-emerald-50 transition-all">Osmosis (H₂O)</button>
+                    <button id="btn-trans-aktif" type="button" onclick="setTransportMode('aktif')" class="px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-slate-100 text-slate-700 hover:bg-emerald-50 transition-all">⚡ Transpor Aktif (Na⁺/K⁺)</button>
+                </div>
+
+                <!-- Module 3 Controls: Sintesis Protein -->
+                <div id="controls-sintesis" class="hidden flex-wrap items-center justify-center gap-2">
+                    <div class="flex items-center gap-2 bg-slate-100 rounded-xl px-2.5 py-1.5">
+                        <span class="text-[11px] font-extrabold text-slate-600">Kecepatan</span>
+                        <input id="slider-speed" type="range" min="0.5" max="2.5" step="0.1" value="1.0" oninput="setSynthesisSpeed(this.value)" class="bio-slider w-20 sm:w-24" aria-label="Kecepatan Translasi">
+                        <span id="speed-val" class="text-[11px] font-extrabold text-emerald-700 w-8">1.0x</span>
+                    </div>
+                    <button id="btn-xray-ribosom" type="button" onclick="toggleRibosomeXray()" class="px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-slate-100 text-slate-700 hover:bg-cyan-50 hover:text-cyan-700 transition-all">
+                        🩻 Mode X-Ray Ribosom
+                    </button>
+                </div>
+
+                <!-- Divider -->
+                <div class="hidden sm:block w-px h-6 bg-slate-200"></div>
+
+                <!-- Pins Toggle & Reset Camera -->
+                <div class="flex items-center gap-1.5">
+                    <button id="btn-toggle-pins" type="button" onclick="togglePins()" class="px-2.5 py-2 rounded-xl bg-emerald-100 text-emerald-800 hover:bg-emerald-200 text-xs font-extrabold transition-all active:scale-95" title="Tampilkan/Sembunyikan Pin Label">
+                        📍 Pin
+                    </button>
+                    <button type="button" onclick="resetCameraView()" class="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold transition-all active:scale-95" title="Reset Posisi Kamera (Tombol R)">
+                        🔄 Reset
+                    </button>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+    (function () {
+        'use strict';
+
+        // =====================================================================
+        // DATA KURIKULUM BIOLOGI SMA/MA + INTEGRASI AL-QUR'AN
+        // =====================================================================
+        const QURAN_DATA = {
+            virus: {
+                ref: 'QS. Al-Baqarah [2]: 26',
+                arabic: 'إِنَّ ٱللَّهَ لَا يَسْتَحْىِۦٓ أَن يَضْرِبَ مَثَلًا مَّا بَعُوضَةً فَمَا فَوْقَهَا ۚ فَأَمَّا ٱلَّذِينَ ءَامَنُوا۟ فَيَعْلَمُونَ أَنَّهُ ٱلْحَقُّ مِن رَّبِّهِمْ',
+                translation: '“Sesungguhnya Allah tidak segan membuat perumpamaan seekor nyamuk atau yang lebih kecil dari itu. Adapun orang-orang yang beriman, mereka tahu bahwa itu kebenaran dari Tuhan.”',
+                tadabbur: 'Virus berukuran sekitar 20–300 nanometer—jauh lebih kecil dari nyamuk bahkan bakteri—namun memiliki arsitektur kapsid geometris (ikosahedral) dan kode genetik DNA/RNA yang sangat presisi. Ayat ini mengingatkan bahwa pada makhluk super-mikroskopis sekalipun tersimpan tanda kebesaran dan ketelitian penciptaan Allah SWT.'
+            },
+            membran: {
+                ref: 'QS. Al-Furqan [25]: 53',
+                arabic: 'وَهُوَ ٱلَّذِى مَرَجَ ٱلْبَحْرَيْنِ هَـٰذَا عَذْبٌ فُرَاتٌ وَهَـٰذَا مِلْحٌ أُجَاجٌ وَجَعَلَ بَيْنَهُمَا بَرْزَخًا وَحِجْرًا مَّحْجُورًا',
+                translation: '“Dan Dialah yang membiarkan dua laut mengalir (berdampingan); yang ini tawar lagi segar dan yang lain sangat asin lagi pahit; dan Dia jadikan antara keduanya dinding dan batas yang tidak tembus.”',
+                tadabbur: 'Membran plasma berperan sebagai “barzakh” (sekat pemisah selektif-permeabel) di tingkat seluler. Ia memisahkan cairan ekstraseluler dan sitoplasma dengan komposisi ion yang sangat berbeda (Na⁺ tinggi di luar, K⁺ tinggi di dalam), namun tetap mengizinkan pertukaran zat esensial secara terukur melalui difusi, osmosis, dan pompa ion.'
+            },
+            sintesis: {
+                ref: 'QS. Al-Qamar [54]: 49',
+                arabic: 'إِنَّا كُلَّ شَىْءٍ خَلَقْنَـٰهُ بِقَدَرٍ',
+                translation: '“Sesungguhnya Kami menciptakan segala sesuatu menurut ukuran (ketentuan yang presisi).”',
+                tadabbur: 'Sintesis protein membuktikan ketelitian ukuran (qadar) di dalam setiap sel hidup. Setiap tiga basa nukleotida (kodon triplet) pada mRNA diterjemahkan secara tepat oleh ribosom dan tRNA menjadi satu asam amino spesifik. Kesalahan satu huruf saja dapat mengubah fungsi enzim atau hemoglobin—menunjukkan betapa teraturnya hukum biologi ciptaan Allah.'
+            }
+        };
+
+        const MODULE_PINS = {
+            virus_t4: [
+                {
+                    id: 'v-kapsid', badge: 'Bagian 1', nickname: 'Kepala Ikosahedral',
+                    title: 'Kapsid Protein (Kepala)',
+                    desc: 'Selubung protein berbentuk polihedral 20 sisi (ikosahedral) yang tersusun atas subunit kapsomer. Berfungsi melindungi materi genetik DNA dari kerusakan fisik, sinar UV, dan enzim nuklease.',
+                    fact: 'Bentuk ikosahedral adalah struktur paling efisien di alam untuk mengemas volume DNA terbesar dengan jumlah protein seminimal mungkin.',
+                    quiz: 'Manakah bagian Bakteriofag T4 yang tersusun dari protein kapsomer berbentuk ikosahedral untuk melindungi DNA?',
+                    pos: new THREE.Vector3(1.55, 2.35, 0.9)
+                },
+                {
+                    id: 'v-dna', badge: 'Bagian 2', nickname: 'Materi Genetik',
+                    title: 'DNA Untai Ganda (dsDNA)',
+                    desc: 'Molekul asam nukleat terpilin padat di dalam kapsid yang menyimpan instruksi genetik untuk membajak sel bakteri inang (E. coli) agar memproduksi ratusan virus baru.',
+                    fact: 'Geser slider "Bedah Kapsid" untuk melihat untai DNA yang terkemas dengan tekanan internal sangat tinggi di dalam kepala fag!',
+                    quiz: 'Tunjukkan lokasi materi genetik (dsDNA) yang menyimpan kode replikasi Bakteriofag T4!',
+                    pos: new THREE.Vector3(0.0, 2.05, 0.15)
+                },
+                {
+                    id: 'v-leher', badge: 'Bagian 3', nickname: 'Konektor',
+                    title: 'Leher (Collar)',
+                    desc: 'Cincin protein penghubung antara kepala kapsid dan selubung ekor. Menjadi gerbang keluarnya DNA menuju saluran ekor saat infeksi berlangsung.',
+                    fact: 'Leher fag memiliki protein portal khusus yang bertindak seperti motor molekuler saat memompa DNA masuk ke kapsid baru.',
+                    quiz: 'Bagian penghubung antara kepala kapsid dengan selubung ekor disebut?',
+                    pos: new THREE.Vector3(-0.75, 0.35, 0.45)
+                },
+                {
+                    id: 'v-ekor', badge: 'Bagian 4', nickname: 'Injektor Kontraktil',
+                    title: 'Selubung Ekor Heliks (Tail Sheath)',
+                    desc: 'Tabung protein kontraktil yang melingkari sumbu ekor berongga. Saat menginfeksi bakteri, selubung ini berkontraksi seperti jarum suntik untuk menyuntikkan DNA ke dalam sitoplasma inang.',
+                    fact: 'Mekanisme injeksi Bakteriofag T4 hanya berlangsung dalam hitungan milidetik dengan gaya tekan molekuler yang luar biasa.',
+                    quiz: 'Struktur manakah yang berkontraksi seperti jarum suntik untuk menyuntikkan DNA virus ke sel bakteri?',
+                    pos: new THREE.Vector3(0.85, -1.05, 0.55)
+                },
+                {
+                    id: 'v-serabut', badge: 'Bagian 5', nickname: 'Sensor Reseptor',
+                    title: 'Lempeng Dasar & Serabut Ekor',
+                    desc: 'Lempeng heksagonal dengan 6 serabut ekor bersendi yang berfungsi mengenali reseptor spesifik pada dinding sel bakteri inang (tahap adsorpsi) dan memicu pelepasan enzim lisozim.',
+                    fact: 'Bakteriofag hanya menyerang bakteri spesifik dan tidak menginfeksi sel manusia, sehingga kini diteliti sebagai “terapi fag” pengganti antibiotik.',
+                    quiz: 'Bagian manakah yang digunakan Bakteriofag T4 untuk mengenali reseptor dan menempel pada dinding sel bakteri?',
+                    pos: new THREE.Vector3(2.35, -2.65, 1.1)
+                }
+            ],
+            virus_corona: [
+                {
+                    id: 'c-spike', badge: 'Bagian 1', nickname: 'Glikoprotein S',
+                    title: 'Protein Spike (Mahkota)',
+                    desc: 'Tonjolan glikoprotein berbentuk paku/mahkota di permukaan amplop virus. Berfungsi mengikat reseptor ACE2 pada sel saluran pernapasan manusia sebagai “kunci” masuk ke dalam sel.',
+                    fact: 'Kata “Corona” berasal dari bahasa Latin yang berarti mahkota, merujuk pada cincin Protein Spike yang tampak di bawah mikroskop elektron.',
+                    quiz: 'Struktur manakah yang berperan sebagai “kunci” pengikat reseptor sel inang dan memberi bentuk mahkota pada Coronavirus?',
+                    pos: new THREE.Vector3(2.25, 1.95, 1.1)
+                },
+                {
+                    id: 'c-amplop', badge: 'Bagian 2', nickname: 'Lipid Bilayer',
+                    title: 'Amplop Lipid (Envelope)',
+                    desc: 'Lapisan ganda lemak (fosfolipid) yang membungkus bagian dalam virus. Diperoleh dari membran sel inang saat virus keluar melalui proses budding (pertunasan).',
+                    fact: 'Sabun dan alkohol 70% sangat efektif melumpuhkan Coronavirus karena mampu melarutkan amplop lipid ini hingga virus pecah!',
+                    quiz: 'Lapisan ganda lemak pelindung terluar yang dapat dilarutkan oleh sabun saat mencuci tangan adalah?',
+                    pos: new THREE.Vector3(-1.95, 0.85, 1.15)
+                },
+                {
+                    id: 'c-rna', badge: 'Bagian 3', nickname: 'Genom Virus',
+                    title: 'RNA Untai Tunggal (ssRNA)',
+                    desc: 'Materi genetik berupa untai tunggal RNA positif yang dapat langsung dibaca oleh ribosom sel inang untuk memproduksi protein virus. Gunakan slider Bedah Kapsid untuk melihatnya.',
+                    fact: 'Coronavirus memiliki genom RNA terpanjang di antara virus RNA lainnya (±30.000 nukleotida) dan dilengkapi enzim proofreading.',
+                    quiz: 'Tunjukkan materi genetik berupa RNA untai tunggal yang tersimpan di bagian inti Coronavirus!',
+                    pos: new THREE.Vector3(0.0, 0.1, 0.1)
+                },
+                {
+                    id: 'c-membran', badge: 'Bagian 4', nickname: 'Protein M & E',
+                    title: 'Protein Membran (M) & Amplop (E)',
+                    desc: 'Protein struktural yang tertanam di amplop lipid untuk menjaga bentuk lengkungan virus serta membantu perakitan partikel virus baru di dalam retikulum endoplasma inang.',
+                    fact: 'Protein M adalah protein paling melimpah pada struktur amplop Coronavirus.',
+                    quiz: 'Manakah protein struktural kecil yang tertanam pada amplop lipid untuk mempertahankan bentuk virus?',
+                    pos: new THREE.Vector3(1.55, -1.35, 1.25)
+                },
+                {
+                    id: 'c-nukleo', badge: 'Bagian 5', nickname: 'Protein N',
+                    title: 'Nukleokapsid Heliks',
+                    desc: 'Protein nukleokapsid (N) yang melilit dan menstabilkan untai panjang RNA di bagian dalam agar tidak kusut atau rusak sebelum bereplikasi di sitoplasma inang.',
+                    fact: 'Banyak alat tes cepat antigen mendeteksi keberadaan Protein Nukleokapsid (N) karena jumlahnya sangat melimpah saat infeksi aktif.',
+                    quiz: 'Protein bagian dalam yang melilit dan menstabilkan untai RNA disebut?',
+                    pos: new THREE.Vector3(-0.75, -0.55, 0.45)
+                }
+            ],
+            membran: [
+                {
+                    id: 'm-kepala', badge: 'Bagian 1', nickname: 'Suka Air',
+                    title: 'Kepala Fosfat Hidrofilik',
+                    desc: 'Bagian polar molekul fosfolipid yang bermuatan dan bersifat hidrofilik (suka air). Menghadap ke lingkungan berair di luar sel (ekstraseluler) dan di dalam sitoplasma (intraseluler).',
+                    fact: 'Sifat amfipatik fosfolipid membuat membran plasma mampu menutup diri secara spontan jika mengalami robekan mikroskopis.',
+                    quiz: 'Manakah bagian fosfolipid yang bersifat polar dan hidrofilik (menghadap cairan ekstraseluler & sitoplasma)?',
+                    pos: new THREE.Vector3(-4.2, 1.45, 1.3)
+                },
+                {
+                    id: 'm-ekor', badge: 'Bagian 2', nickname: 'Takut Air',
+                    title: 'Ekor Asam Lemak Hidrofobik',
+                    desc: 'Dua rantai asam lemak nonpolar yang bersifat hidrofobik (menolak air) di bagian tengah membran. Menciptakan penghalang alami terhadap ion bermuatan dan molekul polar besar.',
+                    fact: 'Molekul gas kecil nonpolar seperti O₂ dan CO₂ dapat melintasi lapisan ekor hidrofobik ini secara bebas melalui difusi sederhana.',
+                    quiz: 'Bagian interior membran yang bersifat nonpolar/hidrofobik dan menghalangi ion bermuatan lewat secara bebas adalah?',
+                    pos: new THREE.Vector3(-0.3, 0.05, 1.85)
+                },
+                {
+                    id: 'm-kanal', badge: 'Bagian 3', nickname: 'Transpor Pasif',
+                    title: 'Protein Kanal (Akuaporin)',
+                    desc: 'Protein integral transmembran yang membentuk pori hidrofilik menembus bilayer. Memfasilitasi osmosis molekul air (H₂O) dan difusi terfasilitasi tanpa memerlukan energi ATP.',
+                    fact: 'Satu saluran akuaporin mampu melewatkan hingga 3 miliar molekul air per detik secara selektif!',
+                    quiz: 'Tunjukkan protein transmembran berpori yang memfasilitasi jalannya air (osmosis) dan zat terlarut tanpa ATP!',
+                    pos: new THREE.Vector3(-2.3, 0.9, 0.2)
+                },
+                {
+                    id: 'm-pompa', badge: 'Bagian 4', nickname: 'Transpor Aktif (ATP)',
+                    title: 'Pompa Ion Na⁺/K⁺ (ATPase)',
+                    desc: 'Protein pembawa yang memompa 3 ion Na⁺ keluar sel dan 2 ion K⁺ masuk sel melawan gradien konsentrasi dengan memanfaatkan energi dari hidrolisis ATP menjadi ADP + Pi.',
+                    fact: 'Hampir 30% total energi ATP tubuh manusia (dan 60% di sel saraf otak) digunakan hanya untuk mengoperasikan Pompa Ion Na⁺/K⁺!',
+                    quiz: 'Protein manakah yang memerlukan energi ATP untuk memompa ion Na⁺ keluar dan K⁺ masuk melawan gradien konsentrasi?',
+                    pos: new THREE.Vector3(2.35, 0.9, 0.2)
+                },
+                {
+                    id: 'm-gliko', badge: 'Bagian 5', nickname: 'Fluid Mosaic',
+                    title: 'Glikoprotein & Kolesterol',
+                    desc: 'Rantai karbohidrat (glikoprotein) di permukaan luar berfungsi sebagai pengenal identitas sel/reseptor hormon, sedangkan kolesterol di antara ekor menjaga fluiditas membran pada suhu ekstrem.',
+                    fact: 'Golongan darah A, B, AB, dan O ditentukan oleh variasi pola rantai karbohidrat pada permukaan membran sel darah merah.',
+                    quiz: 'Manakah struktur karbohidrat permukaan luar yang berperan dalam pengenalan sel (reseptor)?',
+                    pos: new THREE.Vector3(4.2, 2.35, -0.6)
+                }
+            ],
+            sintesis: [
+                {
+                    id: 's-mrna', badge: 'Bagian 1', nickname: 'Pembawa Kode',
+                    title: 'Untai mRNA & Kodon Triplet',
+                    desc: 'RNA duta (messenger RNA) hasil transkripsi DNA di nukleus. Membawa urutan basa nitrogen (A, U, G, C) yang dibaca per tiga basa (kodon triplet) sebagai cetakan asam amino.',
+                    fact: 'Kodon AUG selalu menjadi “Kodon Start” (Metionin) yang menandai dimulainya proses translasi pada semua makhluk hidup.',
+                    quiz: 'Manakah untai asam nukleat pembawa kodon triplet (A, U, G, C) yang melintas di antara dua subunit ribosom?',
+                    pos: new THREE.Vector3(-3.8, -0.55, 0.4)
+                },
+                {
+                    id: 's-besar', badge: 'Bagian 2', nickname: 'Subunit 60S / 50S',
+                    title: 'Ribosom Subunit Besar',
+                    desc: 'Bagian atas ribosom yang memiliki situs A (Aminoasil), situs P (Peptidil), dan situs E (Exit), serta enzim peptidil transferase untuk menyambungkan ikatan peptida antar asam amino.',
+                    fact: 'Aktifkan "Mode X-Ray Ribosom" untuk mengintip bagaimana tRNA berpasangan dengan kodon di dalam situs A dan P!',
+                    quiz: 'Bagian ribosom manakah yang mengkatalisis pembentukan ikatan peptida dan memiliki saluran keluar polipeptida?',
+                    pos: new THREE.Vector3(1.85, 1.7, 0.9)
+                },
+                {
+                    id: 's-kecil', badge: 'Bagian 3', nickname: 'Subunit 40S / 30S',
+                    title: 'Ribosom Subunit Kecil',
+                    desc: 'Bagian bawah ribosom yang mengikat untai mRNA dan memastikan ketepatan pemasangan antara kodon mRNA dengan antikodon tRNA sebelum ikatan peptida dibentuk.',
+                    fact: 'Satu sel hati manusia dapat memiliki hingga 10 juta ribosom yang bekerja serentak memproduksi ribuan jenis protein.',
+                    quiz: 'Subunit ribosom manakah yang bertugas mengikat dan membaca urutan kodon pada untai mRNA?',
+                    pos: new THREE.Vector3(-1.45, -1.6, 0.9)
+                },
+                {
+                    id: 's-trna', badge: 'Bagian 4', nickname: 'Penerjemah Kodon',
+                    title: 'Molekul tRNA & Antikodon',
+                    desc: 'RNA transfer berbentuk seperti daun semanggi/huruf L. Ujung bawahnya memiliki 3 basa antikodon yang komplementer dengan kodon mRNA, sedangkan ujung atasnya membawa asam amino spesifik.',
+                    fact: 'Terdapat 61 kodon bermakna yang diterjemahkan oleh tRNA menjadi 20 jenis asam amino penyusun seluruh protein tubuh.',
+                    quiz: 'Molekul adaptif manakah yang memiliki antikodon dan bertugas mengangkut asam amino menuju ribosom?',
+                    pos: new THREE.Vector3(2.55, 0.55, 1.35)
+                },
+                {
+                    id: 's-poli', badge: 'Bagian 5', nickname: 'Produk Translasi',
+                    title: 'Rantai Polipeptida (Protein)',
+                    desc: 'Untaian asam amino yang saling terikat oleh ikatan peptida dan keluar dari terowongan ribosom. Rantai ini kemudian melipat (folding) menjadi protein fungsional seperti enzim, antibodi, atau kolagen.',
+                    fact: 'Ribosom eukariota merangkai sekitar 6–9 asam amino per detik; satu protein lengkap dapat selesai dalam kurang dari satu menit!',
+                    quiz: 'Tunjukkan hasil akhir proses translasi berupa rantai asam amino yang memanjang keluar dari ribosom!',
+                    pos: new THREE.Vector3(-0.35, 3.35, 0.2)
+                }
+            ]
+        };
+
+        // =====================================================================
+        // STATE GLOBAL
+        // =====================================================================
+        let scene, camera, renderer, controls, clock;
+        let moduleGroup = null;
+        let ambientParticles = null;
+        let isAnimating = true;
+        let showPins = true;
+        let currentModuleKey = 'virus';
+        window.currentModuleKey = currentModuleKey;
+
+        // Module 1 state
+        let virusType = 't4';
+        let virusDissectTarget = 0;
+        let virusDissectCurrent = 0;
+        let virusRefs = {};
+
+        // Module 2 state
+        let transportMode = 'difusi';
+        let membranRefs = {};
+
+        // Module 3 state
+        let synthesisSpeed = 1.0;
+        let ribosomeXray = false;
+        let sintesisRefs = {};
+
+        // Camera smooth lerp state
+        const camPresets = {
+            virus: { pos: new THREE.Vector3(0, 0.4, 9.8), target: new THREE.Vector3(0, 0.0, 0) },
+            membran: { pos: new THREE.Vector3(0.4, 2.7, 11.2), target: new THREE.Vector3(0, 0.2, 0) },
+            sintesis: { pos: new THREE.Vector3(0.3, 1.2, 10.6), target: new THREE.Vector3(0, 0.5, 0) }
+        };
+        let camLerpActive = false;
+        let camGoalPos = new THREE.Vector3(0, 0.4, 9.8);
+        let camGoalTarget = new THREE.Vector3(0, 0, 0);
+
+        // Pin & Quiz state
+        let activePinElements = [];
+        let activePinId = null;
+        let quizActive = false;
+        let quizQuestions = [];
+        let quizIndex = 0;
+        let quizScore = 0;
+        let quizAnswered = false;
+        let toastTimer = null;
+
+        // =====================================================================
+        // INISIALISASI THREE.JS
+        // =====================================================================
+        function initThree() {
+            const container = document.getElementById('canvas-container');
+            scene = new THREE.Scene();
+            scene.fog = new THREE.FogExp2(0x04151c, 0.022);
+
+            camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 120);
+            camera.position.copy(camPresets.virus.pos);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.outputEncoding = THREE.sRGBEncoding;
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.15;
+            container.appendChild(renderer.domElement);
+
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.065;
+            controls.minDistance = 4.2;
+            controls.maxDistance = 22;
+            controls.maxPolarAngle = Math.PI * 0.92;
+            controls.addEventListener('start', () => { camLerpActive = false; });
+
+            // Studio Molecular Lighting
+            const hemi = new THREE.HemisphereLight(0xffffff, 0xc7d2fe, 1.1);
+            scene.add(hemi);
+
+            const keyLight = new THREE.DirectionalLight(0xffffff, 1.25);
+            keyLight.position.set(8, 12, 10);
+            scene.add(keyLight);
+
+            const fillLight = new THREE.DirectionalLight(0x34d399, 0.55);
+            fillLight.position.set(-10, -4, 6);
+            scene.add(fillLight);
+
+            const rimLight = new THREE.PointLight(0x38bdf8, 1.1, 35);
+            rimLight.position.set(-4, 6, -9);
+            scene.add(rimLight);
+
+            createAmbientBioParticles();
+
+            clock = new THREE.Clock();
+            window.addEventListener('resize', onWindowResize);
+
+            switchModule('virus');
+            animate();
+        }
+
+        function createAmbientBioParticles() {
+            const count = 140;
+            const geo = new THREE.BufferGeometry();
+            const pos = new Float32Array(count * 3);
+            for (let i = 0; i < count; i++) {
+                pos[i * 3] = (Math.random() - 0.5) * 32;
+                pos[i * 3 + 1] = (Math.random() - 0.5) * 22;
+                pos[i * 3 + 2] = (Math.random() - 0.5) * 26 - 4;
+            }
+            geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+            const mat = new THREE.PointsMaterial({
+                color: 0x6ee7b7,
+                size: 0.09,
+                transparent: true,
+                opacity: 0.38
+            });
+            ambientParticles = new THREE.Points(geo, mat);
+            scene.add(ambientParticles);
+        }
+
+        // =====================================================================
+        // CLEAN GPU DISPOSE HELPER
+        // =====================================================================
+        function disposeObject3D(root) {
+            if (!root) return;
+            root.traverse((obj) => {
+                if (obj.geometry) obj.geometry.dispose();
+                if (obj.material) {
+                    if (Array.isArray(obj.material)) {
+                        obj.material.forEach((m) => {
+                            if (m.map) m.map.dispose();
+                            m.dispose();
+                        });
+                    } else {
+                        if (obj.material.map) obj.material.map.dispose();
+                        obj.material.dispose();
+                    }
+                }
+            });
+            if (root.parent) root.parent.remove(root);
+        }
+
+        // =====================================================================
+        // MODUL 1: STRUKTUR VIRUS (BAKTERIOFAG T4 & CORONAVIRUS)
+        // =====================================================================
+        function buildSplitIcosahedron(radius, colorHex, emissiveHex) {
+            const srcGeo = new THREE.IcosahedronGeometry(radius, 0);
+            const nonIndexed = srcGeo.index ? srcGeo.toNonIndexed() : srcGeo;
+            const posAttr = nonIndexed.attributes.position;
+
+            const leftVerts = [];
+            const rightVerts = [];
+            for (let i = 0; i < posAttr.count; i += 3) {
+                const ax = posAttr.getX(i), ay = posAttr.getY(i), az = posAttr.getZ(i);
+                const bx = posAttr.getX(i + 1), by = posAttr.getY(i + 1), bz = posAttr.getZ(i + 1);
+                const cx = posAttr.getX(i + 2), cy = posAttr.getY(i + 2), cz = posAttr.getZ(i + 2);
+                const avgX = (ax + bx + cx) / 3;
+                const target = avgX < 0 ? leftVerts : rightVerts;
+                target.push(ax, ay, az, bx, by, bz, cx, cy, cz);
+            }
+            srcGeo.dispose();
+            if (nonIndexed !== srcGeo) nonIndexed.dispose();
+
+            function makeHalf(verts) {
+                const g = new THREE.BufferGeometry();
+                g.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+                g.computeVertexNormals();
+                const grp = new THREE.Group();
+                const mat = new THREE.MeshPhysicalMaterial({
+                    color: colorHex,
+                    emissive: emissiveHex,
+                    emissiveIntensity: 0.18,
+                    roughness: 0.28,
+                    metalness: 0.12,
+                    clearcoat: 0.5,
+                    side: THREE.DoubleSide
+                });
+                const mesh = new THREE.Mesh(g, mat);
+                grp.add(mesh);
+
+                const edgesGeo = new THREE.EdgesGeometry(g);
+                const lineMat = new THREE.LineBasicMaterial({ color: 0xa7f3d0, transparent: true, opacity: 0.75 });
+                grp.add(new THREE.LineSegments(edgesGeo, lineMat));
+                return grp;
+            }
+
+            return { left: makeHalf(leftVerts), right: makeHalf(rightVerts) };
+        }
+
+        function buildVirusModule() {
+            virusRefs = {};
+            const root = new THREE.Group();
+
+            if (virusType === 't4') {
+                // 1. Icosahedral Capsid Head (split left/right for Bedah Kapsid)
+                const headGroup = new THREE.Group();
+                headGroup.position.set(0, 2.05, 0);
+                headGroup.scale.set(0.95, 1.18, 0.95);
+                const halves = buildSplitIcosahedron(1.55, 0x10b981, 0x064e3b);
+                headGroup.add(halves.left, halves.right);
+                root.add(headGroup);
+
+                // 2. Inner Coiled dsDNA (glowing double helix inside head)
+                const dnaGroup = new THREE.Group();
+                dnaGroup.position.set(0, 2.05, 0);
+                const strandPts1 = [];
+                const strandPts2 = [];
+                const turns = 5.5;
+                for (let i = 0; i <= 90; i++) {
+                    const t = i / 90;
+                    const angle = t * Math.PI * 2 * turns;
+                    const y = (t - 0.5) * 2.2;
+                    const envR = Math.sin(t * Math.PI) * 0.72 + 0.12;
+                    strandPts1.push(new THREE.Vector3(Math.cos(angle) * envR, y, Math.sin(angle) * envR));
+                    strandPts2.push(new THREE.Vector3(Math.cos(angle + Math.PI) * envR, y, Math.sin(angle + Math.PI) * envR));
+                }
+                const dnaMat1 = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.65, roughness: 0.25 });
+                const dnaMat2 = new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xd97706, emissiveIntensity: 0.65, roughness: 0.25 });
+                dnaGroup.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(strandPts1), 96, 0.065, 8, false), dnaMat1));
+                dnaGroup.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(strandPts2), 96, 0.065, 8, false), dnaMat2));
+                // Base pair rungs
+                const rungMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, emissive: 0xf59e0b, emissiveIntensity: 0.4 });
+                for (let i = 6; i < 86; i += 5) {
+                    const p1 = strandPts1[i];
+                    const p2 = strandPts2[i];
+                    const dist = p1.distanceTo(p2);
+                    const rung = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, dist, 6), rungMat);
+                    rung.position.copy(p1).add(p2).multiplyScalar(0.5);
+                    rung.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), p2.clone().sub(p1).normalize());
+                    dnaGroup.add(rung);
+                }
+                root.add(dnaGroup);
+
+                // 3. Collar (Leher)
+                const collarMat = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.3, metalness: 0.25 });
+                const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.24, 6), collarMat);
+                collar.position.set(0, 0.32, 0);
+                root.add(collar);
+                const neckPin = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.35, 12), collarMat);
+                neckPin.position.set(0, 0.48, 0);
+                root.add(neckPin);
+
+                // 4. Helical Tail Sheath + Inner Core Tube
+                const coreTube = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.18, 0.18, 2.65, 16),
+                    new THREE.MeshStandardMaterial({ color: 0x7dd3fc, emissive: 0x0369a1, emissiveIntensity: 0.35 })
+                );
+                coreTube.position.set(0, -1.05, 0);
+                root.add(coreTube);
+
+                const sheathGroup = new THREE.Group();
+                const ringMat = new THREE.MeshStandardMaterial({ color: 0x14b8a6, roughness: 0.32, metalness: 0.18 });
+                for (let i = 0; i < 11; i++) {
+                    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.095, 10, 18), ringMat);
+                    ring.rotation.x = Math.PI / 2;
+                    ring.position.y = 0.02 - i * 0.21;
+                    sheathGroup.add(ring);
+                }
+                root.add(sheathGroup);
+
+                // 5. Hexagonal Baseplate + Tail Pins
+                const baseMat = new THREE.MeshStandardMaterial({ color: 0x0f766e, roughness: 0.3, metalness: 0.3 });
+                const baseplate = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.68, 0.26, 6), baseMat);
+                baseplate.position.set(0, -2.35, 0);
+                root.add(baseplate);
+
+                const spikeMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.25 });
+                for (let i = 0; i < 6; i++) {
+                    const a = (i / 6) * Math.PI * 2;
+                    const sp = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.36, 8), spikeMat);
+                    sp.rotation.x = Math.PI;
+                    sp.position.set(Math.cos(a) * 0.56, -2.62, Math.sin(a) * 0.56);
+                    root.add(sp);
+                }
+
+                // 6. Six Articulated Tail Fibers
+                const fibers = [];
+                const legMat = new THREE.MeshStandardMaterial({ color: 0x34d399, roughness: 0.35, metalness: 0.2 });
+                const jointMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.25 });
+                for (let i = 0; i < 6; i++) {
+                    const angle = (i / 6) * Math.PI * 2 + Math.PI / 6;
+                    const fiberPivot = new THREE.Group();
+                    fiberPivot.position.set(Math.cos(angle) * 0.65, -2.35, Math.sin(angle) * 0.65);
+                    fiberPivot.rotation.y = -angle;
+
+                    // Upper segment (angled up and outward)
+                    const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1.55, 8), legMat);
+                    upper.position.set(0.72, 0.28, 0);
+                    upper.rotation.z = -1.18;
+                    fiberPivot.add(upper);
+
+                    // Knee joint
+                    const knee = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 10), jointMat);
+                    knee.position.set(1.42, 0.54, 0);
+                    fiberPivot.add(knee);
+
+                    // Lower segment (angled steeply down)
+                    const lower = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.025, 2.25, 8), legMat);
+                    lower.position.set(1.88, -0.48, 0);
+                    lower.rotation.z = 0.42;
+                    fiberPivot.add(lower);
+
+                    // Foot tip
+                    const foot = new THREE.Mesh(new THREE.SphereGeometry(0.065, 8, 8), jointMat);
+                    foot.position.set(2.34, -1.5, 0);
+                    fiberPivot.add(foot);
+
+                    root.add(fiberPivot);
+                    fibers.push(fiberPivot);
+                }
+
+                virusRefs = {
+                    type: 't4',
+                    leftHalf: halves.left,
+                    rightHalf: halves.right,
+                    dnaGroup,
+                    fibers,
+                    root
+                };
+            } else {
+                // CORONAVIRUS (SARS-CoV-2)
+                const radius = 2.05;
+                const leftHalf = new THREE.Group();
+                const rightHalf = new THREE.Group();
+
+                const envOuterMat = new THREE.MeshPhysicalMaterial({
+                    color: 0x0f766e,
+                    emissive: 0x042f2e,
+                    emissiveIntensity: 0.25,
+                    roughness: 0.42,
+                    metalness: 0.08,
+                    clearcoat: 0.35,
+                    side: THREE.DoubleSide
+                });
+                const envInnerMat = new THREE.MeshStandardMaterial({
+                    color: 0x134e4a,
+                    roughness: 0.6,
+                    side: THREE.BackSide
+                });
+
+                // Right hemisphere (x >= 0): phi from -PI/2 to PI/2
+                const rightShell = new THREE.Mesh(new THREE.SphereGeometry(radius, 36, 24, -Math.PI / 2, Math.PI), envOuterMat);
+                const rightInner = new THREE.Mesh(new THREE.SphereGeometry(radius - 0.14, 32, 20, -Math.PI / 2, Math.PI), envInnerMat);
+                // Rim ring for clean cross-section
+                const rimMat = new THREE.MeshStandardMaterial({ color: 0x5eead4, roughness: 0.4, side: THREE.DoubleSide });
+                const rightRim = new THREE.Mesh(new THREE.RingGeometry(radius - 0.14, radius, 40), rimMat);
+                rightRim.rotation.y = Math.PI / 2;
+                rightHalf.add(rightShell, rightInner, rightRim);
+
+                // Left hemisphere (x < 0): phi from PI/2 to 3*PI/2
+                const leftShell = new THREE.Mesh(new THREE.SphereGeometry(radius, 36, 24, Math.PI / 2, Math.PI), envOuterMat);
+                const leftInner = new THREE.Mesh(new THREE.SphereGeometry(radius - 0.14, 32, 20, Math.PI / 2, Math.PI), envInnerMat);
+                const leftRim = new THREE.Mesh(new THREE.RingGeometry(radius - 0.14, radius, 40), rimMat);
+                leftRim.rotation.y = -Math.PI / 2;
+                leftHalf.add(leftShell, leftInner, leftRim);
+
+                // Crown Spike Proteins (S) distributed via Fibonacci sphere
+                const spikeCount = 30;
+                const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+                const spikeStemMat = new THREE.MeshStandardMaterial({ color: 0xf43f5e, roughness: 0.32 });
+                const spikeHeadMat = new THREE.MeshStandardMaterial({ color: 0xfb7185, emissive: 0xbe123c, emissiveIntensity: 0.25, roughness: 0.28 });
+
+                for (let i = 0; i < spikeCount; i++) {
+                    const y = 1 - (i / (spikeCount - 1)) * 2;
+                    const r = Math.sqrt(1 - y * y);
+                    const theta = goldenAngle * i;
+                    const dir = new THREE.Vector3(Math.cos(theta) * r, y, Math.sin(theta) * r).normalize();
+
+                    const spikeGrp = new THREE.Group();
+                    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.055, 0.52, 8), spikeStemMat);
+                    stem.position.y = 0.24;
+                    spikeGrp.add(stem);
+
+                    // Trimeric club head (3 lobes)
+                    for (let k = 0; k < 3; k++) {
+                        const ka = (k / 3) * Math.PI * 2;
+                        const lobe = new THREE.Mesh(new THREE.SphereGeometry(0.145, 10, 10), spikeHeadMat);
+                        lobe.position.set(Math.cos(ka) * 0.095, 0.54, Math.sin(ka) * 0.095);
+                        spikeGrp.add(lobe);
+                    }
+
+                    spikeGrp.position.copy(dir).multiplyScalar(radius - 0.04);
+                    spikeGrp.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+
+                    if (dir.x >= 0) rightHalf.add(spikeGrp);
+                    else leftHalf.add(spikeGrp);
+                }
+
+                // Membrane (M) & Envelope (E) Proteins
+                const mMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.3 });
+                const eMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.3 });
+                for (let i = 0; i < 42; i++) {
+                    const y = 1 - ((i + 0.5) / 42) * 2;
+                    const r = Math.sqrt(1 - y * y);
+                    const theta = goldenAngle * (i + 17);
+                    const dir = new THREE.Vector3(Math.cos(theta) * r, y, Math.sin(theta) * r).normalize();
+                    const stud = new THREE.Mesh(
+                        new THREE.CylinderGeometry(0.065, 0.065, 0.24, 8),
+                        i % 4 === 0 ? eMat : mMat
+                    );
+                    stud.position.copy(dir).multiplyScalar(radius);
+                    stud.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+                    if (dir.x >= 0) rightHalf.add(stud);
+                    else leftHalf.add(stud);
+                }
+
+                // Inner Helical ssRNA + Nucleocapsid Protein Beads
+                const rnaGroup = new THREE.Group();
+                const rnaPts = [];
+                const totalSteps = 120;
+                for (let i = 0; i <= totalSteps; i++) {
+                    const t = i / totalSteps;
+                    const phi = t * Math.PI * 9;
+                    const lat = (t - 0.5) * Math.PI * 0.85;
+                    const rad = 1.12 * Math.cos(lat) + 0.22 * Math.sin(phi * 2);
+                    rnaPts.push(new THREE.Vector3(
+                        Math.cos(phi) * rad,
+                        Math.sin(lat) * 1.18,
+                        Math.sin(phi) * rad
+                    ));
+                }
+                const rnaCurve = new THREE.CatmullRomCurve3(rnaPts);
+                const rnaMesh = new THREE.Mesh(
+                    new THREE.TubeGeometry(rnaCurve, 140, 0.075, 8, false),
+                    new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xca8a04, emissiveIntensity: 0.55, roughness: 0.25 })
+                );
+                rnaGroup.add(rnaMesh);
+
+                const nBeadMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.35, roughness: 0.25 });
+                for (let i = 0; i < 28; i++) {
+                    const pt = rnaCurve.getPoint(i / 27);
+                    const bead = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 10), nBeadMat);
+                    bead.position.copy(pt);
+                    rnaGroup.add(bead);
+                }
+
+                root.add(leftHalf, rightHalf, rnaGroup);
+                virusRefs = {
+                    type: 'corona',
+                    leftHalf,
+                    rightHalf,
+                    dnaGroup: rnaGroup,
+                    fibers: [],
+                    root
+                };
+            }
+
+            return root;
+        }
+
+        // =====================================================================
+        // MODUL 2: MEMBRAN PLASMA & TRANSPOR MEMBRAN
+        // =====================================================================
+        function buildMembranModule() {
+            const root = new THREE.Group();
+
+            // Phospholipid Bilayer Grid (skipping pores at x = -2.3 and x = +2.35)
+            const headGeo = new THREE.SphereGeometry(0.24, 14, 14);
+            const headMatTop = new THREE.MeshPhysicalMaterial({ color: 0x10b981, emissive: 0x064e3b, emissiveIntensity: 0.2, roughness: 0.25, clearcoat: 0.45 });
+            const headMatBot = new THREE.MeshPhysicalMaterial({ color: 0x14b8a6, emissive: 0x115e59, emissiveIntensity: 0.2, roughness: 0.25, clearcoat: 0.45 });
+            const tailMat = new THREE.MeshStandardMaterial({ color: 0xfcd34d, roughness: 0.5 });
+            const cholMat = new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0x9a3412, emissiveIntensity: 0.25, roughness: 0.35 });
+
+            const tailGeo = new THREE.CylinderGeometry(0.038, 0.032, 0.92, 6);
+            const cholGeo = new THREE.BoxGeometry(0.12, 0.55, 0.22);
+
+            const cols = 15;
+            const rows = 5;
+            const spacingX = 0.66;
+            const spacingZ = 0.68;
+
+            for (let c = 0; c < cols; c++) {
+                for (let r = 0; r < rows; r++) {
+                    const x = (c - (cols - 1) / 2) * spacingX;
+                    const z = (r - (rows - 1) / 2) * spacingZ;
+
+                    // Leave pockets for Channel Protein (-2.3, 0) & Ion Pump (+2.35, 0)
+                    const dChannel = Math.hypot(x - (-2.3), z);
+                    const dPump = Math.hypot(x - 2.35, z);
+                    if (dChannel < 1.15 || dPump < 1.2) continue;
+
+                    // Top leaflet (extracellular)
+                    const hTop = new THREE.Mesh(headGeo, headMatTop);
+                    hTop.position.set(x, 1.18, z);
+                    root.add(hTop);
+
+                    const t1 = new THREE.Mesh(tailGeo, tailMat);
+                    t1.position.set(x - 0.07, 0.56, z);
+                    t1.rotation.z = 0.08;
+                    const t2 = new THREE.Mesh(tailGeo, tailMat);
+                    t2.position.set(x + 0.07, 0.56, z);
+                    t2.rotation.z = -0.1;
+                    root.add(t1, t2);
+
+                    // Bottom leaflet (intracellular)
+                    const hBot = new THREE.Mesh(headGeo, headMatBot);
+                    hBot.position.set(x, -1.18, z);
+                    root.add(hBot);
+
+                    const b1 = new THREE.Mesh(tailGeo, tailMat);
+                    b1.position.set(x - 0.07, -0.56, z);
+                    b1.rotation.z = -0.08;
+                    const b2 = new THREE.Mesh(tailGeo, tailMat);
+                    b2.position.set(x + 0.07, -0.56, z);
+                    b2.rotation.z = 0.1;
+                    root.add(b1, b2);
+
+                    // Occasional Cholesterol wedged between tails
+                    if ((c + r) % 4 === 0 && r > 0 && r < rows - 1) {
+                        const chol = new THREE.Mesh(cholGeo, cholMat);
+                        chol.position.set(x + 0.28, (c % 2 === 0 ? 0.55 : -0.55), z);
+                        chol.rotation.z = 0.15;
+                        root.add(chol);
+                    }
+                }
+            }
+
+            // Glycoprotein Carbohydrate Chains on extracellular surface
+            const glycoMat = new THREE.MeshStandardMaterial({ color: 0xa78bfa, emissive: 0x5b21b6, emissiveIntensity: 0.3, roughness: 0.3 });
+            const glycoPositions = [
+                new THREE.Vector3(4.2, 1.38, -0.6),
+                new THREE.Vector3(-4.1, 1.38, -0.7)
+            ];
+            glycoPositions.forEach((basePos) => {
+                const chain = new THREE.Group();
+                chain.position.copy(basePos);
+                for (let k = 0; k < 5; k++) {
+                    const hex = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.09, 6), glycoMat);
+                    hex.position.set(Math.sin(k * 0.7) * 0.18, k * 0.26, Math.cos(k * 0.5) * 0.1);
+                    hex.rotation.x = Math.PI / 2;
+                    chain.add(hex);
+                }
+                // Side branch
+                for (let k = 1; k <= 2; k++) {
+                    const hex = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.09, 6), glycoMat);
+                    hex.position.set(0.24 + k * 0.2, 0.52 + k * 0.2, 0.15);
+                    hex.rotation.x = Math.PI / 2;
+                    chain.add(hex);
+                }
+                root.add(chain);
+            });
+
+            // 1. Transmembrane Channel Protein / Aquaporin (Left: x = -2.3)
+            const channelGroup = new THREE.Group();
+            channelGroup.position.set(-2.3, 0, 0);
+            const chanMat = new THREE.MeshPhysicalMaterial({
+                color: 0x0ea5e9,
+                emissive: 0x0369a1,
+                emissiveIntensity: 0.25,
+                roughness: 0.28,
+                clearcoat: 0.5
+            });
+            for (let i = 0; i < 6; i++) {
+                const a = (i / 6) * Math.PI * 2;
+                const helix = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 3.05, 14), chanMat);
+                helix.position.set(Math.cos(a) * 0.62, 0, Math.sin(a) * 0.62);
+                channelGroup.add(helix);
+            }
+            // Inner glowing aqueous pore
+            const poreGlow = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.36, 0.36, 3.12, 16, 1, true),
+                new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.22, side: THREE.DoubleSide })
+            );
+            channelGroup.add(poreGlow);
+            root.add(channelGroup);
+
+            // 2. Active Transport Ion Pump Na+/K+ ATPase (Right: x = +2.35)
+            const pumpGroup = new THREE.Group();
+            pumpGroup.position.set(2.35, 0, 0);
+            const pumpMat = new THREE.MeshPhysicalMaterial({
+                color: 0x8b5cf6,
+                emissive: 0x4c1d95,
+                emissiveIntensity: 0.28,
+                roughness: 0.25,
+                clearcoat: 0.55
+            });
+            const pumpLobeLeft = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 3.15, 16), pumpMat);
+            pumpLobeLeft.position.set(-0.46, 0, 0);
+            const pumpLobeRight = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 3.15, 16), pumpMat);
+            pumpLobeRight.position.set(0.46, 0, 0);
+            const pumpBack = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 3.0, 14), pumpMat);
+            pumpBack.position.set(0, 0, -0.48);
+            pumpGroup.add(pumpLobeLeft, pumpLobeRight, pumpBack);
+            root.add(pumpGroup);
+
+            // ATP Energy Orb (for Active Transport)
+            const atpGroup = new THREE.Group();
+            const atpCore = new THREE.Mesh(
+                new THREE.OctahedronGeometry(0.28, 1),
+                new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xf59e0b, emissiveIntensity: 0.95, roughness: 0.2 })
+            );
+            const atpHalo = new THREE.Mesh(
+                new THREE.SphereGeometry(0.45, 14, 14),
+                new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.28 })
+            );
+            atpGroup.add(atpCore, atpHalo);
+            atpGroup.position.set(2.35, -2.4, 0.85);
+            atpGroup.visible = false;
+            root.add(atpGroup);
+
+            // Dynamic Molecules Pool (Solutes, Water H2O, Na+, K+)
+            const molecules = [];
+            const waterGroupGeo = new THREE.SphereGeometry(0.14, 10, 10);
+            const hGeo = new THREE.SphereGeometry(0.085, 8, 8);
+            const oMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.55 });
+            const hMat = new THREE.MeshStandardMaterial({ color: 0xe0f2fe, roughness: 0.2 });
+            const naMat = new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0xc2410c, emissiveIntensity: 0.6 });
+            const kMat = new THREE.MeshStandardMaterial({ color: 0xe879f9, emissive: 0xa21caf, emissiveIntensity: 0.6 });
+            const o2Mat = new THREE.MeshStandardMaterial({ color: 0x34d399, emissive: 0x059669, emissiveIntensity: 0.6 });
+
+            for (let i = 0; i < 34; i++) {
+                let mesh;
+                let role;
+                if (i < 14) {
+                    // Water molecule (H2O cluster)
+                    role = 'water';
+                    mesh = new THREE.Group();
+                    mesh.add(new THREE.Mesh(waterGroupGeo, oMat));
+                    const h1 = new THREE.Mesh(hGeo, hMat);
+                    h1.position.set(0.11, 0.09, 0);
+                    const h2 = new THREE.Mesh(hGeo, hMat);
+                    h2.position.set(-0.11, 0.09, 0);
+                    mesh.add(h1, h2);
+                } else if (i < 22) {
+                    role = 'solute';
+                    mesh = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 12), o2Mat);
+                } else if (i < 28) {
+                    role = 'na';
+                    mesh = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 12), naMat);
+                } else {
+                    role = 'k';
+                    mesh = new THREE.Mesh(new THREE.SphereGeometry(0.19, 12, 12), kMat);
+                }
+
+                const phase = Math.random();
+                const laneX = (Math.random() - 0.5) * 8.2;
+                const laneZ = (Math.random() - 0.5) * 2.4;
+                mesh.position.set(laneX, 2.5 + Math.random() * 1.4, laneZ);
+                root.add(mesh);
+
+                molecules.push({
+                    mesh,
+                    role,
+                    phase,
+                    speed: 0.22 + Math.random() * 0.16,
+                    laneX,
+                    laneZ
+                });
+            }
+
+            membranRefs = {
+                channelGroup,
+                poreGlow,
+                pumpGroup,
+                pumpLobeLeft,
+                pumpLobeRight,
+                atpGroup,
+                molecules
+            };
+
+            applyTransportModeVisuals();
+            return root;
+        }
+
+        function applyTransportModeVisuals() {
+            if (!membranRefs.molecules) return;
+            membranRefs.atpGroup.visible = (transportMode === 'aktif');
+            membranRefs.poreGlow.material.opacity = (transportMode === 'osmosis') ? 0.5 : 0.2;
+
+            membranRefs.molecules.forEach((m) => {
+                if (transportMode === 'difusi') {
+                    m.mesh.visible = (m.role === 'solute' || m.role === 'water');
+                } else if (transportMode === 'osmosis') {
+                    m.mesh.visible = (m.role === 'water' || m.role === 'k');
+                } else {
+                    m.mesh.visible = (m.role === 'na' || m.role === 'k');
+                }
+            });
+        }
+
+        // =====================================================================
+        // MODUL 3: SINTESIS PROTEIN (TRANSKRIPSI & TRANSLASI)
+        // =====================================================================
+        function buildSintesisModule() {
+            const root = new THREE.Group();
+
+            // 1. Ribosome Large Subunit (Top 60S)
+            const largeMat = new THREE.MeshPhysicalMaterial({
+                color: 0x0d9488,
+                emissive: 0x042f2e,
+                emissiveIntensity: 0.25,
+                roughness: 0.35,
+                metalness: 0.08,
+                clearcoat: 0.3,
+                transparent: ribosomeXray,
+                opacity: ribosomeXray ? 0.24 : 0.96,
+                depthWrite: !ribosomeXray
+            });
+            const largeGroup = new THREE.Group();
+            largeGroup.position.set(0, 1.35, 0);
+            const mainDome = new THREE.Mesh(new THREE.SphereGeometry(2.15, 32, 24), largeMat);
+            mainDome.scale.set(1.22, 0.88, 0.92);
+            largeGroup.add(mainDome);
+
+            const earLeft = new THREE.Mesh(new THREE.SphereGeometry(1.1, 20, 16), largeMat);
+            earLeft.position.set(-1.65, 0.25, 0.1);
+            largeGroup.add(earLeft);
+
+            const earRight = new THREE.Mesh(new THREE.SphereGeometry(1.05, 20, 16), largeMat);
+            earRight.position.set(1.6, 0.15, -0.1);
+            largeGroup.add(earRight);
+
+            // Exit tunnel visual ring
+            const tunnelRing = new THREE.Mesh(
+                new THREE.TorusGeometry(0.42, 0.07, 10, 20),
+                new THREE.MeshStandardMaterial({ color: 0x5eead4, emissive: 0x0d9488, emissiveIntensity: 0.5 })
+            );
+            tunnelRing.rotation.x = Math.PI / 2;
+            tunnelRing.position.set(-0.35, 1.78, 0);
+            largeGroup.add(tunnelRing);
+            root.add(largeGroup);
+
+            // 2. Ribosome Small Subunit (Bottom 40S)
+            const smallMat = new THREE.MeshPhysicalMaterial({
+                color: 0x0284c7,
+                emissive: 0x082f49,
+                emissiveIntensity: 0.28,
+                roughness: 0.35,
+                clearcoat: 0.3,
+                transparent: ribosomeXray,
+                opacity: ribosomeXray ? 0.22 : 0.96,
+                depthWrite: !ribosomeXray
+            });
+            const smallGroup = new THREE.Group();
+            smallGroup.position.set(0, -1.35, 0);
+            const smallBody = new THREE.Mesh(new THREE.SphereGeometry(1.55, 28, 20), smallMat);
+            smallBody.scale.set(1.48, 0.58, 0.85);
+            smallGroup.add(smallBody);
+            root.add(smallGroup);
+
+            // 3. mRNA Strand with Colored Codon Triplets (scrolling smoothly)
+            const mrnaGroup = new THREE.Group();
+            mrnaGroup.position.set(0, -0.52, 0.15);
+
+            // Continuous sugar-phosphate backbone
+            const backbone = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.085, 0.085, 16, 12),
+                new THREE.MeshStandardMaterial({ color: 0x94a3b8, emissive: 0x334155, emissiveIntensity: 0.3, roughness: 0.3 })
+            );
+            backbone.rotation.z = Math.PI / 2;
+            mrnaGroup.add(backbone);
+
+            // Nucleotide Base Teeth (A=Emerald, U=Rose, G=Amber, C=Sky)
+            const baseColors = [0x10b981, 0xf43f5e, 0xf59e0b, 0x38bdf8];
+            const baseGeo = new THREE.CylinderGeometry(0.065, 0.065, 0.44, 8);
+            const codonItems = [];
+            const totalBases = 36; // 12 codons
+            const baseSpacing = 0.42;
+            for (let i = 0; i < totalBases; i++) {
+                const mat = new THREE.MeshStandardMaterial({
+                    color: baseColors[(i * 7 + Math.floor(i / 3)) % 4],
+                    emissive: baseColors[(i * 7 + Math.floor(i / 3)) % 4],
+                    emissiveIntensity: 0.35,
+                    roughness: 0.25
+                });
+                const tooth = new THREE.Mesh(baseGeo, mat);
+                tooth.position.set((i - totalBases / 2) * baseSpacing, 0.24, 0);
+                mrnaGroup.add(tooth);
+                codonItems.push(tooth);
+            }
+            root.add(mrnaGroup);
+
+            // 4. Three Animated tRNA Molecules (docking at A-site, shifting to P-site, exiting E-site)
+            const aminoColors = [0xf43f5e, 0xf59e0b, 0x10b981, 0x38bdf8, 0xa855f7, 0xec4899];
+            const trnaList = [];
+
+            function createTRNA(aaColor) {
+                const g = new THREE.Group();
+                const bodyMat = new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0x854d0e, emissiveIntensity: 0.25, roughness: 0.35 });
+
+                // Vertical stem
+                const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 1.35, 10), bodyMat);
+                stem.position.y = 0.65;
+                g.add(stem);
+
+                // Side cloverleaf loops
+                const loopL = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.065, 8, 16), bodyMat);
+                loopL.position.set(-0.28, 0.65, 0);
+                const loopR = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.065, 8, 16), bodyMat);
+                loopR.position.set(0.28, 0.65, 0);
+                g.add(loopL, loopR);
+
+                // 3 Anticodon tips at bottom
+                const antiMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.55 });
+                for (let k = -1; k <= 1; k++) {
+                    const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.28, 8), antiMat);
+                    tip.position.set(k * 0.22, -0.08, 0);
+                    g.add(tip);
+                }
+
+                // Glowing Amino Acid Sphere on top
+                const aaSphere = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.27, 16, 16),
+                    new THREE.MeshStandardMaterial({ color: aaColor, emissive: aaColor, emissiveIntensity: 0.42, roughness: 0.2 })
+                );
+                aaSphere.position.set(0, 1.52, 0);
+                g.add(aaSphere);
+
+                return { group: g, aaSphere };
+            }
+
+            for (let i = 0; i < 3; i++) {
+                const t = createTRNA(aminoColors[i % aminoColors.length]);
+                root.add(t.group);
+                trnaList.push({ ...t, offset: i / 3 });
+            }
+
+            // 5. Growing Coiled Polypeptide Chain emerging from the top exit tunnel
+            const polyGroup = new THREE.Group();
+            polyGroup.position.set(-0.35, 1.85, 0);
+            const polyBeads = [];
+            const beadCount = 14;
+            for (let i = 0; i < beadCount; i++) {
+                const c = aminoColors[i % aminoColors.length];
+                const bead = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.23, 14, 14),
+                    new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.35, roughness: 0.22 })
+                );
+                polyGroup.add(bead);
+                polyBeads.push(bead);
+            }
+            root.add(polyGroup);
+
+            sintesisRefs = {
+                largeMat,
+                smallMat,
+                largeGroup,
+                smallGroup,
+                codonItems,
+                trnaList,
+                polyBeads,
+                scrollTime: 0
+            };
+
+            return root;
+        }
+
+        // =====================================================================
+        // SWITCH MODULE & UI SYNC
+        // =====================================================================
+        window.switchModule = function (key) {
+            if (!['virus', 'membran', 'sintesis'].includes(key)) key = 'virus';
+            currentModuleKey = key;
+            window.currentModuleKey = key;
+
+            closeInfoCard();
+            if (quizActive) toggleQuizMode(false);
+
+            // Dispose previous 3D module cleanly
+            if (moduleGroup) {
+                disposeObject3D(moduleGroup);
+                moduleGroup = null;
+            }
+
+            // Build selected module
+            if (key === 'virus') {
+                moduleGroup = buildVirusModule();
+            } else if (key === 'membran') {
+                moduleGroup = buildMembranModule();
+            } else {
+                moduleGroup = buildSintesisModule();
+            }
+            scene.add(moduleGroup);
+
+            // Update Tabs active styling (must include .text-white for lab-shared-sma.js)
+            ['virus', 'membran', 'sintesis'].forEach((k) => {
+                const tab = document.getElementById(`tab-${k}`);
+                if (!tab) return;
+                if (k === key) {
+                    tab.className = 'module-tab flex-1 lg:flex-none px-3 sm:px-4 py-2 rounded-xl text-xs font-extrabold transition-all whitespace-nowrap flex items-center justify-center gap-1.5 bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md';
+                } else {
+                    tab.className = 'module-tab flex-1 lg:flex-none px-3 sm:px-4 py-2 rounded-xl text-xs font-extrabold transition-all whitespace-nowrap flex items-center justify-center gap-1.5 text-slate-600 hover:bg-emerald-50 hover:text-emerald-700';
+                }
+            });
+
+            // Toggle footer module controls
+            document.getElementById('controls-virus').classList.toggle('hidden', key !== 'virus');
+            document.getElementById('controls-virus').classList.toggle('flex', key === 'virus');
+            document.getElementById('controls-membran').classList.toggle('hidden', key !== 'membran');
+            document.getElementById('controls-membran').classList.toggle('flex', key === 'membran');
+            document.getElementById('controls-sintesis').classList.toggle('hidden', key !== 'sintesis');
+            document.getElementById('controls-sintesis').classList.toggle('flex', key === 'sintesis');
+
+            // Update Quran Banner & Modal Content
+            syncQuranContent(key);
+            syncLiveStatus();
+            rebuildPins();
+            resetCameraView();
+        };
+
+        function getActivePinList() {
+            if (currentModuleKey === 'virus') {
+                return virusType === 't4' ? MODULE_PINS.virus_t4 : MODULE_PINS.virus_corona;
+            }
+            return MODULE_PINS[currentModuleKey] || [];
+        }
+
+        function syncQuranContent(key) {
+            const q = QURAN_DATA[key];
+            if (!q) return;
+            document.getElementById('quran-pill-ref').textContent = q.ref;
+            document.getElementById('quran-surah-badge').textContent = q.ref;
+            document.getElementById('quran-arabic').textContent = q.arabic;
+            document.getElementById('quran-translation').textContent = q.translation;
+            document.getElementById('quran-tadabbur').textContent = q.tadabbur;
+        }
+
+        function syncLiveStatus() {
+            const titleEl = document.getElementById('live-status-title');
+            const subEl = document.getElementById('live-status-sub');
+            if (currentModuleKey === 'virus') {
+                const name = virusType === 't4' ? 'Bakteriofag T4' : 'Coronavirus (SARS-CoV-2)';
+                const pct = Math.round(virusDissectTarget * 100);
+                titleEl.textContent = pct > 5 ? `${name} • Bedah Kapsid ${pct}%` : `${name} • Struktur Utuh`;
+                subEl.textContent = pct > 5 ? 'Materi genetik internal terlihat jelas' : 'Geser slider Bedah Kapsid untuk melihat DNA/RNA';
+            } else if (currentModuleKey === 'membran') {
+                if (transportMode === 'difusi') {
+                    titleEl.textContent = 'Difusi Pasif • Tanpa Energi ATP';
+                    subEl.textContent = 'Zat terlarut mengalir dari konsentrasi tinggi → rendah';
+                } else if (transportMode === 'osmosis') {
+                    titleEl.textContent = 'Osmosis • Aliran Air (H₂O)';
+                    subEl.textContent = 'Molekul H₂O menembus Akuaporin (hipotonik → hipertonik)';
+                } else {
+                    titleEl.textContent = 'Transpor Aktif • Pompa Ion Na⁺/K⁺';
+                    subEl.textContent = 'ATP menghidrolisis → 3 Na⁺ keluar, 2 K⁺ masuk sel';
+                }
+            } else {
+                const xrayTxt = ribosomeXray ? 'Mode X-Ray Aktif' : 'Translasi Ribosom';
+                titleEl.textContent = `Sintesis Protein • ${xrayTxt} (${synthesisSpeed.toFixed(1)}x)`;
+                subEl.textContent = 'Kodon mRNA dibaca tRNA → rantai polipeptida memanjang';
+            }
+        }
+
+        // =====================================================================
+        // MODULE-SPECIFIC CONTROLS
+        // =====================================================================
+        window.setVirusType = function (type) {
+            if (virusType === type) return;
+            virusType = type;
+            document.getElementById('btn-virus-t4').className = type === 't4'
+                ? 'px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold bg-emerald-600 text-white shadow-sm transition-all'
+                : 'px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold text-slate-600 hover:text-emerald-700 transition-all';
+            document.getElementById('btn-virus-corona').className = type === 'corona'
+                ? 'px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold bg-emerald-600 text-white shadow-sm transition-all'
+                : 'px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold text-slate-600 hover:text-emerald-700 transition-all';
+
+            closeInfoCard();
+            if (quizActive) toggleQuizMode(false);
+            if (moduleGroup) disposeObject3D(moduleGroup);
+            moduleGroup = buildVirusModule();
+            scene.add(moduleGroup);
+            rebuildPins();
+            syncLiveStatus();
+            showToast(type === 't4' ? 'Model: Bakteriofag T4' : 'Model: Coronavirus (SARS-CoV-2)');
+        };
+
+        window.setVirusDissect = function (val) {
+            const num = Math.max(0, Math.min(100, parseFloat(val) || 0));
+            virusDissectTarget = num / 100;
+            document.getElementById('slider-dissect').value = num;
+            document.getElementById('dissect-val').textContent = `${Math.round(num)}%`;
+            syncLiveStatus();
+        };
+
+        window.toggleDissectVirus = function () {
+            const nextVal = virusDissectTarget > 0.5 ? 0 : 100;
+            setVirusDissect(nextVal);
+            showToast(nextVal > 0 ? 'Mode Bedah Kapsid dibuka' : 'Kapsid ditutup kembali');
+        };
+
+        window.setTransportMode = function (mode) {
+            transportMode = mode;
+            const activeCls = 'px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-emerald-600 text-white shadow-sm transition-all';
+            const idleCls = 'px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-slate-100 text-slate-700 hover:bg-emerald-50 transition-all';
+            document.getElementById('btn-trans-difusi').className = mode === 'difusi' ? activeCls : idleCls;
+            document.getElementById('btn-trans-osmosis').className = mode === 'osmosis' ? activeCls : idleCls;
+            document.getElementById('btn-trans-aktif').className = mode === 'aktif' ? activeCls : idleCls;
+            applyTransportModeVisuals();
+            syncLiveStatus();
+            showToast(mode === 'difusi' ? 'Mode: Difusi Pasif' : mode === 'osmosis' ? 'Mode: Osmosis (Akuaporin)' : 'Mode: Transpor Aktif (ATP)');
+        };
+
+        window.setSynthesisSpeed = function (val) {
+            synthesisSpeed = parseFloat(val) || 1.0;
+            document.getElementById('speed-val').textContent = `${synthesisSpeed.toFixed(1)}x`;
+            syncLiveStatus();
+        };
+
+        window.toggleRibosomeXray = function () {
+            ribosomeXray = !ribosomeXray;
+            const btn = document.getElementById('btn-xray-ribosom');
+            btn.className = ribosomeXray
+                ? 'px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-cyan-600 text-white shadow-sm transition-all'
+                : 'px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-slate-100 text-slate-700 hover:bg-cyan-50 hover:text-cyan-700 transition-all';
+
+            if (sintesisRefs.largeMat && sintesisRefs.smallMat) {
+                sintesisRefs.largeMat.transparent = ribosomeXray;
+                sintesisRefs.largeMat.opacity = ribosomeXray ? 0.24 : 0.96;
+                sintesisRefs.largeMat.depthWrite = !ribosomeXray;
+                sintesisRefs.largeMat.needsUpdate = true;
+
+                sintesisRefs.smallMat.transparent = ribosomeXray;
+                sintesisRefs.smallMat.opacity = ribosomeXray ? 0.22 : 0.96;
+                sintesisRefs.smallMat.depthWrite = !ribosomeXray;
+                sintesisRefs.smallMat.needsUpdate = true;
+            }
+            syncLiveStatus();
+            showToast(ribosomeXray ? 'Mode X-Ray Ribosom: Aktif' : 'Mode X-Ray Ribosom: Normal');
+        };
+
+        // =====================================================================
+        // PINS, INFO CARD & INTERACTIVE 3D QUIZ
+        // =====================================================================
+        function rebuildPins() {
+            const layer = document.getElementById('pins-layer');
+            layer.innerHTML = '';
+            activePinElements = [];
+
+            const pins = getActivePinList();
+            pins.forEach((p, idx) => {
+                const el = document.createElement('div');
+                el.className = 'pin-marker';
+                el.dataset.pinId = p.id;
+                el.innerHTML = `
+                    <div class="pin-dot">${quizActive ? '?' : (idx + 1)}</div>
+                    <span class="pin-label">${p.title}</span>
+                `;
+                if (quizActive) {
+                    el.classList.add('quiz-pin');
+                    el.querySelector('.pin-label').classList.add('hidden');
+                }
+                el.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    onPinClick(p, el);
+                });
+                layer.appendChild(el);
+                activePinElements.push({ data: p, el });
+            });
+        }
+
+        function onPinClick(pinData, el) {
+            if (quizActive) {
+                handleQuizPinAnswer(pinData, el);
+                return;
+            }
+            activePinId = pinData.id;
+            activePinElements.forEach((item) => item.el.classList.toggle('active', item.data.id === pinData.id));
+
+            document.getElementById('info-badge').textContent = pinData.badge;
+            document.getElementById('info-nickname').textContent = pinData.nickname;
+            document.getElementById('info-title').textContent = pinData.title;
+            document.getElementById('info-desc').textContent = pinData.desc;
+            document.getElementById('info-fact').textContent = pinData.fact;
+
+            const card = document.getElementById('info-card');
+            card.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-4');
+        }
+
+        window.closeInfoCard = function () {
+            activePinId = null;
+            activePinElements.forEach((item) => item.el.classList.remove('active'));
+            const card = document.getElementById('info-card');
+            card.classList.add('opacity-0', 'pointer-events-none', 'translate-y-4');
+        };
+
+        window.togglePins = function () {
+            showPins = !showPins;
+            const btn = document.getElementById('btn-toggle-pins');
+            btn.className = showPins
+                ? 'px-2.5 py-2 rounded-xl bg-emerald-100 text-emerald-800 hover:bg-emerald-200 text-xs font-extrabold transition-all active:scale-95'
+                : 'px-2.5 py-2 rounded-xl bg-slate-100 text-slate-500 hover:bg-slate-200 text-xs font-extrabold transition-all active:scale-95';
+            document.getElementById('pins-layer').style.display = showPins ? 'block' : 'none';
+            showToast(showPins ? 'Pin label ditampilkan' : 'Pin label disembunyikan');
+        };
+
+        window.toggleQuizMode = function (forceState) {
+            const next = typeof forceState === 'boolean' ? forceState : !quizActive;
+            quizActive = next;
+            const panel = document.getElementById('quiz-panel');
+
+            if (quizActive) {
+                closeInfoCard();
+                if (!showPins) togglePins();
+                const pins = getActivePinList();
+                quizQuestions = pins.slice().sort(() => Math.random() - 0.5);
+                quizIndex = 0;
+                quizScore = 0;
+                quizAnswered = false;
+                panel.classList.remove('opacity-0', 'pointer-events-none');
+                rebuildPins();
+                renderQuizQuestion();
+            } else {
+                panel.classList.add('opacity-0', 'pointer-events-none');
+                rebuildPins();
+            }
+        };
+
+        function renderQuizQuestion() {
+            const total = quizQuestions.length;
+            const fb = document.getElementById('quiz-feedback');
+            const nextBtn = document.getElementById('btn-next-quiz');
+            fb.classList.add('hidden');
+            nextBtn.classList.add('hidden');
+            quizAnswered = false;
+
+            activePinElements.forEach((item) => {
+                item.el.classList.remove('quiz-correct', 'quiz-wrong');
+                item.el.querySelector('.pin-dot').textContent = '?';
+            });
+
+            if (quizIndex >= total) {
+                document.getElementById('quiz-progress').textContent = 'Kuis Selesai!';
+                document.getElementById('quiz-score').textContent = `Skor: ${quizScore}/${total}`;
+                document.getElementById('quiz-question').textContent = `Hebat! Kamu menjawab benar ${quizScore} dari ${total} struktur 3D.`;
+                fb.className = 'rounded-2xl p-3 text-xs font-bold leading-relaxed mb-3 bg-emerald-50 border border-emerald-200 text-emerald-800';
+                fb.textContent = quizScore === total
+                    ? '🌟 Sempurna! Pemahaman struktur biologi molekuler kamu sangat luar biasa!'
+                    : '👏 Bagus sekali! Coba eksplorasi ulang pin 3D atau ulangi kuis untuk meraih skor sempurna.';
+                fb.classList.remove('hidden');
+                nextBtn.textContent = '🔄 Ulangi Kuis';
+                nextBtn.classList.remove('hidden');
+                return;
+            }
+
+            const q = quizQuestions[quizIndex];
+            document.getElementById('quiz-progress').textContent = `Soal ${quizIndex + 1} / ${total}`;
+            document.getElementById('quiz-score').textContent = `Skor: ${quizScore}`;
+            document.getElementById('quiz-question').textContent = q.quiz;
+            nextBtn.textContent = quizIndex === total - 1 ? 'Lihat Hasil Akhir →' : 'Soal Berikutnya →';
+        }
+
+        function handleQuizPinAnswer(pinData, el) {
+            if (quizAnswered || quizIndex >= quizQuestions.length) return;
+            const target = quizQuestions[quizIndex];
+            const fb = document.getElementById('quiz-feedback');
+            const nextBtn = document.getElementById('btn-next-quiz');
+
+            if (pinData.id === target.id) {
+                quizAnswered = true;
+                quizScore++;
+                el.classList.add('quiz-correct');
+                el.querySelector('.pin-dot').textContent = '✓';
+                document.getElementById('quiz-score').textContent = `Skor: ${quizScore}`;
+                fb.className = 'rounded-2xl p-3 text-xs font-bold leading-relaxed mb-3 bg-emerald-50 border border-emerald-200 text-emerald-800';
+                fb.textContent = `✅ Tepat sekali! Itu adalah ${target.title}. ${target.fact}`;
+                fb.classList.remove('hidden');
+                nextBtn.classList.remove('hidden');
+            } else {
+                el.classList.add('quiz-wrong');
+                el.querySelector('.pin-dot').textContent = '✕';
+                fb.className = 'rounded-2xl p-3 text-xs font-bold leading-relaxed mb-3 bg-rose-50 border border-rose-200 text-rose-800';
+                fb.textContent = `❌ Kurang tepat, itu adalah ${pinData.title}. Coba lagi klik pin lain pada model 3D!`;
+                fb.classList.remove('hidden');
+                setTimeout(() => {
+                    if (!quizAnswered) {
+                        el.classList.remove('quiz-wrong');
+                        el.querySelector('.pin-dot').textContent = '?';
+                    }
+                }, 900);
+            }
+        }
+
+        window.nextQuizQuestion = function () {
+            if (quizIndex >= quizQuestions.length) {
+                toggleQuizMode(true);
+                return;
+            }
+            quizIndex++;
+            renderQuizQuestion();
+        };
+
+        // =====================================================================
+        // MODAL, PLAY/PAUSE, CAMERA, FULLSCREEN, TOAST
+        // =====================================================================
+        window.toggleQuranModal = function (forceState) {
+            const modal = document.getElementById('quran-modal');
+            const show = typeof forceState === 'boolean' ? forceState : modal.classList.contains('hidden');
+            modal.classList.toggle('hidden', !show);
+            modal.classList.toggle('flex', show);
+        };
+        document.getElementById('quran-modal').addEventListener('click', (e) => {
+            if (e.target.id === 'quran-modal') toggleQuranModal(false);
+        });
+
+        window.toggleAnimation = function () {
+            isAnimating = !isAnimating;
+            document.getElementById('play-pause-icon').textContent = isAnimating ? '⏸️' : '▶️';
+            document.getElementById('play-pause-label').textContent = isAnimating ? 'Jeda' : 'Lanjut';
+            showToast(isAnimating ? 'Animasi dilanjutkan' : 'Animasi dijeda');
+        };
+
+        window.resetCameraView = function () {
+            const preset = camPresets[currentModuleKey] || camPresets.virus;
+            camGoalPos.copy(preset.pos);
+            camGoalTarget.copy(preset.target);
+            camLerpActive = true;
+        };
+
+        window.toggleFullscreen = function () {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen?.().catch(() => {});
+            } else {
+                document.exitFullscreen?.().catch(() => {});
+            }
+        };
+
+        window.showToast = function (msg) {
+            const box = document.getElementById('toast-box');
+            const txt = document.getElementById('toast-text');
+            txt.textContent = msg;
+            box.classList.remove('opacity-0', 'translate-y-2');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                box.classList.add('opacity-0', 'translate-y-2');
+            }, 2200);
+        };
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        // =====================================================================
+        // ANIMATION LOOP (60 FPS)
+        // =====================================================================
+        const projVec = new THREE.Vector3();
+
+        function updatePinsScreenPosition() {
+            if (!showPins || !activePinElements.length) return;
+            const w = window.innerWidth;
+            const h = window.innerHeight;
+
+            for (let i = 0; i < activePinElements.length; i++) {
+                const item = activePinElements[i];
+                projVec.copy(item.data.pos);
+                if (moduleGroup) moduleGroup.localToWorld(projVec);
+                projVec.project(camera);
+
+                const behind = projVec.z > 1;
+                const sx = (projVec.x * 0.5 + 0.5) * w;
+                const sy = (-projVec.y * 0.5 + 0.5) * h;
+
+                if (behind || sx < -40 || sx > w + 40 || sy < 50 || sy > h - 55) {
+                    item.el.style.opacity = '0';
+                    item.el.style.pointerEvents = 'none';
+                } else {
+                    item.el.style.opacity = '1';
+                    item.el.style.pointerEvents = 'auto';
+                    item.el.style.left = `${sx}px`;
+                    item.el.style.top = `${sy}px`;
+                }
+            }
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const dt = Math.min(clock.getDelta(), 0.05);
+            const elapsed = clock.getElapsedTime();
+
+            // Smooth camera preset lerp
+            if (camLerpActive) {
+                camera.position.lerp(camGoalPos, 0.08);
+                controls.target.lerp(camGoalTarget, 0.08);
+                if (camera.position.distanceTo(camGoalPos) < 0.03) camLerpActive = false;
+            }
+            controls.update();
+
+            if (ambientParticles) {
+                ambientParticles.rotation.y += dt * 0.015;
+            }
+
+            // Module 1 Animation: Virus
+            if (currentModuleKey === 'virus' && virusRefs.leftHalf) {
+                virusDissectCurrent += (virusDissectTarget - virusDissectCurrent) * Math.min(1, dt * 8);
+                const splitDist = virusRefs.type === 't4' ? 1.55 : 1.75;
+                virusRefs.leftHalf.position.x = -virusDissectCurrent * splitDist;
+                virusRefs.rightHalf.position.x = virusDissectCurrent * splitDist;
+
+                if (isAnimating) {
+                    if (virusRefs.root) virusRefs.root.rotation.y += dt * 0.16;
+                    if (virusRefs.dnaGroup) {
+                        virusRefs.dnaGroup.rotation.y -= dt * 0.45;
+                        const s = 1 + Math.sin(elapsed * 2.5) * 0.03;
+                        virusRefs.dnaGroup.scale.setScalar(s);
+                    }
+                    if (virusRefs.fibers && virusRefs.fibers.length) {
+                        virusRefs.fibers.forEach((f, idx) => {
+                            f.rotation.z = Math.sin(elapsed * 2.0 + idx * 0.9) * 0.06;
+                        });
+                    }
+                }
+            }
+
+            // Module 2 Animation: Membran Plasma & Transpor
+            if (currentModuleKey === 'membran' && membranRefs.molecules && isAnimating) {
+                const t = elapsed;
+                // Pump conformational tilt in Active Transport
+                if (transportMode === 'aktif') {
+                    const tilt = Math.sin(t * 2.6) * 0.22;
+                    membranRefs.pumpLobeLeft.rotation.z = tilt;
+                    membranRefs.pumpLobeRight.rotation.z = -tilt;
+                    // ATP orb docking pulse
+                    const atpPulse = (Math.sin(t * 2.6) + 1) * 0.5;
+                    membranRefs.atpGroup.position.y = -2.35 + atpPulse * 0.75;
+                    membranRefs.atpGroup.rotation.y += dt * 2.2;
+                    membranRefs.atpGroup.scale.setScalar(0.85 + atpPulse * 0.3);
+                } else {
+                    membranRefs.pumpLobeLeft.rotation.z *= 0.9;
+                    membranRefs.pumpLobeRight.rotation.z *= 0.9;
+                }
+
+                membranRefs.molecules.forEach((m, idx) => {
+                    if (!m.mesh.visible) return;
+                    m.phase = (m.phase + dt * m.speed) % 1;
+
+                    if (transportMode === 'difusi') {
+                        // High extracellular (top) -> low intracellular (bottom)
+                        if (m.role === 'solute') {
+                            const y = 3.1 - m.phase * 6.2;
+                            m.mesh.position.set(
+                                m.laneX + Math.sin(t * 1.6 + idx) * 0.2,
+                                y,
+                                m.laneZ + Math.cos(t * 1.4 + idx) * 0.15
+                            );
+                        } else {
+                            // Water gently drifting through channel
+                            const y = 3.0 - m.phase * 6.0;
+                            m.mesh.position.set(
+                                -2.3 + Math.sin(m.phase * Math.PI * 2 + idx) * 0.14,
+                                y,
+                                Math.cos(m.phase * Math.PI * 2 + idx) * 0.14
+                            );
+                        }
+                    } else if (transportMode === 'osmosis') {
+                        if (m.role === 'water') {
+                            // Fast stream through Aquaporin channel (top -> bottom)
+                            const y = 3.2 - m.phase * 6.4;
+                            const funnel = Math.abs(y) > 1.5 ? (Math.abs(y) - 1.5) * 0.45 : 0.12;
+                            m.mesh.position.set(
+                                -2.3 + Math.sin(idx * 1.7 + t) * funnel,
+                                y,
+                                Math.cos(idx * 1.3 + t) * funnel
+                            );
+                            m.mesh.rotation.y += dt * 1.5;
+                        } else {
+                            // Large solute bounces on hypertonic bottom side (cannot cross)
+                            m.mesh.position.set(
+                                m.laneX * 0.75 + Math.sin(t + idx) * 0.35,
+                                -2.45 + Math.sin(t * 2 + idx) * 0.35,
+                                m.laneZ
+                            );
+                        }
+                    } else {
+                        // Active Transport: Na+ pumped UP (outward), K+ pumped DOWN (inward) through Pump (+2.35)
+                        if (m.role === 'na') {
+                            const y = -3.1 + m.phase * 6.2;
+                            const spread = Math.abs(y) > 1.6 ? (Math.abs(y) - 1.6) * 0.55 : 0.14;
+                            m.mesh.position.set(
+                                2.35 + Math.sin(idx * 2.1 + t) * spread,
+                                y,
+                                Math.cos(idx * 1.9 + t) * spread
+                            );
+                        } else if (m.role === 'k') {
+                            const y = 3.1 - m.phase * 6.2;
+                            const spread = Math.abs(y) > 1.6 ? (Math.abs(y) - 1.6) * 0.55 : 0.14;
+                            m.mesh.position.set(
+                                2.35 + Math.cos(idx * 2.3 + t) * spread,
+                                y,
+                                Math.sin(idx * 1.7 + t) * spread
+                            );
+                        }
+                    }
+                });
+            }
+
+            // Module 3 Animation: Sintesis Protein
+            if (currentModuleKey === 'sintesis' && sintesisRefs.codonItems && isAnimating) {
+                sintesisRefs.scrollTime += dt * synthesisSpeed;
+                const st = sintesisRefs.scrollTime;
+
+                // Scroll mRNA nucleotide bases leftwards smoothly
+                const totalWidth = 36 * 0.42;
+                sintesisRefs.codonItems.forEach((tooth, idx) => {
+                    let x = ((idx * 0.42 - st * 0.85) % totalWidth);
+                    if (x < -totalWidth / 2) x += totalWidth;
+                    if (x > totalWidth / 2) x -= totalWidth;
+                    tooth.position.x = x;
+                });
+
+                // Subtle ribosome breathing
+                sintesisRefs.largeGroup.position.y = 1.35 + Math.sin(st * 2.4) * 0.05;
+                sintesisRefs.smallGroup.position.y = -1.35 - Math.sin(st * 2.4) * 0.04;
+
+                // Animate 3 tRNA molecules through A -> P -> E sites
+                sintesisRefs.trnaList.forEach((tItem) => {
+                    const cycle = (st * 0.24 + tItem.offset) % 1;
+                    let x, y, z, rotZ, hasAA;
+                    if (cycle < 0.25) {
+                        // Incoming toward A-site
+                        const u = cycle / 0.25;
+                        x = 3.6 - u * 2.75;
+                        y = 1.6 - u * 1.75;
+                        z = 1.6 - u * 1.45;
+                        rotZ = (1 - u) * -0.45;
+                        hasAA = true;
+                    } else if (cycle < 0.55) {
+                        // Docked at A-site -> translocating to P-site
+                        const u = (cycle - 0.25) / 0.30;
+                        x = 0.85 - u * 1.2;
+                        y = -0.15;
+                        z = 0.15;
+                        rotZ = 0;
+                        hasAA = u < 0.65;
+                    } else if (cycle < 0.80) {
+                        // Moving P-site -> E-site (empty tRNA)
+                        const u = (cycle - 0.55) / 0.25;
+                        x = -0.35 - u * 1.1;
+                        y = -0.15 + u * 0.2;
+                        z = 0.15 + u * 0.35;
+                        rotZ = u * 0.25;
+                        hasAA = false;
+                    } else {
+                        // Exiting E-site away
+                        const u = (cycle - 0.80) / 0.20;
+                        x = -1.45 - u * 2.5;
+                        y = 0.05 + u * 1.9;
+                        z = 0.5 + u * 1.4;
+                        rotZ = 0.25 + u * 0.5;
+                        hasAA = false;
+                    }
+                    tItem.group.position.set(x, y, z);
+                    tItem.group.rotation.z = rotZ;
+                    tItem.aaSphere.visible = hasAA;
+                });
+
+                // Polypeptide chain emerging and coiling gently upward
+                sintesisRefs.polyBeads.forEach((bead, i) => {
+                    const phase = (i + (st * 0.9) % 1);
+                    const y = phase * 0.25;
+                    const angle = phase * 0.95 + st * 0.8;
+                    const radius = 0.12 + Math.min(0.45, phase * 0.045);
+                    bead.position.set(Math.cos(angle) * radius, y, Math.sin(angle) * radius);
+                });
+            }
+
+            renderer.render(scene, camera);
+            updatePinsScreenPosition();
+        }
+
+        window.addEventListener('DOMContentLoaded', initThree);
+    })();
+    </script>
+    <script src="assets/lab-shared-sma.js"></script>
+</body>
+</html>

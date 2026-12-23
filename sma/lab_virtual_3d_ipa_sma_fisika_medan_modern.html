@@ -1,0 +1,2297 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#7c3aed">
+    <title>Lab Virtual 3D IPA SMA — Seri 4: Fisika Medan &amp; Modern (Integrasi Al-Qur'an)</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <style>
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: radial-gradient(circle at 50% 35%, #161538 0%, #0b1024 52%, #050814 100%);
+            color: #f8fafc;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .font-amiri {
+            font-family: 'Amiri', serif;
+        }
+
+        .glass-card {
+            background: rgba(15, 23, 42, 0.78);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(167, 139, 250, 0.24);
+            box-shadow: 0 12px 32px rgba(2, 6, 23, 0.45);
+        }
+
+        .glass-light {
+            background: rgba(255, 255, 255, 0.94);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(196, 181, 253, 0.55);
+            box-shadow: 0 18px 42px rgba(15, 23, 42, 0.38);
+        }
+
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            z-index: 1;
+        }
+
+        #pins-layer {
+            position: fixed;
+            inset: 0;
+            z-index: 15;
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        .pin-marker {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            pointer-events: auto;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+            transition: opacity 0.2s ease;
+        }
+
+        .pin-dot {
+            width: 30px;
+            height: 30px;
+            border-radius: 9999px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 800;
+            color: #ffffff;
+            background: linear-gradient(135deg, #7c3aed, #2563eb);
+            border: 2px solid rgba(255, 255, 255, 0.92);
+            box-shadow: 0 4px 16px rgba(124, 58, 237, 0.65);
+        }
+
+        .pin-marker.quiz-pin .pin-dot {
+            background: linear-gradient(135deg, #f59e0b, #ea580c);
+            box-shadow: 0 4px 18px rgba(245, 158, 11, 0.72);
+            font-size: 14px;
+        }
+
+        .pin-marker.active .pin-dot {
+            background: linear-gradient(135deg, #ec4899, #8b5cf6);
+            box-shadow: 0 0 24px rgba(236, 72, 153, 0.85);
+        }
+
+        .pin-label {
+            background: rgba(15, 23, 42, 0.88);
+            color: #f8fafc;
+            border: 1px solid rgba(167, 139, 250, 0.38);
+            padding: 0.22rem 0.6rem;
+            border-radius: 9999px;
+            font-size: 11px;
+            font-weight: 700;
+            white-space: nowrap;
+            box-shadow: 0 4px 12px rgba(2, 6, 23, 0.45);
+            opacity: 0.94;
+            transition: all 0.2s ease;
+        }
+
+        .pin-marker.quiz-pin .pin-label {
+            display: none;
+        }
+
+        @media (max-width: 639px) {
+            .pin-label {
+                display: none;
+            }
+        }
+
+        /* Custom sleek range slider */
+        input[type="range"].lab-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 7px;
+            border-radius: 9999px;
+            background: rgba(148, 163, 184, 0.35);
+            outline: none;
+        }
+
+        input[type="range"].lab-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 9999px;
+            background: #ffffff;
+            border: 3px solid #7c3aed;
+            box-shadow: 0 0 12px rgba(124, 58, 237, 0.7);
+            cursor: pointer;
+            transition: transform 0.15s ease;
+        }
+
+        input[type="range"].lab-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+
+        .spectrum-bar {
+            background: linear-gradient(90deg, #9333ea 0%, #6366f1 22%, #06b6d4 44%, #22c55e 62%, #eab308 76%, #f97316 88%, #ef4444 100%) !important;
+        }
+
+        .custom-scroll::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: rgba(139, 92, 246, 0.45);
+            border-radius: 9999px;
+        }
+
+        /* Ensure home button injected by lab-shared-sma.js looks great on dark glass */
+        #lab-home-btn {
+            background: rgba(255, 255, 255, 0.14) !important;
+            color: #ffffff !important;
+        }
+        #lab-home-btn:hover {
+            background: #7c3aed !important;
+        }
+    </style>
+    <link rel="stylesheet" href="assets/lab-ui-sma.css">
+</head>
+<body class="overflow-hidden">
+    <!-- 3D WebGL Canvas -->
+    <div id="canvas-container"></div>
+
+    <!-- 3D Projected Educational Pins Layer -->
+    <div id="pins-layer"></div>
+
+    <!-- Floating Header -->
+    <header class="fixed top-3 left-3 right-3 z-30 pointer-events-none">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+            <!-- Brand Card -->
+            <div class="glass-card pointer-events-auto rounded-2xl px-3 py-2 flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-violet-500 to-fuchsia-600 flex items-center justify-center shadow-lg shadow-violet-600/30 shrink-0 text-lg">
+                    ⚛️
+                </div>
+                <div class="leading-tight">
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded-md bg-violet-500/25 text-violet-200 border border-violet-400/30">Fisika SMA • Kelas 12</span>
+                    </div>
+                    <h1 class="text-xs sm:text-sm font-extrabold text-white tracking-tight">Seri 4: Fisika Medan &amp; Modern</h1>
+                </div>
+            </div>
+
+            <!-- 3 Interactive Module Tabs -->
+            <nav class="glass-card pointer-events-auto rounded-2xl p-1 flex items-center gap-1 overflow-x-auto max-w-full">
+                <button id="tab-lorentz" type="button" onclick="switchModule('lorentz')"
+                    class="module-tab px-3 sm:px-4 py-2 rounded-xl text-xs font-extrabold transition-all whitespace-nowrap flex items-center gap-1.5 bg-violet-600 text-white shadow-lg shadow-violet-600/35">
+                    <span>🧲</span><span>1. Gaya Lorentz</span>
+                </button>
+                <button id="tab-fotolistrik" type="button" onclick="switchModule('fotolistrik')"
+                    class="module-tab px-3 sm:px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1.5 text-slate-300 hover:text-white hover:bg-white/10">
+                    <span>💡</span><span>2. Efek Fotolistrik</span>
+                </button>
+                <button id="tab-nuklir" type="button" onclick="switchModule('nuklir')"
+                    class="module-tab px-3 sm:px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1.5 text-slate-300 hover:text-white hover:bg-white/10">
+                    <span>☢️</span><span>3. Reaksi Nuklir</span>
+                </button>
+            </nav>
+
+            <!-- Desktop Actions (lab-shared-sma.js prepends ? and SFX buttons here) -->
+            <div class="hidden lg:flex items-center gap-2 pointer-events-auto">
+                <button id="btn-quiz-desktop" type="button" onclick="toggleQuizMode()"
+                    class="bg-gradient-to-r from-amber-500 to-orange-500 hover:brightness-110 active:scale-95 text-white shadow-lg shadow-amber-500/25 rounded-2xl px-3.5 py-2.5 text-xs font-extrabold flex items-center gap-1.5 transition-all">
+                    <span>🎯</span><span>Mode Kuis</span>
+                </button>
+                <button type="button" onclick="openQuranModal()"
+                    class="bg-gradient-to-r from-emerald-500 to-teal-600 hover:brightness-110 active:scale-95 text-white shadow-lg shadow-emerald-500/25 rounded-2xl px-3.5 py-2.5 text-xs font-extrabold flex items-center gap-1.5 transition-all">
+                    <span>📖</span><span>Al-Qur'an</span>
+                </button>
+                <button type="button" onclick="toggleFullscreen()" title="Layar Penuh (F)"
+                    class="bg-white/85 backdrop-blur-md shadow-sm hover:brightness-105 active:scale-95 transition-all rounded-2xl p-2.5 flex items-center justify-center text-slate-700">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Compact Mobile Actions -->
+            <div class="flex lg:hidden items-center gap-1.5 pointer-events-auto">
+                <button type="button" onclick="toggleQuizMode()"
+                    class="bg-amber-500 text-white rounded-xl px-2.5 py-2 text-[11px] font-extrabold shadow-md active:scale-95">
+                    🎯 Kuis
+                </button>
+                <button type="button" onclick="openQuranModal()"
+                    class="bg-emerald-600 text-white rounded-xl px-2.5 py-2 text-[11px] font-extrabold shadow-md active:scale-95">
+                    📖 Ayat
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Live Status Badge (Auto-positioned below header by lab-shared-sma.js) -->
+    <div id="live-status-badge"
+        class="fixed left-3 sm:left-5 z-20 glass-card rounded-2xl px-3.5 py-2.5 max-w-[92vw] sm:max-w-md transition-all duration-300"
+        style="top: 76px;">
+        <div class="flex items-center gap-2 mb-1">
+            <span id="live-status-dot" class="w-2.5 h-2.5 rounded-full bg-violet-400 animate-pulse shrink-0"></span>
+            <span id="live-status-title" class="text-[11px] font-extrabold uppercase tracking-wider text-violet-300">Kaidah Tangan Kanan — Gaya Lorentz</span>
+        </div>
+        <div id="live-status-body" class="text-xs sm:text-[13px] font-semibold text-slate-100 leading-snug">
+            Muatan + (Proton) • B: U→S (+X) • v: +Z → Gaya Lorentz F ke ATAS (+Y)
+        </div>
+    </div>
+
+    <!-- Al-Qur'an Integration Floating Pill Banner -->
+    <button id="quran-pill-banner" type="button" onclick="openQuranModal()"
+        class="fixed left-3 sm:left-5 bottom-24 sm:bottom-24 z-20 glass-card hover:border-emerald-400/60 active:scale-95 transition-all rounded-2xl px-3.5 py-2.5 flex items-center gap-2.5 text-left max-w-[88vw] sm:max-w-sm group">
+        <div class="w-8 h-8 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-base shrink-0 group-hover:scale-110 transition-transform">
+            🕌
+        </div>
+        <div class="min-w-0">
+            <div class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">Tadabbur Al-Qur'an &amp; Sains</div>
+            <div id="quran-pill-ref" class="text-xs font-bold text-white truncate">QS. Al-Hadid [57]: 25 — Kekuatan Besi &amp; Medan</div>
+        </div>
+        <span class="text-emerald-300 text-xs font-extrabold ml-1">→</span>
+    </button>
+
+    <!-- Educational Info Card (Opened when clicking 3D Pins) -->
+    <aside id="info-card"
+        class="fixed right-3 sm:right-5 top-24 z-30 glass-light text-slate-800 rounded-3xl p-4 sm:p-5 w-[calc(100vw-1.5rem)] sm:w-96 transition-all duration-300 opacity-0 pointer-events-none translate-x-5 custom-scroll">
+        <div class="flex items-start justify-between gap-2 mb-2.5">
+            <div class="flex flex-wrap items-center gap-1.5">
+                <span id="info-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-violet-100 text-violet-700">Konsep 3D</span>
+                <span id="info-nickname" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600">F = q(v × B)</span>
+            </div>
+            <button type="button" onclick="closeInfoCard()"
+                class="w-7 h-7 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-extrabold text-xs flex items-center justify-center shrink-0 transition-colors">
+                ✕
+            </button>
+        </div>
+        <h2 id="info-title" class="text-base sm:text-lg font-extrabold text-slate-900 leading-snug mb-2">Judul Konsep</h2>
+        <p id="info-desc" class="text-xs sm:text-sm text-slate-600 leading-relaxed mb-3">Deskripsi materi fisika SMA.</p>
+        <div class="rounded-2xl bg-gradient-to-br from-violet-50 to-indigo-50 border border-violet-200/70 p-3">
+            <div class="text-[10px] font-extrabold uppercase tracking-wider text-violet-700 mb-1">💡 Fakta &amp; Persamaan Fisika</div>
+            <p id="info-fact" class="text-xs text-slate-700 font-semibold leading-relaxed">Persamaan penting.</p>
+        </div>
+    </aside>
+
+    <!-- Interactive 3D Pin Quiz Panel -->
+    <section id="quiz-panel"
+        class="fixed right-3 sm:right-5 z-40 glass-light text-slate-800 rounded-3xl p-4 sm:p-5 transition-all duration-300 opacity-0 pointer-events-none custom-scroll"
+        style="top: 76px;">
+        <div class="flex items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-2">
+                <span id="quiz-progress" class="px-2.5 py-1 rounded-xl bg-amber-100 text-amber-800 text-[11px] font-extrabold">Soal 1 / 5</span>
+                <span id="quiz-score" class="px-2.5 py-1 rounded-xl bg-emerald-100 text-emerald-800 text-[11px] font-extrabold">Skor: 0</span>
+            </div>
+            <button type="button" onclick="toggleQuizMode(false)"
+                class="w-7 h-7 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-extrabold text-xs flex items-center justify-center">
+                ✕
+            </button>
+        </div>
+        <p class="text-[11px] font-bold text-violet-600 uppercase tracking-wider mb-1">🎯 Klik Pin <span class="px-1.5 py-0.5 rounded bg-amber-500 text-white">?</span> pada Model 3D!</p>
+        <h3 id="quiz-question" class="text-sm sm:text-base font-extrabold text-slate-900 leading-snug mb-3">
+            Pertanyaan kuis akan tampil di sini.
+        </h3>
+        <div id="quiz-feedback" class="hidden rounded-2xl p-3 text-xs font-bold leading-relaxed mb-3"></div>
+        <button id="btn-next-quiz" type="button" onclick="nextQuizQuestion()"
+            class="hidden w-full py-2.5 rounded-2xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:brightness-110 active:scale-[0.99] text-white text-xs sm:text-sm font-extrabold shadow-lg shadow-violet-600/25 transition-all">
+            Soal Berikutnya →
+        </button>
+    </section>
+
+    <!-- Al-Qur'an Integration Modal -->
+    <div id="quran-modal"
+        class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-md p-4">
+        <div class="bg-white text-slate-800 rounded-3xl max-w-xl w-full p-5 sm:p-6 shadow-2xl border border-emerald-200 max-h-[90vh] overflow-y-auto custom-scroll">
+            <div class="flex items-center justify-between gap-3 mb-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center text-xl shadow-md">
+                        📖
+                    </div>
+                    <div>
+                        <span id="quran-surah-badge" class="inline-block px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-extrabold">QS. Al-Hadid [57]: 25</span>
+                        <h3 id="quran-modal-title" class="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">Integrasi Al-Qur'an &amp; Fisika</h3>
+                    </div>
+                </div>
+                <button type="button" onclick="closeQuranModal()"
+                    class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-extrabold text-sm flex items-center justify-center">
+                    ✕
+                </button>
+            </div>
+
+            <div class="rounded-2xl bg-gradient-to-br from-emerald-50 via-teal-50/60 to-white border border-emerald-200/80 p-4 sm:p-5 mb-4">
+                <p id="quran-arabic" dir="rtl" class="font-amiri text-2xl sm:text-3xl leading-[2.1] text-right text-slate-900 font-bold">
+                    ...
+                </p>
+            </div>
+
+            <div class="mb-4">
+                <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 mb-1">Terjemahan</div>
+                <p id="quran-translation" class="text-xs sm:text-sm italic text-slate-700 leading-relaxed bg-slate-50 rounded-2xl p-3.5 border border-slate-200/70">
+                    ...
+                </p>
+            </div>
+
+            <div class="rounded-2xl bg-violet-50 border border-violet-200/80 p-4">
+                <div class="text-[11px] font-extrabold uppercase tracking-wider text-violet-700 mb-1">🔬 Tadabbur Ilmiah (Fisika Modern)</div>
+                <p id="quran-tadabbur" class="text-xs sm:text-sm text-slate-700 leading-relaxed font-medium">
+                    ...
+                </p>
+            </div>
+
+            <div class="mt-4 flex justify-end">
+                <button type="button" onclick="closeQuranModal()"
+                    class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-md transition-all">
+                    Tutup &amp; Lanjutkan Eksperimen
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast-notification"
+        class="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-slate-900/95 border border-violet-400/40 text-white text-xs font-bold shadow-xl opacity-0 pointer-events-none transition-all duration-300">
+        Notifikasi
+    </div>
+
+    <!-- Bottom Interactive Controls Footer -->
+    <footer class="fixed bottom-3 left-3 right-3 z-30 pointer-events-none">
+        <div class="max-w-6xl mx-auto flex justify-center">
+            <div class="glass-card pointer-events-auto rounded-2xl px-3 py-2 flex flex-wrap items-center justify-center gap-2 sm:gap-2.5">
+                <!-- Play / Pause -->
+                <button id="btn-play-pause" type="button" onclick="toggleAnimation()"
+                    class="px-3 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 active:scale-95 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-md transition-all">
+                    <span id="play-icon">⏸️</span><span id="play-label" class="hidden sm:inline">Jeda</span>
+                </button>
+
+                <div class="h-6 w-px bg-slate-600/60 hidden sm:block"></div>
+
+                <!-- Module 1 Controls: Gaya Lorentz -->
+                <div id="controls-lorentz" class="flex flex-wrap items-center gap-2">
+                    <button id="btn-lorentz-charge" type="button" onclick="toggleLorentzCharge()"
+                        class="px-3 py-2 rounded-xl bg-rose-500/90 hover:bg-rose-500 active:scale-95 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-md transition-all">
+                        <span>➕</span><span>Muatan: Proton (+)</span>
+                    </button>
+                    <button id="btn-lorentz-field" type="button" onclick="toggleLorentzField()"
+                        class="px-3 py-2 rounded-xl bg-cyan-600/90 hover:bg-cyan-500 active:scale-95 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-md transition-all">
+                        <span>⇄</span><span>Medan B: U → S</span>
+                    </button>
+                </div>
+
+                <!-- Module 2 Controls: Efek Fotolistrik -->
+                <div id="controls-fotolistrik" class="hidden flex-wrap items-center gap-2.5">
+                    <div class="flex items-center gap-2 bg-slate-800/80 border border-slate-600/50 rounded-xl px-2.5 py-1.5">
+                        <span class="text-[11px] font-extrabold text-slate-300 whitespace-nowrap">λ:</span>
+                        <input id="slider-wavelength" type="range" min="200" max="700" step="5" value="320"
+                            oninput="onWavelengthChange(this.value)"
+                            class="lab-slider spectrum-bar w-28 sm:w-36">
+                        <span id="label-wavelength" class="text-xs font-extrabold text-violet-300 w-16 text-right tabular-nums">320 nm</span>
+                    </div>
+                    <div class="flex items-center gap-1 bg-slate-800/80 border border-slate-600/50 rounded-xl p-1">
+                        <button type="button" data-metal="cesium" onclick="selectPhotoMetal('cesium')"
+                            class="metal-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-violet-600 text-white transition-all">
+                            Cs (2,1 eV)
+                        </button>
+                        <button type="button" data-metal="sodium" onclick="selectPhotoMetal('sodium')"
+                            class="metal-btn px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-300 hover:text-white transition-all">
+                            Na (2,3 eV)
+                        </button>
+                        <button type="button" data-metal="copper" onclick="selectPhotoMetal('copper')"
+                            class="metal-btn px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-300 hover:text-white transition-all">
+                            Cu (4,7 eV)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Module 3 Controls: Reaksi Berantai Nuklir -->
+                <div id="controls-nuklir" class="hidden flex-wrap items-center gap-2">
+                    <button id="btn-fire-neutron" type="button" onclick="fireNeutron()"
+                        class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:brightness-110 active:scale-95 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-lg shadow-amber-500/30 transition-all">
+                        <span>⚡</span><span>Tembak Neutron</span>
+                    </button>
+                    <div class="flex items-center gap-2 bg-slate-800/80 border border-slate-600/50 rounded-xl px-2.5 py-1.5">
+                        <span class="text-[11px] font-extrabold text-slate-300 whitespace-nowrap">🛡️ Batang Kendali:</span>
+                        <input id="slider-control-rod" type="range" min="0" max="100" step="10" value="0"
+                            oninput="onControlRodChange(this.value)"
+                            class="lab-slider w-24 sm:w-28">
+                        <span id="label-control-rod" class="text-[11px] font-extrabold text-amber-300 w-16 text-right">0% (Bebas)</span>
+                    </div>
+                    <button type="button" onclick="resetNuclearReactor()"
+                        class="px-2.5 py-2 rounded-xl bg-slate-700/90 hover:bg-slate-600 active:scale-95 text-slate-100 text-xs font-bold transition-all"
+                        title="Susun Ulang Inti Uranium-235">
+                        ↺ Ulang Inti
+                    </button>
+                </div>
+
+                <div class="h-6 w-px bg-slate-600/60 hidden sm:block"></div>
+
+                <!-- Pins Toggle & Reset Camera -->
+                <button id="btn-toggle-pins" type="button" onclick="togglePins()"
+                    class="px-3 py-2 rounded-xl bg-slate-700/85 hover:bg-slate-600 active:scale-95 text-white text-xs font-bold flex items-center gap-1.5 transition-all">
+                    <span>📍</span><span class="hidden sm:inline">Label Pin</span>
+                </button>
+                <button type="button" onclick="resetCameraView()"
+                    class="px-3 py-2 rounded-xl bg-slate-700/85 hover:bg-slate-600 active:scale-95 text-white text-xs font-bold flex items-center gap-1.5 transition-all"
+                    title="Reset Kamera (R)">
+                    <span>🎥</span><span class="hidden sm:inline">Reset</span>
+                </button>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+    (function () {
+        'use strict';
+
+        // =====================================================================
+        // 1. KONFIGURASI DATA MODUL, PIN EDUKASI, KUIS, & AL-QUR'AN
+        // =====================================================================
+        const METALS = {
+            cesium: { name: 'Sesium (Cs)', workFunc: 2.1, color: 0xe6c87a, emissive: 0x3b2c0a, metalness: 0.86, roughness: 0.22 },
+            sodium: { name: 'Natrium (Na)', workFunc: 2.3, color: 0xdbeafe, emissive: 0x1e293b, metalness: 0.9, roughness: 0.18 },
+            copper: { name: 'Tembaga (Cu)', workFunc: 4.7, color: 0xd97742, emissive: 0x451a03, metalness: 0.88, roughness: 0.25 }
+        };
+
+        const MODULE_DATA = {
+            lorentz: {
+                key: 'lorentz',
+                cameraPos: [6.2, 4.1, 7.6],
+                cameraTarget: [0, 0.2, 0],
+                quran: {
+                    ref: 'QS. Al-Hadid [57]: 25 — Kekuatan Besi & Medan',
+                    badge: 'QS. Al-Hadid [57]: 25',
+                    title: 'Kekuatan Besar pada Logam Besi & Medan Elektromagnetik',
+                    arabic: 'وَأَنْزَلْنَا الْحَدِيدَ فِيهِ بَأْسٌ شَدِيدٌ وَمَنَافِعُ لِلنَّاسِ',
+                    translation: '"...Dan Kami menciptakan besi yang padanya terdapat kekuatan yang hebat dan berbagai manfaat bagi manusia..." (QS. Al-Hadid [57]: 25)',
+                    tadabbur: 'Logam besi (Fe) merupakan unsur feromagnetik paling fundamental di alam semesta. Sifat kemagnetan atom besi memungkinkan manusia membangkitkan medan magnet kuat, membangun generator listrik, motor induksi, MRI medis, hingga akselerator partikel yang bekerja berdasarkan Gaya Lorentz. Semua hukum keteraturan elektromagnetik ini adalah tanda kebesaran ilmu Allah SWT.'
+                },
+                pins: [
+                    {
+                        id: 'l-kutub',
+                        pos: [-3.7, 1.35, 0],
+                        badge: 'Sumber Medan',
+                        nickname: 'Kutub Utara (U) & Selatan (S)',
+                        title: 'Kutub Magnet Permanen',
+                        desc: 'Dua kutub magnet berlawanan menciptakan ruang medan magnet homogen di antara keduanya. Garis gaya magnet selalu keluar dari Kutub Utara (U) menuju Kutub Selatan (S).',
+                        fact: 'Jika posisi kutub U dan S dibalik, arah vektor medan magnet B berbalik 180°, sehingga arah Gaya Lorentz F ikut berbalik secara instan.',
+                        quizQ: 'Klik komponen yang menjadi sumber utama pembentuk garis gaya magnet homogen dari Kutub Utara (U) ke Selatan (S)!'
+                    },
+                    {
+                        id: 'l-medan',
+                        pos: [1.5, 0.9, -0.4],
+                        badge: 'Vektor B',
+                        nickname: 'Tesla (T)',
+                        title: 'Medan Magnet Homogen (B)',
+                        desc: 'Panah-panah sejajar berwarna cyan merepresentasikan rapat fluks magnetik B yang seragam besar dan arahnya di seluruh celah antar-kutub.',
+                        fact: 'Satuan SI medan magnet adalah Tesla (1 T = 1 N / (A·m)). Semakin rapat garis medan B, semakin besar Gaya Lorentz yang dialami muatan.',
+                        quizQ: 'Klik bagian yang merepresentasikan vektor medan magnet homogen (B) bersatuan Tesla!'
+                    },
+                    {
+                        id: 'l-kecepatan',
+                        pos: [0, 0.1, 2.55],
+                        badge: 'Vektor v / I',
+                        nickname: 'm/s atau Ampere',
+                        title: 'Vektor Kecepatan Muatan (v)',
+                        desc: 'Partikel bermuatan listrik (proton + atau elektron −) yang bergerak menembus medan magnet dengan kecepatan v akan merasakan interaksi gaya magnetik. Jika partikel diam (v = 0), Gaya Lorentz bernilai nol.',
+                        fact: 'Pada Kaidah Tangan Kanan, arah ibu jari mengikuti arah gerak muatan positif (+v) atau arah arus listrik konvensional (I).',
+                        quizQ: 'Klik vektor yang menunjukkan arah gerak partikel bermuatan (v) yang diwakili oleh ibu jari pada Kaidah Tangan Kanan!'
+                    },
+                    {
+                        id: 'l-gaya',
+                        pos: [0, 2.3, 0],
+                        badge: 'Vektor F',
+                        nickname: 'F = q (v × B)',
+                        title: 'Gaya Lorentz (F)',
+                        desc: 'Gaya magnetik yang selalu tegak lurus terhadap bidang yang dibentuk oleh vektor kecepatan (v) dan medan magnet (B). Untuk muatan positif (+) searah dorongan telapak tangan kanan, sedangkan untuk elektron (−) berlawanan arah.',
+                        fact: 'Besar Gaya Lorentz: F = |q| · v · B · sin(θ). Nilai maksimum tercapai saat v tegak lurus B (θ = 90°).',
+                        quizQ: 'Klik vektor hasil perkalian silang F = q(v × B) yang selalu tegak lurus terhadap v dan B!'
+                    },
+                    {
+                        id: 'l-lintasan',
+                        pos: [0, 1.15, 1.35],
+                        badge: 'Dinamika Partikel',
+                        nickname: 'Jari-jari Siklotron',
+                        title: 'Lintasan Pembelokan Partikel',
+                        desc: 'Karena Gaya Lorentz selalu tegak lurus terhadap arah kecepatan v, gaya ini tidak mengubah kelajuan partikel, melainkan berperan sebagai gaya sentripetal yang membelokkan lintasan menjadi melengkung.',
+                        fact: 'Jari-jari kelengkungan lintasan: R = (m · v) / (|q| · B). Prinsip ini digunakan pada spektrometer massa dan siklotron!',
+                        quizQ: 'Klik lintasan melengkung yang terbentuk akibat Gaya Lorentz berperan sebagai gaya sentripetal!'
+                    }
+                ]
+            },
+            fotolistrik: {
+                key: 'fotolistrik',
+                cameraPos: [0.4, 3.3, 8.6],
+                cameraTarget: [0, 0.3, 0],
+                quran: {
+                    ref: 'QS. An-Nur [24]: 35 — Cahaya & Ilmu dari Allah',
+                    badge: 'QS. An-Nur [24]: 35',
+                    title: 'Cahaya sebagai Tanda Kebesaran & Ilmu dari Allah',
+                    arabic: 'اللَّهُ نُورُ السَّمَاوَاتِ وَالْأَرْضِ ۚ مَثَلُ نُورِهِ كَمِشْكَاةٍ فِيهَا مِصْبَاحٌ',
+                    translation: '"Allah (Pemberi) cahaya (kepada) langit dan bumi. Perumpamaan cahaya-Nya, seperti sebuah lubang yang tak tembus, yang di dalamnya ada pelita besar..." (QS. An-Nur [24]: 35)',
+                    tadabbur: 'Melalui Efek Fotolistrik (Albert Einstein, 1905), manusia menyingkap rahasia mendalam tentang cahaya: cahaya bukan sekadar gelombang kontinu, melainkan juga terdiri atas paket-paket energi diskret (foton) yang sangat terukur (E = hf). Prinsip kuantisasi cahaya ini melahirkan teknologi sel surya (panel fotovoltaik), sensor kamera digital, dan revolusi fisika kuantum.'
+                },
+                pins: [
+                    {
+                        id: 'f-lampu',
+                        pos: [0.3, 3.05, 0.2],
+                        badge: 'Sumber Radiasi',
+                        nickname: 'λ: 200 – 700 nm',
+                        title: 'Sumber Cahaya Monokromatik',
+                        desc: 'Lampu sumber radiasi elektromagnetik yang dapat diatur panjang gelombangnya dari Ultraviolet (200 nm, energi tinggi) hingga Merah (700 nm, energi rendah).',
+                        fact: 'Frekuensi cahaya berbanding terbalik dengan panjang gelombang: f = c / λ. Makin pendek λ, makin besar energi tiap fotonnya!',
+                        quizQ: 'Klik komponen sumber radiasi elektromagnetik tempat kita mengatur panjang gelombang cahaya (λ)!'
+                    },
+                    {
+                        id: 'f-foton',
+                        pos: [-1.15, 1.55, 0.1],
+                        badge: 'Kuanta Cahaya',
+                        nickname: 'E = hc / λ',
+                        title: 'Paket Energi Foton',
+                        desc: 'Menurut hipotesis kuantum Planck-Einstein, cahaya merambat dalam bentuk paket energi diskret yang disebut foton. Satu foton hanya berinteraksi dengan satu elektron permukaan logam.',
+                        fact: 'Rumus cepat dalam elektronvolt: E_foton (eV) ≈ 1240 / λ(nm). Contoh: pada λ = 310 nm, E_foton = 4,0 eV.',
+                        quizQ: 'Klik paket gelombang cahaya diskret yang membawa energi E = hc/λ menuju permukaan logam!'
+                    },
+                    {
+                        id: 'f-katoda',
+                        pos: [-2.85, 0.4, 0],
+                        badge: 'Emitor Logam',
+                        nickname: 'Fungsi Kerja W₀',
+                        title: 'Pelat Katoda & Fungsi Kerja (W₀)',
+                        desc: 'Pelat logam target di dalam tabung kuarsa vakum. Setiap logam memiliki Fungsi Kerja (W₀), yaitu energi minimum yang dibutuhkan elektron untuk lepas dari ikatan atom permukaannya.',
+                        fact: 'Sesium (W₀ = 2,1 eV) & Natrium (2,3 eV) mudah melepas elektron dengan cahaya tampak, sedangkan Tembaga (4,7 eV) memerlukan sinar UV (< 264 nm).',
+                        quizQ: 'Klik pelat logam target yang memiliki nilai Fungsi Kerja (W₀) tempat elektron terikat sebelum ditembak foton!'
+                    },
+                    {
+                        id: 'f-elektron',
+                        pos: [0, 0.2, 0.4],
+                        badge: 'Emisi Kuantum',
+                        nickname: 'Ek_maks = E − W₀',
+                        title: 'Fotoelektron Terpancar',
+                        desc: 'Elektron yang berhasil terlepas dari permukaan katoda ketika energi foton datang melampaui fungsi kerja logam (E_foton > W₀). Kelebihan energinya diubah menjadi energi kinetik elektron.',
+                        fact: 'Jika E_foton ≤ W₀, tidak ada satu pun elektron yang keluar meskipun intensitas cahaya diperbesar berkali-kali lipat!',
+                        quizQ: 'Klik lintasan partikel bermuatan negatif (fotoelektron) yang terpancar saat energi foton melebihi W₀!'
+                    },
+                    {
+                        id: 'f-anoda',
+                        pos: [2.85, 0.4, 0],
+                        badge: 'Kolektor & Arus',
+                        nickname: 'Arus Fotolistrik (I)',
+                        title: 'Anoda Kolektor & Mikroamperemeter',
+                        desc: 'Elektroda pengumpul di sisi kanan tabung vakum yang menangkap aliran fotoelektron sehingga terbentuk arus listrik terukur pada rangkaian luar.',
+                        fact: 'Tegangan henti (stopping potential V₀) memenuhi e·V₀ = Ek_maks, yang digunakan untuk mengukur konstanta Planck (h) secara eksperimental.',
+                        quizQ: 'Klik elektroda kolektor di sisi kanan tabung vakum yang menangkap fotoelektron untuk menghasilkan arus listrik!'
+                    }
+                ]
+            },
+            nuklir: {
+                key: 'nuklir',
+                cameraPos: [0.5, 5.4, 8.8],
+                cameraTarget: [0.3, 0.2, 0],
+                quran: {
+                    ref: 'QS. Saba\' [34]: 3 — Energi Dahsyat dalam Dzarrah',
+                    badge: 'QS. Saba\' [34]: 3 & QS. Al-Anbiya [21]: 30',
+                    title: 'Energi Dahsyat Tersimpan di Dalam Partikel Inti Sangat Kecil',
+                    arabic: 'لَا يَعْزُبُ عَنْهُ مِثْقَالُ ذَرَّةٍ فِي السَّمَاوَاتِ وَلَا فِي الْأَرْضِ وَلَا أَصْغَرُ مِنْ ذَٰلِكَ وَلَا أَكْبَرُ',
+                    translation: '"...Tidak ada tersembunyi daripada-Nya sebesar dzarrah (atom) pun yang ada di langit dan yang ada di bumi, dan tidak ada (pula) yang lebih kecil dari itu dan yang lebih besar..." (QS. Saba\' [34]: 3)',
+                    tadabbur: 'Al-Qur\'an secara menakjubkan menyebut adanya entitas "lebih kecil dari dzarrah (atom)"—yang kini kita kenal sebagai partikel subatomik (proton, neutron, quark). Di dalam inti atom yang berdiameter 10⁻¹⁵ meter itu tersimpan energi ikat nuklir luar biasa besar (ΔE = Δm·c²), yang bila dikendalikan dengan ilmu dapat menerangi jutaan rumah melalui PLTN.'
+                },
+                pins: [
+                    {
+                        id: 'n-uranium',
+                        pos: [-2.1, 0.95, 0],
+                        badge: 'Inti Fisil',
+                        nickname: '92 Proton + 143 Neutron',
+                        title: 'Inti Uranium-235 (²³⁵U)',
+                        desc: 'Isotop berat uranium yang bersifat fisil (mudah membelah). Intinya tersusun rapat oleh 92 proton (merah) dan 143 neutron (biru) yang diikat oleh gaya nuklir kuat.',
+                        fact: 'Fisi 1 gram Uranium-235 melepaskan energi setara dengan pembakaran ±3 ton batu bara!',
+                        quizQ: 'Klik inti atom berat Uranium-235 yang menjadi sasaran utama penembakan neutron termal!'
+                    },
+                    {
+                        id: 'n-neutron',
+                        pos: [-4.5, 0.65, 0],
+                        badge: 'Pemicu Fisi',
+                        nickname: '¹₀n (Netral)',
+                        title: 'Neutron Termal Pemicu',
+                        desc: 'Partikel subatomik tidak bermuatan listrik sehingga tidak ditolak oleh gaya elektrostatis Coulomb dari proton inti. Neutron berkecepatan rendah (termal) mudah diserap oleh ²³⁵U membentuk inti tidak stabil ²³⁶U*.',
+                        fact: 'Setiap 1 peristiwa fisi ²³⁵U menghasilkan rata-rata 2 hingga 3 neutron cepat baru yang dapat memicu reaksi berantai.',
+                        quizQ: 'Klik penembak partikel netral (neutron termal) yang tidak tertolak gaya Coulomb saat mendekati inti atom!'
+                    },
+                    {
+                        id: 'n-fragmen',
+                        pos: [1.3, 1.55, -1.65],
+                        badge: 'Produk Fisi',
+                        nickname: '¹⁴¹Ba + ⁹²Kr',
+                        title: 'Fragmen Fisi: Barium-141 & Kripton-92',
+                        desc: 'Setelah menyerap neutron, inti ²³⁶U* terbelah menjadi dua inti anak yang lebih ringan dan radioaktif, umumnya Barium-141 (Z=56) dan Kripton-92 (Z=36), yang terpental dengan energi kinetik sangat tinggi.',
+                        fact: 'Reaksi lengkap: ¹₀n + ²³⁵₉₂U → ¹⁴¹₅₆Ba + ⁹²₃₆Kr + 3 ¹₀n + Energi (~200 MeV).',
+                        quizQ: 'Klik zona inti target generasi berikutnya tempat reaksi fisi berantai membelah menjadi Barium-141 & Kripton-92!'
+                    },
+                    {
+                        id: 'n-gamma',
+                        pos: [1.5, 0.35, 1.75],
+                        badge: 'Defek Massa',
+                        nickname: 'ΔE = Δm · c²',
+                        title: 'Energi & Radiasi Gamma (γ)',
+                        desc: 'Total massa produk fisi sedikit lebih kecil daripada massa awal (defek massa Δm). Selisih massa ini berubah langsung menjadi energi kinetik fragmen dan gelombang elektromagnetik berenergi tinggi (sinar Gamma).',
+                        fact: 'Sesuai persamaan kesetaraan massa-energi Einstein E = mc², defek massa 0,215 sma menghasilkan ≈ 200 MeV per satu reaksi fisi.',
+                        quizQ: 'Klik area inti teras reaktor tempat gelombang cincin energi radiasi Gamma (ΔE = Δmc²) memancar saat fisi terjadi!'
+                    },
+                    {
+                        id: 'n-kendali',
+                        pos: [-0.35, 2.35, 0],
+                        badge: 'Pengaman Reaktor',
+                        nickname: 'Boron / Kadmium',
+                        title: 'Batang Kendali (Control Rods)',
+                        desc: 'Batang penyerap neutron dari Boron atau Kadmium yang diturunkan di antara inti bahan bakar nuklir untuk menjaga faktor multiplikasi neutron k = 1 agar reaksi tetap terkendali dan tidak meledak.',
+                        fact: 'Menurunkan Batang Kendali ke 100% (SCRAM) menyerap neutron bebas dan menghentikan reaksi berantai dalam hitungan detik.',
+                        quizQ: 'Klik komponen pengaman berbahan Boron/Kadmium yang berfungsi menyerap neutron agar reaksi berantai tetap terkendali!'
+                    }
+                ]
+            }
+        };
+
+        // =====================================================================
+        // 2. STATE GLOBAL & THREE.JS SETUP
+        // =====================================================================
+        let scene, camera, renderer, controls, clock;
+        let currentModuleGroup = null;
+        let currentModuleKey = 'lorentz';
+        window.currentModuleKey = currentModuleKey;
+
+        let isAnimating = true;
+        let pinsVisible = true;
+        let activePinId = null;
+        let pinElements = [];
+
+        // Quiz state
+        let isQuizMode = false;
+        let quizList = [];
+        let quizIndex = 0;
+        let quizScore = 0;
+        let quizAnswered = false;
+
+        // Module 1 (Lorentz) state
+        let lorentzCharge = 1; // +1 Proton, -1 Elektron
+        let lorentzBDir = 1;   // +1 U->S (+X), -1 S->U (-X)
+        let lorentzObjects = {};
+
+        // Module 2 (Fotolistrik) state
+        let photoWavelength = 320; // nm
+        let photoMetalKey = 'cesium';
+        let photoObjects = {};
+
+        // Module 3 (Nuklir) state
+        let controlRodLevel = 0; // 0..100
+        let nuclearState = null;
+
+        // Reusable vector for pin projection
+        const projVec = new THREE.Vector3();
+
+        function initThree() {
+            const container = document.getElementById('canvas-container');
+            scene = new THREE.Scene();
+
+            camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 150);
+            camera.position.set(6.2, 4.1, 7.6);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.15;
+            container.appendChild(renderer.domElement);
+
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.065;
+            controls.minDistance = 4.2;
+            controls.maxDistance = 18;
+            controls.maxPolarAngle = Math.PI * 0.85;
+
+            clock = new THREE.Clock();
+
+            // Studio Lighting
+            const hemi = new THREE.HemisphereLight(0xffffff, 0xc7d2fe, 1.1);
+            scene.add(hemi);
+
+            const dirLight = new THREE.DirectionalLight(0xffffff, 1.25);
+            dirLight.position.set(7, 11, 8);
+            dirLight.castShadow = true;
+            dirLight.shadow.mapSize.set(1024, 1024);
+            scene.add(dirLight);
+
+            const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.75);
+            rimLight.position.set(-8, 4, -6);
+            scene.add(rimLight);
+
+            const accentPoint = new THREE.PointLight(0x8b5cf6, 0.9, 25);
+            accentPoint.position.set(0, 5, 4);
+            scene.add(accentPoint);
+
+            // Subtle Cosmic Lab Grid & Ambient Starfield
+            const grid = new THREE.GridHelper(24, 24, 0x4c1d95, 0x1e293b);
+            grid.position.y = -2.45;
+            grid.material.opacity = 0.35;
+            grid.material.transparent = true;
+            scene.add(grid);
+
+            const starGeo = new THREE.BufferGeometry();
+            const starCount = 320;
+            const starPos = new Float32Array(starCount * 3);
+            for (let i = 0; i < starCount; i++) {
+                starPos[i * 3] = (Math.random() - 0.5) * 60;
+                starPos[i * 3 + 1] = (Math.random() - 0.5) * 40 + 4;
+                starPos[i * 3 + 2] = (Math.random() - 0.5) * 60;
+            }
+            starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+            const starMat = new THREE.PointsMaterial({ color: 0xc4b5fd, size: 0.1, transparent: true, opacity: 0.45 });
+            scene.add(new THREE.Points(starGeo, starMat));
+
+            window.addEventListener('resize', onWindowResize);
+        }
+
+        function onWindowResize() {
+            if (!camera || !renderer) return;
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        // =====================================================================
+        // 3. GPU CLEANUP & HELPER FACTORIES
+        // =====================================================================
+        function disposeObject3D(obj) {
+            if (!obj) return;
+            obj.traverse((child) => {
+                if (child.geometry) {
+                    child.geometry.dispose();
+                }
+                if (child.material) {
+                    const mats = Array.isArray(child.material) ? child.material : [child.material];
+                    mats.forEach((m) => {
+                        if (m.map) m.map.dispose();
+                        if (m.emissiveMap) m.emissiveMap.dispose();
+                        if (m.normalMap) m.normalMap.dispose();
+                        m.dispose();
+                    });
+                }
+            });
+        }
+
+        function createTextSprite(text, bgColor, textColor, scaleW, scaleH) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 256;
+            canvas.height = 128;
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, 256, 128);
+            if (bgColor) {
+                ctx.fillStyle = bgColor;
+                ctx.beginPath();
+                ctx.roundRect ? ctx.roundRect(24, 24, 208, 80, 24) : ctx.fillRect(24, 24, 208, 80);
+                ctx.fill();
+            }
+            ctx.font = '800 54px "Plus Jakarta Sans", sans-serif';
+            ctx.fillStyle = textColor || '#ffffff';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(text, 128, 66);
+
+            const tex = new THREE.CanvasTexture(canvas);
+            const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+            const sprite = new THREE.Sprite(mat);
+            sprite.scale.set(scaleW || 1.35, scaleH || 0.68, 1);
+            return sprite;
+        }
+
+        function createLetterTexture(letter, bgHex) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 256;
+            canvas.height = 256;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = bgHex;
+            ctx.fillRect(0, 0, 256, 256);
+            ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+            ctx.lineWidth = 10;
+            ctx.strokeRect(14, 14, 228, 228);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '800 132px "Plus Jakarta Sans", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(letter, 128, 134);
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        function createThickArrow(length, radius, colorHex, emissiveHex, opacity) {
+            const group = new THREE.Group();
+            const headLen = Math.min(0.65, length * 0.28);
+            const shaftLen = Math.max(0.1, length - headLen);
+            const mat = new THREE.MeshStandardMaterial({
+                color: colorHex,
+                emissive: emissiveHex || colorHex,
+                emissiveIntensity: 0.45,
+                roughness: 0.28,
+                metalness: 0.2,
+                transparent: opacity !== undefined && opacity < 1,
+                opacity: opacity !== undefined ? opacity : 1
+            });
+            const shaft = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, shaftLen, 16), mat);
+            shaft.position.y = shaftLen / 2;
+            const head = new THREE.Mesh(new THREE.ConeGeometry(radius * 2.5, headLen, 18), mat);
+            head.position.y = shaftLen + headLen / 2;
+            group.add(shaft, head);
+            return group;
+        }
+
+        function wavelengthToHex(nm) {
+            let r = 0, g = 0, b = 0;
+            if (nm < 380) {
+                // UV shown as vibrant electric violet-magenta
+                const t = (nm - 200) / 180;
+                r = 0.62 - 0.15 * t;
+                g = 0.15 + 0.05 * t;
+                b = 1.0;
+            } else if (nm < 440) {
+                r = -(nm - 440) / (440 - 380);
+                g = 0;
+                b = 1;
+            } else if (nm < 490) {
+                r = 0;
+                g = (nm - 440) / (490 - 440);
+                b = 1;
+            } else if (nm < 510) {
+                r = 0;
+                g = 1;
+                b = -(nm - 510) / (510 - 490);
+            } else if (nm < 580) {
+                r = (nm - 510) / (580 - 510);
+                g = 1;
+                b = 0;
+            } else if (nm < 645) {
+                r = 1;
+                g = -(nm - 645) / (645 - 580);
+                b = 0;
+            } else {
+                r = 1;
+                g = 0.08;
+                b = 0.05;
+            }
+            const c = new THREE.Color(r, g, b);
+            return c.getHex();
+        }
+
+        function getSpectrumName(nm) {
+            if (nm < 380) return 'Ultraviolet (UV)';
+            if (nm < 450) return 'Ungu–Biru';
+            if (nm < 495) return 'Biru–Sian';
+            if (nm < 570) return 'Hijau';
+            if (nm < 595) return 'Kuning';
+            if (nm < 625) return 'Jingga';
+            return 'Merah';
+        }
+
+        // =====================================================================
+        // 4. MODUL 1: GAYA LORENTZ 3D (KAIDAH TANGAN KANAN)
+        // =====================================================================
+        function buildLorentzModule() {
+            const root = new THREE.Group();
+            lorentzObjects = {
+                bArrows: [],
+                particles: [],
+                deflectionTube: null,
+                fArrowGroup: null,
+                fLabel: null,
+                leftMagnet: null,
+                rightMagnet: null,
+                leftLabelMat: null,
+                rightLabelMat: null,
+                haloRing: null
+            };
+
+            // Base optical bench platform
+            const base = new THREE.Mesh(
+                new THREE.BoxGeometry(9.6, 0.28, 7.6),
+                new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.6, metalness: 0.4 })
+            );
+            base.position.y = -2.3;
+            base.receiveShadow = true;
+            root.add(base);
+
+            // Magnet Poles (Left x = -3.7, Right x = +3.7)
+            const poleGeo = new THREE.BoxGeometry(1.3, 3.0, 4.4);
+            const leftMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.35, metalness: 0.35 });
+            const rightMat = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.35, metalness: 0.35 });
+            const leftMagnet = new THREE.Mesh(poleGeo, leftMat);
+            leftMagnet.position.set(-3.7, 0.2, 0);
+            leftMagnet.castShadow = true;
+            const rightMagnet = new THREE.Mesh(poleGeo, rightMat);
+            rightMagnet.position.set(3.7, 0.2, 0);
+            rightMagnet.castShadow = true;
+            root.add(leftMagnet, rightMagnet);
+            lorentzObjects.leftMagnet = leftMagnet;
+            lorentzObjects.rightMagnet = rightMagnet;
+
+            // Pole Letter Badges (Front & Top faces)
+            const badgeGeo = new THREE.PlaneGeometry(0.95, 0.95);
+            const leftBadgeMat = new THREE.MeshBasicMaterial({ map: createLetterTexture('U', '#dc2626') });
+            const rightBadgeMat = new THREE.MeshBasicMaterial({ map: createLetterTexture('S', '#1d4ed8') });
+            lorentzObjects.leftLabelMat = leftBadgeMat;
+            lorentzObjects.rightLabelMat = rightBadgeMat;
+
+            const leftFront = new THREE.Mesh(badgeGeo, leftBadgeMat);
+            leftFront.position.set(-3.7, 0.2, 2.22);
+            const leftTop = new THREE.Mesh(badgeGeo, leftBadgeMat);
+            leftTop.position.set(-3.7, 1.72, 0);
+            leftTop.rotation.x = -Math.PI / 2;
+
+            const rightFront = new THREE.Mesh(badgeGeo, rightBadgeMat);
+            rightFront.position.set(3.7, 0.2, 2.22);
+            const rightTop = new THREE.Mesh(badgeGeo, rightBadgeMat);
+            rightTop.position.set(3.7, 1.72, 0);
+            rightTop.rotation.x = -Math.PI / 2;
+            root.add(leftFront, leftTop, rightFront, rightTop);
+
+            // Support Pedestals under magnets
+            const pedGeo = new THREE.BoxGeometry(1.5, 0.9, 4.6);
+            const pedMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.6, roughness: 0.4 });
+            const pedL = new THREE.Mesh(pedGeo, pedMat);
+            pedL.position.set(-3.7, -1.72, 0);
+            const pedR = new THREE.Mesh(pedGeo, pedMat);
+            pedR.position.set(3.7, -1.72, 0);
+            root.add(pedL, pedR);
+
+            // Parallel Translucent Cyan Magnetic Field Arrows (3x3 grid)
+            const yLevels = [-0.85, 0.2, 1.25];
+            const zLevels = [-1.4, 0, 1.4];
+            yLevels.forEach((yy) => {
+                zLevels.forEach((zz) => {
+                    const arrow = createThickArrow(5.5, 0.042, 0x22d3ee, 0x06b6d4, 0.55);
+                    arrow.position.set(-2.75, yy, zz);
+                    arrow.rotation.z = -Math.PI / 2; // points +X
+                    root.add(arrow);
+                    lorentzObjects.bArrows.push(arrow);
+                });
+            });
+
+            // Particle Emitter Barrel at z = -3.6
+            const emitter = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.32, 0.4, 1.1, 20),
+                new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.75, roughness: 0.28 })
+            );
+            emitter.rotation.x = Math.PI / 2;
+            emitter.position.set(0, 0.2, -3.55);
+            root.add(emitter);
+
+            const emitterGlow = new THREE.Mesh(
+                new THREE.TorusGeometry(0.33, 0.05, 12, 24),
+                new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+            );
+            emitterGlow.position.set(0, 0.2, -3.0);
+            root.add(emitterGlow);
+
+            // Central Orthogonal Triad: v (+Z), B (±X), F (±Y)
+            const originSphere = new THREE.Mesh(
+                new THREE.SphereGeometry(0.18, 20, 20),
+                new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xa855f7, emissiveIntensity: 0.8 })
+            );
+            originSphere.position.set(0, 0.2, 0);
+            root.add(originSphere);
+
+            // Velocity Arrow v (+Z)
+            const vArrow = createThickArrow(2.6, 0.085, 0x10b981, 0x059669, 0.96);
+            vArrow.position.set(0, 0.2, 0);
+            vArrow.rotation.x = Math.PI / 2;
+            root.add(vArrow);
+            const vLabel = createTextSprite('v / I', 'rgba(16,185,129,0.88)', '#ffffff', 1.15, 0.55);
+            vLabel.position.set(0, 0.2, 2.95);
+            root.add(vLabel);
+
+            // Central B Label
+            const bLabel = createTextSprite('B', 'rgba(6,182,212,0.88)', '#ffffff', 0.85, 0.52);
+            bLabel.position.set(2.0, 0.85, 0);
+            root.add(bLabel);
+
+            // Bold Glowing Lorentz Force Arrow F (±Y)
+            const fGroup = new THREE.Group();
+            fGroup.position.set(0, 0.2, 0);
+            const fArrow = createThickArrow(2.35, 0.115, 0xf59e0b, 0xf97316, 1.0);
+            fGroup.add(fArrow);
+
+            const haloRing = new THREE.Mesh(
+                new THREE.TorusGeometry(0.38, 0.045, 14, 32),
+                new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.85 })
+            );
+            haloRing.rotation.x = Math.PI / 2;
+            haloRing.position.y = 1.65;
+            fGroup.add(haloRing);
+            lorentzObjects.haloRing = haloRing;
+            lorentzObjects.fArrowGroup = fGroup;
+            root.add(fGroup);
+
+            const fLabel = createTextSprite('F (Lorentz)', 'rgba(245,158,11,0.94)', '#0f172a', 1.7, 0.58);
+            fLabel.position.set(0, 2.85, 0);
+            root.add(fLabel);
+            lorentzObjects.fLabel = fLabel;
+
+            // Animated Charged Particles (12 particles streaming along curved path)
+            const pGeo = new THREE.SphereGeometry(0.17, 18, 18);
+            for (let i = 0; i < 12; i++) {
+                const pMat = new THREE.MeshStandardMaterial({
+                    color: 0xf43f5e,
+                    emissive: 0xe11d48,
+                    emissiveIntensity: 0.85,
+                    roughness: 0.2
+                });
+                const mesh = new THREE.Mesh(pGeo, pMat);
+                mesh.userData = { t: i / 12 };
+                root.add(mesh);
+                lorentzObjects.particles.push(mesh);
+            }
+
+            currentModuleGroup = root;
+            scene.add(root);
+            updateLorentzVisuals();
+        }
+
+        function getLorentzForceSign() {
+            // v = +Z, B = lorentzBDir * (+X) => v x B = (+Z) x (bDir * +X) = bDir * (+Y)
+            // F = q * (v x B) => sign = lorentzCharge * lorentzBDir
+            return lorentzCharge * lorentzBDir;
+        }
+
+        function getLorentzPoint(t) {
+            // t in [0, 1] maps z from -3.0 to +3.2
+            const z = -3.0 + t * 6.2;
+            const fSign = getLorentzForceSign();
+            let y = 0.2;
+            if (z > -2.0) {
+                const dz = z + 2.0; // 0 to 5.2
+                y = 0.2 + fSign * Math.min(2.05, 0.082 * dz * dz);
+            }
+            return new THREE.Vector3(0, y, z);
+        }
+
+        function updateLorentzVisuals() {
+            if (currentModuleKey !== 'lorentz' || !currentModuleGroup) return;
+            const fSign = getLorentzForceSign();
+
+            // Update magnet poles colors & labels
+            const leftIsNorth = lorentzBDir === 1;
+            lorentzObjects.leftMagnet.material.color.setHex(leftIsNorth ? 0xef4444 : 0x2563eb);
+            lorentzObjects.rightMagnet.material.color.setHex(leftIsNorth ? 0x2563eb : 0xef4444);
+
+            if (lorentzObjects.leftLabelMat.map) lorentzObjects.leftLabelMat.map.dispose();
+            if (lorentzObjects.rightLabelMat.map) lorentzObjects.rightLabelMat.map.dispose();
+            lorentzObjects.leftLabelMat.map = createLetterTexture(leftIsNorth ? 'U' : 'S', leftIsNorth ? '#dc2626' : '#1d4ed8');
+            lorentzObjects.rightLabelMat.map = createLetterTexture(leftIsNorth ? 'S' : 'U', leftIsNorth ? '#1d4ed8' : '#dc2626');
+            lorentzObjects.leftLabelMat.needsUpdate = true;
+            lorentzObjects.rightLabelMat.needsUpdate = true;
+
+            // Flip B field arrows
+            lorentzObjects.bArrows.forEach((arr) => {
+                arr.position.x = leftIsNorth ? -2.75 : 2.75;
+                arr.rotation.z = leftIsNorth ? -Math.PI / 2 : Math.PI / 2;
+            });
+
+            // Flip F vector arrow & label
+            lorentzObjects.fArrowGroup.rotation.z = fSign > 0 ? 0 : Math.PI;
+            lorentzObjects.fLabel.position.set(0, fSign > 0 ? 2.85 : -2.35, 0);
+
+            // Rebuild curved deflection tube
+            if (lorentzObjects.deflectionTube) {
+                currentModuleGroup.remove(lorentzObjects.deflectionTube);
+                disposeObject3D(lorentzObjects.deflectionTube);
+            }
+            const curvePts = [];
+            for (let i = 0; i <= 32; i++) curvePts.push(getLorentzPoint(i / 32));
+            const curve = new THREE.CatmullRomCurve3(curvePts);
+            const tubeGeo = new THREE.TubeGeometry(curve, 48, 0.045, 10, false);
+            const tubeMat = new THREE.MeshBasicMaterial({
+                color: lorentzCharge > 0 ? 0xfb7185 : 0x38bdf8,
+                transparent: true,
+                opacity: 0.72
+            });
+            const tube = new THREE.Mesh(tubeGeo, tubeMat);
+            currentModuleGroup.add(tube);
+            lorentzObjects.deflectionTube = tube;
+
+            // Update particle colors
+            lorentzObjects.particles.forEach((p) => {
+                p.material.color.setHex(lorentzCharge > 0 ? 0xf43f5e : 0x38bdf8);
+                p.material.emissive.setHex(lorentzCharge > 0 ? 0xe11d48 : 0x0284c7);
+            });
+
+            // Update UI buttons & Live Status Badge
+            const btnCharge = document.getElementById('btn-lorentz-charge');
+            const btnField = document.getElementById('btn-lorentz-field');
+            if (btnCharge) {
+                btnCharge.innerHTML = lorentzCharge > 0
+                    ? '<span>➕</span><span>Muatan: Proton (+)</span>'
+                    : '<span>➖</span><span>Muatan: Elektron (−)</span>';
+                btnCharge.className = lorentzCharge > 0
+                    ? 'px-3 py-2 rounded-xl bg-rose-500/90 hover:bg-rose-500 active:scale-95 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-md transition-all'
+                    : 'px-3 py-2 rounded-xl bg-sky-500/90 hover:bg-sky-500 active:scale-95 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-md transition-all';
+            }
+            if (btnField) {
+                btnField.innerHTML = leftIsNorth
+                    ? '<span>⇄</span><span>Medan B: U → S</span>'
+                    : '<span>⇄</span><span>Medan B: S ← U</span>';
+            }
+
+            const qStr = lorentzCharge > 0 ? 'Proton (+)' : 'Elektron (−)';
+            const bStr = leftIsNorth ? 'U → S (+X)' : 'S ← U (−X)';
+            const fStr = fSign > 0 ? 'KE ATAS (+Y) ↑' : 'KE BAWAH (−Y) ↓';
+            setLiveStatus(
+                'Kaidah Tangan Kanan — Gaya Lorentz',
+                `Muatan: <span class="text-amber-300 font-extrabold">${qStr}</span> • Medan B: <span class="text-cyan-300">${bStr}</span> • v: +Z → Gaya <span class="text-emerald-300 font-extrabold">F ${fStr}</span>`,
+                fSign > 0 ? 'bg-amber-400' : 'bg-cyan-400'
+            );
+        }
+
+        function animateLorentz(dt, elapsed) {
+            lorentzObjects.particles.forEach((p) => {
+                p.userData.t = (p.userData.t + dt * 0.42) % 1;
+                const pos = getLorentzPoint(p.userData.t);
+                p.position.copy(pos);
+            });
+            if (lorentzObjects.haloRing) {
+                const s = 1 + 0.16 * Math.sin(elapsed * 5);
+                lorentzObjects.haloRing.scale.set(s, s, 1);
+            }
+        }
+
+        // =====================================================================
+        // 5. MODUL 2: EFEK FOTOLISTRIK (FOTON & ELEKTRON)
+        // =====================================================================
+        function buildFotolistrikModule() {
+            const root = new THREE.Group();
+            photoObjects = {
+                cathodePlate: null,
+                lightBeam: null,
+                lampBulb: null,
+                photons: [],
+                electrons: [],
+                ammeterLed: null,
+                ammeterNeedle: null,
+                rippleRing: null
+            };
+
+            // Lab Workbench Stand
+            const bench = new THREE.Mesh(
+                new THREE.BoxGeometry(9.2, 0.32, 4.4),
+                new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.55, metalness: 0.45 })
+            );
+            bench.position.y = -2.25;
+            root.add(bench);
+
+            // Evacuated Quartz Glass Tube
+            const tubeGeo = new THREE.CylinderGeometry(1.55, 1.55, 6.8, 36, 1, true);
+            const tubeMat = new THREE.MeshPhysicalMaterial({
+                color: 0xa5f3fc,
+                transparent: true,
+                opacity: 0.16,
+                roughness: 0.08,
+                metalness: 0.1,
+                side: THREE.DoubleSide,
+                depthWrite: false
+            });
+            const tube = new THREE.Mesh(tubeGeo, tubeMat);
+            tube.rotation.z = Math.PI / 2;
+            tube.position.y = 0.25;
+            root.add(tube);
+
+            // End Caps of Quartz Chamber
+            const capGeo = new THREE.CylinderGeometry(1.62, 1.62, 0.26, 32);
+            const capMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.8, roughness: 0.25 });
+            const capL = new THREE.Mesh(capGeo, capMat);
+            capL.rotation.z = Math.PI / 2;
+            capL.position.set(-3.45, 0.25, 0);
+            const capR = new THREE.Mesh(capGeo, capMat);
+            capR.rotation.z = Math.PI / 2;
+            capR.position.set(3.45, 0.25, 0);
+            root.add(capL, capR);
+
+            // Chamber Cradle Supports
+            const standGeo = new THREE.BoxGeometry(0.45, 1.1, 1.6);
+            const standL = new THREE.Mesh(standGeo, capMat);
+            standL.position.set(-3.1, -1.55, 0);
+            const standR = new THREE.Mesh(standGeo, capMat);
+            standR.position.set(3.1, -1.55, 0);
+            root.add(standL, standR);
+
+            // Cathode Metallic Plate (Left, x = -2.75)
+            const mInfo = METALS[photoMetalKey];
+            const cathodeMat = new THREE.MeshStandardMaterial({
+                color: mInfo.color,
+                emissive: mInfo.emissive,
+                emissiveIntensity: 0.35,
+                metalness: mInfo.metalness,
+                roughness: mInfo.roughness
+            });
+            const cathodePlate = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.85, 1.65), cathodeMat);
+            cathodePlate.position.set(-2.75, 0.25, 0);
+            root.add(cathodePlate);
+            photoObjects.cathodePlate = cathodePlate;
+
+            const catLabel = createTextSprite('Katoda (−)', 'rgba(124,58,237,0.85)', '#ffffff', 1.45, 0.5);
+            catLabel.position.set(-2.75, -1.15, 0.9);
+            root.add(catLabel);
+
+            // Anode Collector Plate (Right, x = +2.75)
+            const anodeMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.85, roughness: 0.22 });
+            const anodePlate = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.65, 1.45), anodeMat);
+            anodePlate.position.set(2.75, 0.25, 0);
+            root.add(anodePlate);
+
+            const anoLabel = createTextSprite('Anoda (+)', 'rgba(37,99,235,0.85)', '#ffffff', 1.35, 0.5);
+            anoLabel.position.set(2.75, -1.15, 0.9);
+            root.add(anoLabel);
+
+            // External Circuit Wire & Micro-Ammeter Box at Bottom Center
+            const wireCurve = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(-3.55, 0.25, 0),
+                new THREE.Vector3(-4.1, 0.25, 0),
+                new THREE.Vector3(-4.1, -1.85, 0),
+                new THREE.Vector3(-1.0, -1.85, 0.85),
+                new THREE.Vector3(1.0, -1.85, 0.85),
+                new THREE.Vector3(4.1, -1.85, 0),
+                new THREE.Vector3(4.1, 0.25, 0),
+                new THREE.Vector3(3.55, 0.25, 0)
+            ]);
+            const wireMesh = new THREE.Mesh(
+                new THREE.TubeGeometry(wireCurve, 64, 0.055, 10, false),
+                new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.7, roughness: 0.3 })
+            );
+            root.add(wireMesh);
+
+            const meterBox = new THREE.Mesh(
+                new THREE.BoxGeometry(1.9, 0.95, 0.75),
+                new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.5, roughness: 0.4 })
+            );
+            meterBox.position.set(0, -1.65, 0.85);
+            root.add(meterBox);
+
+            const meterFace = new THREE.Mesh(
+                new THREE.PlaneGeometry(1.6, 0.65),
+                new THREE.MeshBasicMaterial({ color: 0x0f172a })
+            );
+            meterFace.position.set(0, -1.65, 1.24);
+            root.add(meterFace);
+
+            const ammeterLed = new THREE.Mesh(
+                new THREE.SphereGeometry(0.11, 14, 14),
+                new THREE.MeshBasicMaterial({ color: 0x10b981 })
+            );
+            ammeterLed.position.set(0.6, -1.45, 1.26);
+            root.add(ammeterLed);
+            photoObjects.ammeterLed = ammeterLed;
+
+            // Ammeter Needle
+            const needlePivot = new THREE.Group();
+            needlePivot.position.set(0, -1.9, 1.26);
+            const needle = new THREE.Mesh(
+                new THREE.BoxGeometry(0.04, 0.48, 0.02),
+                new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+            );
+            needle.position.y = 0.24;
+            needlePivot.add(needle);
+            root.add(needlePivot);
+            photoObjects.ammeterNeedle = needlePivot;
+
+            // Monochromatic Light Lamp Assembly (Upper-Right aiming at Cathode)
+            const lampGroup = new THREE.Group();
+            lampGroup.position.set(0.5, 3.0, 0);
+            lampGroup.rotation.z = 0.82; // aims down-left toward (-2.75, 0.25, 0)
+
+            const lampHousing = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.45, 0.68, 1.15, 24),
+                new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.75, roughness: 0.3 })
+            );
+            lampGroup.add(lampHousing);
+
+            const lampBulb = new THREE.Mesh(
+                new THREE.SphereGeometry(0.42, 20, 20),
+                new THREE.MeshBasicMaterial({ color: 0xa855f7 })
+            );
+            lampBulb.position.y = -0.52;
+            lampGroup.add(lampBulb);
+            photoObjects.lampBulb = lampBulb;
+
+            // Volumetric Light Cone
+            const beamGeo = new THREE.ConeGeometry(1.18, 4.35, 28, 1, true);
+            const beamMat = new THREE.MeshBasicMaterial({
+                color: 0xa855f7,
+                transparent: true,
+                opacity: 0.14,
+                side: THREE.DoubleSide,
+                depthWrite: false
+            });
+            const lightBeam = new THREE.Mesh(beamGeo, beamMat);
+            lightBeam.position.y = -2.65;
+            lampGroup.add(lightBeam);
+            photoObjects.lightBeam = lightBeam;
+            root.add(lampGroup);
+
+            // Cathode absorption ripple ring (visible when E <= W0)
+            const rippleRing = new THREE.Mesh(
+                new THREE.RingGeometry(0.25, 0.38, 28),
+                new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.0, side: THREE.DoubleSide })
+            );
+            rippleRing.rotation.y = Math.PI / 2;
+            rippleRing.position.set(-2.6, 0.25, 0);
+            root.add(rippleRing);
+            photoObjects.rippleRing = rippleRing;
+
+            // Animated Wavy Photon Packets (6 packets)
+            for (let i = 0; i < 6; i++) {
+                const pGroup = createPhotonWavePacket(0xa855f7, 3.5);
+                pGroup.userData = {
+                    t: i / 6,
+                    offsetZ: (i % 3 - 1) * 0.32,
+                    offsetY: ((i % 2) - 0.5) * 0.28
+                };
+                root.add(pGroup);
+                photoObjects.photons.push(pGroup);
+            }
+
+            // Animated Glowing Cyan Photoelectrons (14 particles)
+            const eGeo = new THREE.SphereGeometry(0.115, 16, 16);
+            const trailGeo = new THREE.CylinderGeometry(0.02, 0.06, 0.42, 8);
+            trailGeo.rotateZ(Math.PI / 2);
+            for (let i = 0; i < 14; i++) {
+                const eGroup = new THREE.Group();
+                const eCore = new THREE.Mesh(
+                    eGeo,
+                    new THREE.MeshBasicMaterial({ color: 0x22d3ee })
+                );
+                const eHalo = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.19, 12, 12),
+                    new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.32 })
+                );
+                const eTrail = new THREE.Mesh(
+                    trailGeo,
+                    new THREE.MeshBasicMaterial({ color: 0x06b6d4, transparent: true, opacity: 0.5 })
+                );
+                eTrail.position.x = -0.24;
+                eGroup.add(eCore, eHalo, eTrail);
+                eGroup.userData = {
+                    t: i / 14,
+                    yOff: (Math.sin(i * 2.3) * 0.65),
+                    zOff: (Math.cos(i * 1.9) * 0.52)
+                };
+                root.add(eGroup);
+                photoObjects.electrons.push(eGroup);
+            }
+
+            currentModuleGroup = root;
+            scene.add(root);
+            updateFotolistrikVisuals();
+        }
+
+        function createPhotonWavePacket(colorHex, waves) {
+            const g = new THREE.Group();
+            const pts = [];
+            const len = 0.95;
+            for (let i = 0; i <= 24; i++) {
+                const u = i / 24;
+                const x = (u - 0.5) * len;
+                const env = Math.sin(u * Math.PI);
+                const y = Math.sin(u * Math.PI * 2 * waves) * 0.14 * env;
+                pts.push(new THREE.Vector3(x, y, 0));
+            }
+            const curve = new THREE.CatmullRomCurve3(pts);
+            const waveMesh = new THREE.Mesh(
+                new THREE.TubeGeometry(curve, 28, 0.032, 6, false),
+                new THREE.MeshBasicMaterial({ color: colorHex })
+            );
+            const orb = new THREE.Mesh(
+                new THREE.SphereGeometry(0.085, 12, 12),
+                new THREE.MeshBasicMaterial({ color: 0xffffff })
+            );
+            g.add(waveMesh, orb);
+            g.userData.waveMesh = waveMesh;
+            return g;
+        }
+
+        function getPhotoPhysics() {
+            const metal = METALS[photoMetalKey];
+            const ePhoton = 1240 / photoWavelength; // eV
+            const ekMax = Math.max(0, ePhoton - metal.workFunc);
+            const emitted = ePhoton > metal.workFunc;
+            return { metal, ePhoton, ekMax, emitted };
+        }
+
+        function updateFotolistrikVisuals() {
+            if (currentModuleKey !== 'fotolistrik' || !currentModuleGroup) return;
+            const { metal, ePhoton, ekMax, emitted } = getPhotoPhysics();
+            const hex = wavelengthToHex(photoWavelength);
+
+            // Update Lamp & Beam color
+            photoObjects.lampBulb.material.color.setHex(hex);
+            photoObjects.lightBeam.material.color.setHex(hex);
+
+            // Update Cathode material
+            photoObjects.cathodePlate.material.color.setHex(metal.color);
+            photoObjects.cathodePlate.material.emissive.setHex(metal.emissive);
+            photoObjects.cathodePlate.material.metalness = metal.metalness;
+            photoObjects.cathodePlate.material.roughness = metal.roughness;
+
+            // Update Photon packet colors & frequency scale
+            const freqScale = 700 / photoWavelength; // higher at UV
+            photoObjects.photons.forEach((p) => {
+                p.userData.waveMesh.material.color.setHex(hex);
+                p.scale.set(0.85 + 0.18 / freqScale, 0.8 + 0.25 * (freqScale / 3.5), 1);
+            });
+
+            // Toggle Electrons visibility
+            photoObjects.electrons.forEach((e) => {
+                e.visible = emitted;
+            });
+
+            // Update Ammeter LED & Needle
+            photoObjects.ammeterLed.material.color.setHex(emitted ? 0x10b981 : 0xef4444);
+            const targetAngle = emitted ? -0.75 + Math.min(1.45, 0.45 + ekMax * 0.28) : -0.75;
+            photoObjects.ammeterNeedle.rotation.z = -targetAngle;
+
+            // Update Slider label & Metal button active state
+            const lbl = document.getElementById('label-wavelength');
+            if (lbl) lbl.textContent = `${photoWavelength} nm`;
+            document.querySelectorAll('.metal-btn').forEach((btn) => {
+                const active = btn.dataset.metal === photoMetalKey;
+                btn.className = active
+                    ? 'metal-btn px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-violet-600 text-white transition-all'
+                    : 'metal-btn px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-300 hover:text-white transition-all';
+            });
+
+            // Live Status Badge
+            const specName = getSpectrumName(photoWavelength);
+            if (emitted) {
+                setLiveStatus(
+                    `Efek Fotolistrik — ${metal.name}`,
+                    `λ = ${photoWavelength} nm (${specName}) • E_foton = <span class="text-violet-300 font-extrabold">${ePhoton.toFixed(2)} eV</span> &gt; W₀ (${metal.workFunc.toFixed(1)} eV) → <span class="text-emerald-300 font-extrabold">Ek_maks = ${ekMax.toFixed(2)} eV</span> ⚡`,
+                    'bg-emerald-400'
+                );
+            } else {
+                setLiveStatus(
+                    `Efek Fotolistrik — ${metal.name}`,
+                    `λ = ${photoWavelength} nm (${specName}) • E_foton = <span class="text-amber-300 font-extrabold">${ePhoton.toFixed(2)} eV</span> ≤ W₀ (${metal.workFunc.toFixed(1)} eV) → <span class="text-rose-400 font-extrabold">TIDAK ADA FOTOELEKTRON</span>`,
+                    'bg-rose-500'
+                );
+            }
+        }
+
+        function animateFotolistrik(dt, elapsed) {
+            const { ekMax, emitted } = getPhotoPhysics();
+            const startPos = new THREE.Vector3(0.15, 2.55, 0);
+            const endPos = new THREE.Vector3(-2.62, 0.25, 0);
+            const dirAngle = Math.atan2(endPos.y - startPos.y, endPos.x - startPos.x);
+
+            photoObjects.photons.forEach((p) => {
+                p.userData.t = (p.userData.t + dt * 0.65) % 1;
+                const t = p.userData.t;
+                p.position.lerpVectors(startPos, endPos, t);
+                p.position.z += p.userData.offsetZ * t;
+                p.position.y += p.userData.offsetY * t;
+                p.rotation.z = dirAngle;
+            });
+
+            if (emitted) {
+                const speed = 0.35 + Math.sqrt(ekMax) * 0.42;
+                photoObjects.electrons.forEach((e) => {
+                    e.userData.t = (e.userData.t + dt * speed) % 1;
+                    const t = e.userData.t;
+                    e.position.set(
+                        -2.62 + t * 5.24,
+                        0.25 + e.userData.yOff * (1 - 0.35 * t) + Math.sin(elapsed * 6 + e.userData.zOff * 5) * 0.04,
+                        e.userData.zOff * (1 - 0.25 * t)
+                    );
+                });
+                photoObjects.rippleRing.material.opacity = 0;
+            } else {
+                const pulse = (elapsed * 1.4) % 1;
+                photoObjects.rippleRing.scale.setScalar(0.6 + pulse * 1.4);
+                photoObjects.rippleRing.material.opacity = (1 - pulse) * 0.45;
+            }
+        }
+
+        // =====================================================================
+        // 6. MODUL 3: REAKSI BERANTAI NUKLIR & PELURUHAN RADIOAKTIF
+        // =====================================================================
+        function createNucleusCluster(numNucleons, radiusSpread, protonHex, neutronHex) {
+            const group = new THREE.Group();
+            const sphereGeo = new THREE.SphereGeometry(0.145, 12, 12);
+            const protonMat = new THREE.MeshStandardMaterial({ color: protonHex || 0xef4444, emissive: 0x7f1d1d, emissiveIntensity: 0.35, roughness: 0.3 });
+            const neutronMat = new THREE.MeshStandardMaterial({ color: neutronHex || 0x3b82f6, emissive: 0x1e3a8a, emissiveIntensity: 0.35, roughness: 0.3 });
+
+            // Fibonacci sphere packing for clean dense nucleus look
+            const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+            for (let i = 0; i < numNucleons; i++) {
+                const y = 1 - (i / (numNucleons - 1)) * 2;
+                const rAtY = Math.sqrt(Math.max(0, 1 - y * y));
+                const theta = goldenAngle * i;
+                const layerScale = i < numNucleons * 0.3 ? 0.45 : 1.0;
+                const r = radiusSpread * layerScale;
+                const mesh = new THREE.Mesh(sphereGeo, i % 2 === 0 ? protonMat : neutronMat);
+                mesh.position.set(Math.cos(theta) * rAtY * r, y * r, Math.sin(theta) * rAtY * r);
+                group.add(mesh);
+            }
+            return group;
+        }
+
+        function buildNuklirModule() {
+            const root = new THREE.Group();
+
+            // Reactor Core Circular Platform with Cherenkov Glow Ring
+            const coreBase = new THREE.Mesh(
+                new THREE.CylinderGeometry(5.6, 5.9, 0.35, 48),
+                new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.6, roughness: 0.4 })
+            );
+            coreBase.position.y = -2.25;
+            root.add(coreBase);
+
+            const cherenkovRing = new THREE.Mesh(
+                new THREE.RingGeometry(4.8, 5.25, 48),
+                new THREE.MeshBasicMaterial({ color: 0x06b6d4, transparent: true, opacity: 0.45, side: THREE.DoubleSide })
+            );
+            cherenkovRing.rotation.x = -Math.PI / 2;
+            cherenkovRing.position.y = -2.06;
+            root.add(cherenkovRing);
+
+            // Neutron Gun at Left (x = -4.7)
+            const gun = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.28, 0.38, 1.35, 20),
+                new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.8, roughness: 0.25 })
+            );
+            gun.rotation.z = Math.PI / 2;
+            gun.position.set(-4.65, 0.35, 0);
+            root.add(gun);
+
+            const gunTip = new THREE.Mesh(
+                new THREE.TorusGeometry(0.29, 0.045, 12, 24),
+                new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+            );
+            gunTip.rotation.y = Math.PI / 2;
+            gunTip.position.set(-3.98, 0.35, 0);
+            root.add(gunTip);
+
+            // Control Rods Assembly (Boron/Cadmium rods lowered between generations)
+            const rodGroup = new THREE.Group();
+            const rodPositions = [
+                [-0.55, 0, -0.75],
+                [-0.55, 0, 0.75],
+                [2.05, 0, -1.65],
+                [2.05, 0, 0],
+                [2.05, 0, 1.65]
+            ];
+            const rodGeo = new THREE.CylinderGeometry(0.14, 0.14, 3.2, 16);
+            const rodMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.75, roughness: 0.35 });
+            const bandGeo = new THREE.CylinderGeometry(0.152, 0.152, 0.25, 16);
+            const bandMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+
+            rodPositions.forEach(([rx, , rz]) => {
+                const rSingle = new THREE.Group();
+                const cyl = new THREE.Mesh(rodGeo, rodMat);
+                const band = new THREE.Mesh(bandGeo, bandMat);
+                band.position.y = -1.25;
+                rSingle.add(cyl, band);
+                rSingle.position.set(rx, 0, rz);
+                rodGroup.add(rSingle);
+            });
+            // Top bridge holding the control rods
+            const bridge = new THREE.Mesh(
+                new THREE.BoxGeometry(3.2, 0.2, 3.9),
+                new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7, roughness: 0.3 })
+            );
+            bridge.position.set(0.75, 1.65, 0);
+            rodGroup.add(bridge);
+            root.add(rodGroup);
+
+            // Dynamic Sub-group for Uranium Nuclei, Neutrons, Fragments, and Gamma Rings
+            const dynamicGroup = new THREE.Group();
+            root.add(dynamicGroup);
+
+            nuclearState = {
+                root,
+                dynamicGroup,
+                rodGroup,
+                cherenkovRing,
+                nuclei: [],
+                neutrons: [],
+                fragments: [],
+                shockwaves: [],
+                sparks: [],
+                fissionCount: 0,
+                absorbedCount: 0
+            };
+
+            currentModuleGroup = root;
+            scene.add(root);
+            populateUraniumNuclei();
+            updateControlRodPosition();
+            updateNuclearStatus();
+        }
+
+        function populateUraniumNuclei() {
+            if (!nuclearState) return;
+            // Clear previous dynamic objects
+            while (nuclearState.dynamicGroup.children.length > 0) {
+                const child = nuclearState.dynamicGroup.children[0];
+                nuclearState.dynamicGroup.remove(child);
+                disposeObject3D(child);
+            }
+            nuclearState.nuclei = [];
+            nuclearState.neutrons = [];
+            nuclearState.fragments = [];
+            nuclearState.shockwaves = [];
+            nuclearState.sparks = [];
+            nuclearState.fissionCount = 0;
+            nuclearState.absorbedCount = 0;
+
+            // 7 Uranium-235 Nuclei in 3 Generations (1 -> 2 -> 4)
+            const layout = [
+                { gen: 0, pos: new THREE.Vector3(-2.1, 0.35, 0) },
+                { gen: 1, pos: new THREE.Vector3(0.75, 0.75, -1.55) },
+                { gen: 1, pos: new THREE.Vector3(0.75, -0.05, 1.55) },
+                { gen: 2, pos: new THREE.Vector3(3.4, 1.2, -2.5) },
+                { gen: 2, pos: new THREE.Vector3(3.4, 0.45, -0.75) },
+                { gen: 2, pos: new THREE.Vector3(3.4, 0.15, 0.95) },
+                { gen: 2, pos: new THREE.Vector3(3.4, -0.45, 2.55) }
+            ];
+
+            layout.forEach((item, idx) => {
+                const cluster = createNucleusCluster(24, 0.46, 0xef4444, 0x3b82f6);
+                cluster.position.copy(item.pos);
+                nuclearState.dynamicGroup.add(cluster);
+                nuclearState.nuclei.push({
+                    id: idx,
+                    gen: item.gen,
+                    mesh: cluster,
+                    basePos: item.pos.clone(),
+                    fissioned: false,
+                    swelling: 0
+                });
+            });
+        }
+
+        function spawnNeutron(startPos, velocity, targetNucleusId) {
+            if (!nuclearState) return;
+            const nGroup = new THREE.Group();
+            const core = new THREE.Mesh(
+                new THREE.SphereGeometry(0.13, 14, 14),
+                new THREE.MeshBasicMaterial({ color: 0xe0f2fe })
+            );
+            const glow = new THREE.Mesh(
+                new THREE.SphereGeometry(0.24, 12, 12),
+                new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.42 })
+            );
+            nGroup.add(core, glow);
+            nGroup.position.copy(startPos);
+            nuclearState.dynamicGroup.add(nGroup);
+
+            nuclearState.neutrons.push({
+                mesh: nGroup,
+                vel: velocity.clone(),
+                life: 4.5,
+                targetId: targetNucleusId !== undefined ? targetNucleusId : -1,
+                checkedRod: false
+            });
+        }
+
+        function triggerFission(nuc) {
+            if (!nuclearState || nuc.fissioned) return;
+            nuc.fissioned = true;
+            nuc.mesh.visible = false;
+            nuclearState.fissionCount += 1;
+
+            const origin = nuc.basePos.clone();
+
+            // 1. Spawn Barium-141 (larger, emerald-tinted) & Krypton-92 (amber-tinted)
+            const baMesh = createNucleusCluster(14, 0.34, 0x10b981, 0x3b82f6);
+            baMesh.position.copy(origin);
+            nuclearState.dynamicGroup.add(baMesh);
+            nuclearState.fragments.push({
+                mesh: baMesh,
+                vel: new THREE.Vector3(0.45, 0.85, -0.65),
+                rot: new THREE.Vector3(1.8, 2.2, 1.1)
+            });
+
+            const krMesh = createNucleusCluster(10, 0.28, 0xf59e0b, 0x6366f1);
+            krMesh.position.copy(origin);
+            nuclearState.dynamicGroup.add(krMesh);
+            nuclearState.fragments.push({
+                mesh: krMesh,
+                vel: new THREE.Vector3(0.35, -0.78, 0.72),
+                rot: new THREE.Vector3(-2.1, 1.5, -1.7)
+            });
+
+            // 2. Spawn Expanding Golden Gamma Radiation Shockwave Rings
+            for (let k = 0; k < 2; k++) {
+                const ring = new THREE.Mesh(
+                    new THREE.TorusGeometry(0.38, 0.055, 12, 36),
+                    new THREE.MeshBasicMaterial({ color: k === 0 ? 0xfacc15 : 0xf97316, transparent: true, opacity: 0.92 })
+                );
+                ring.position.copy(origin);
+                ring.rotation.x = k === 0 ? Math.PI / 2 : Math.PI / 4;
+                ring.rotation.y = k === 0 ? 0 : Math.PI / 3;
+                nuclearState.dynamicGroup.add(ring);
+                nuclearState.shockwaves.push({ mesh: ring, age: 0, maxAge: 1.35 + k * 0.25 });
+            }
+
+            // 3. Spawn 3 Fast Neutrons aimed toward next-generation nuclei
+            const nextTargets = nuclearState.nuclei.filter((n) => !n.fissioned && n.gen === nuc.gen + 1);
+            for (let i = 0; i < 3; i++) {
+                let vel;
+                let tId = -1;
+                if (nextTargets[i]) {
+                    vel = nextTargets[i].basePos.clone().sub(origin).normalize().multiplyScalar(3.5);
+                    tId = nextTargets[i].id;
+                } else {
+                    const angle = (i - 1) * 0.65 + (Math.random() - 0.5) * 0.25;
+                    vel = new THREE.Vector3(Math.cos(angle) * 3.6, (Math.random() - 0.5) * 1.4, Math.sin(angle) * 3.6);
+                }
+                spawnNeutron(origin, vel, tId);
+            }
+
+            updateNuclearStatus();
+        }
+
+        function spawnAbsorptionSpark(pos) {
+            if (!nuclearState) return;
+            const spark = new THREE.Mesh(
+                new THREE.SphereGeometry(0.32, 12, 12),
+                new THREE.MeshBasicMaterial({ color: 0xa855f7, transparent: true, opacity: 0.9 })
+            );
+            spark.position.copy(pos);
+            nuclearState.dynamicGroup.add(spark);
+            nuclearState.sparks.push({ mesh: spark, age: 0 });
+        }
+
+        function updateControlRodPosition() {
+            if (!nuclearState) return;
+            // 0% = raised high (y = 3.25), 100% = fully inserted (y = 0.25)
+            const t = controlRodLevel / 100;
+            nuclearState.rodGroup.position.y = 3.25 - t * 3.0;
+        }
+
+        function updateNuclearStatus() {
+            if (currentModuleKey !== 'nuklir' || !nuclearState) return;
+            const energyMeV = nuclearState.fissionCount * 200;
+            const rodTxt = controlRodLevel === 0 ? 'Terbuka (Reaksi Berantai Penuh)' : controlRodLevel >= 80 ? 'Terkunci (Redam Maksimal)' : `Terkendali (${controlRodLevel}%)`;
+            const dotClass = nuclearState.fissionCount >= 4 ? 'bg-amber-400' : nuclearState.fissionCount > 0 ? 'bg-emerald-400' : 'bg-cyan-400';
+
+            setLiveStatus(
+                `Reaktor Fisi ²³⁵U — Batang Kendali: ${rodTxt}`,
+                `Inti Terbelah: <span class="text-amber-300 font-extrabold">${nuclearState.fissionCount} / 7</span> • Energi: <span class="text-emerald-300 font-extrabold">${energyMeV} MeV</span> • Neutron Diserap: <span class="text-violet-300 font-extrabold">${nuclearState.absorbedCount}</span>`,
+                dotClass
+            );
+        }
+
+        function animateNuklir(dt, elapsed) {
+            if (!nuclearState) return;
+
+            // Thermal vibration of intact Uranium-235 nuclei
+            nuclearState.nuclei.forEach((n) => {
+                if (!n.fissioned) {
+                    n.mesh.rotation.y += dt * 0.45;
+                    n.mesh.rotation.x += dt * 0.28;
+                    n.mesh.position.y = n.basePos.y + Math.sin(elapsed * 3.5 + n.id) * 0.045;
+                }
+            });
+
+            // Move & check Neutrons
+            for (let i = nuclearState.neutrons.length - 1; i >= 0; i--) {
+                const nt = nuclearState.neutrons[i];
+                nt.mesh.position.addScaledVector(nt.vel, dt);
+                nt.life -= dt;
+
+                // Control rod absorption check when crossing x = -0.55 or x = +2.05
+                const x = nt.mesh.position.x;
+                if (!nt.checkedRod && controlRodLevel > 0 && ((x > -0.85 && x < -0.25) || (x > 1.75 && x < 2.35))) {
+                    nt.checkedRod = true;
+                    // Probability of absorption equals controlRodLevel / 100
+                    if (Math.random() * 100 < controlRodLevel) {
+                        spawnAbsorptionSpark(nt.mesh.position);
+                        nuclearState.absorbedCount += 1;
+                        nuclearState.dynamicGroup.remove(nt.mesh);
+                        disposeObject3D(nt.mesh);
+                        nuclearState.neutrons.splice(i, 1);
+                        updateNuclearStatus();
+                        continue;
+                    }
+                }
+
+                // Collision check with intact U-235 nuclei
+                let hit = false;
+                for (let j = 0; j < nuclearState.nuclei.length; j++) {
+                    const nuc = nuclearState.nuclei[j];
+                    if (!nuc.fissioned && nt.mesh.position.distanceTo(nuc.basePos) < 0.65) {
+                        triggerFission(nuc);
+                        hit = true;
+                        break;
+                    }
+                }
+
+                if (hit || nt.life <= 0 || nt.mesh.position.length() > 11) {
+                    nuclearState.dynamicGroup.remove(nt.mesh);
+                    disposeObject3D(nt.mesh);
+                    nuclearState.neutrons.splice(i, 1);
+                }
+            }
+
+            // Recoiling Barium-141 & Krypton-92 fragments
+            nuclearState.fragments.forEach((f) => {
+                f.mesh.position.addScaledVector(f.vel, dt);
+                f.vel.multiplyScalar(Math.pow(0.42, dt)); // gentle damping inside moderator
+                f.mesh.rotation.x += f.rot.x * dt;
+                f.mesh.rotation.y += f.rot.y * dt;
+            });
+
+            // Expanding Gamma Shockwaves
+            for (let i = nuclearState.shockwaves.length - 1; i >= 0; i--) {
+                const sw = nuclearState.shockwaves[i];
+                sw.age += dt;
+                const prog = sw.age / sw.maxAge;
+                if (prog >= 1) {
+                    nuclearState.dynamicGroup.remove(sw.mesh);
+                    disposeObject3D(sw.mesh);
+                    nuclearState.shockwaves.splice(i, 1);
+                } else {
+                    const s = 1 + prog * 4.8;
+                    sw.mesh.scale.set(s, s, s);
+                    sw.mesh.material.opacity = (1 - prog) * 0.9;
+                }
+            }
+
+            // Absorption Sparks
+            for (let i = nuclearState.sparks.length - 1; i >= 0; i--) {
+                const sp = nuclearState.sparks[i];
+                sp.age += dt;
+                if (sp.age > 0.5) {
+                    nuclearState.dynamicGroup.remove(sp.mesh);
+                    disposeObject3D(sp.mesh);
+                    nuclearState.sparks.splice(i, 1);
+                } else {
+                    const s = 1 + sp.age * 2.5;
+                    sp.mesh.scale.setScalar(s);
+                    sp.mesh.material.opacity = (1 - sp.age * 2) * 0.9;
+                }
+            }
+
+            // Pulse Cherenkov glow based on fission count
+            if (nuclearState.cherenkovRing) {
+                nuclearState.cherenkovRing.material.opacity = 0.35 + Math.min(0.55, nuclearState.fissionCount * 0.08) + 0.08 * Math.sin(elapsed * 4);
+            }
+        }
+
+        // =====================================================================
+        // 7. PIN 3D OVERLAY, INFO CARD, KUIS, & AL-QUR'AN MODAL
+        // =====================================================================
+        function buildPinsForModule(modKey) {
+            const layer = document.getElementById('pins-layer');
+            layer.innerHTML = '';
+            pinElements = [];
+            activePinId = null;
+            closeInfoCard();
+
+            const pins = MODULE_DATA[modKey].pins;
+            pins.forEach((pin, idx) => {
+                const el = document.createElement('button');
+                el.type = 'button';
+                el.className = 'pin-marker' + (isQuizMode ? ' quiz-pin' : '');
+                el.dataset.pinId = pin.id;
+                el.innerHTML = `
+                    <span class="pin-dot">${isQuizMode ? '?' : idx + 1}</span>
+                    <span class="pin-label">${pin.title}</span>
+                `;
+                el.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    onPinClick(pin, el);
+                });
+                layer.appendChild(el);
+                pinElements.push({ el, data: pin, idx, pos3D: new THREE.Vector3(...pin.pos) });
+            });
+            updatePinsVisibility();
+        }
+
+        function updatePinScreenPositions() {
+            if (!camera || !pinElements.length) return;
+            const w = window.innerWidth;
+            const h = window.innerHeight;
+            pinElements.forEach((item) => {
+                if (!pinsVisible && !isQuizMode) {
+                    item.el.style.opacity = '0';
+                    item.el.style.pointerEvents = 'none';
+                    return;
+                }
+                projVec.copy(item.pos3D).project(camera);
+                if (projVec.z > 1) {
+                    item.el.style.opacity = '0';
+                    item.el.style.pointerEvents = 'none';
+                    return;
+                }
+                const x = (projVec.x * 0.5 + 0.5) * w;
+                const y = (-projVec.y * 0.5 + 0.5) * h;
+                item.el.style.left = `${x}px`;
+                item.el.style.top = `${y}px`;
+                item.el.style.opacity = '1';
+                item.el.style.pointerEvents = 'auto';
+            });
+        }
+
+        function onPinClick(pin, el) {
+            if (isQuizMode) {
+                handleQuizPinAnswer(pin);
+                return;
+            }
+            activePinId = pin.id;
+            pinElements.forEach((item) => item.el.classList.toggle('active', item.data.id === pin.id));
+
+            document.getElementById('info-badge').textContent = pin.badge;
+            document.getElementById('info-nickname').textContent = pin.nickname;
+            document.getElementById('info-title').textContent = pin.title;
+            document.getElementById('info-desc').textContent = pin.desc;
+            document.getElementById('info-fact').textContent = pin.fact;
+
+            const card = document.getElementById('info-card');
+            card.classList.remove('opacity-0', 'pointer-events-none', 'translate-x-5');
+        }
+
+        function closeInfoCard() {
+            const card = document.getElementById('info-card');
+            if (card) card.classList.add('opacity-0', 'pointer-events-none', 'translate-x-5');
+            activePinId = null;
+            pinElements.forEach((item) => item.el.classList.remove('active'));
+        }
+
+        function updatePinsVisibility() {
+            const btn = document.getElementById('btn-toggle-pins');
+            if (btn) {
+                btn.classList.toggle('bg-violet-600', pinsVisible);
+                btn.classList.toggle('bg-slate-700/85', !pinsVisible);
+            }
+        }
+
+        // Quiz Logic
+        function toggleQuizMode(forceState) {
+            const nextState = typeof forceState === 'boolean' ? forceState : !isQuizMode;
+            isQuizMode = nextState;
+            const panel = document.getElementById('quiz-panel');
+            if (isQuizMode) {
+                closeInfoCard();
+                quizList = [...MODULE_DATA[currentModuleKey].pins].sort(() => Math.random() - 0.5);
+                quizIndex = 0;
+                quizScore = 0;
+                quizAnswered = false;
+                panel.classList.remove('opacity-0', 'pointer-events-none');
+                pinElements.forEach((item) => {
+                    item.el.classList.add('quiz-pin');
+                    item.el.querySelector('.pin-dot').textContent = '?';
+                });
+                renderQuizQuestion();
+            } else {
+                panel.classList.add('opacity-0', 'pointer-events-none');
+                pinElements.forEach((item) => {
+                    item.el.classList.remove('quiz-pin', 'active');
+                    item.el.querySelector('.pin-dot').textContent = String(item.idx + 1);
+                });
+            }
+        }
+
+        function renderQuizQuestion() {
+            const q = quizList[quizIndex];
+            quizAnswered = false;
+            document.getElementById('quiz-progress').textContent = `Soal ${quizIndex + 1} / ${quizList.length}`;
+            document.getElementById('quiz-score').textContent = `Skor: ${quizScore}`;
+            document.getElementById('quiz-question').textContent = q.quizQ;
+            const fb = document.getElementById('quiz-feedback');
+            fb.className = 'hidden rounded-2xl p-3 text-xs font-bold leading-relaxed mb-3';
+            fb.textContent = '';
+            document.getElementById('btn-next-quiz').classList.add('hidden');
+            pinElements.forEach((item) => item.el.classList.remove('active'));
+        }
+
+        function handleQuizPinAnswer(clickedPin) {
+            if (quizAnswered) return;
+            const target = quizList[quizIndex];
+            const fb = document.getElementById('quiz-feedback');
+            const nextBtn = document.getElementById('btn-next-quiz');
+
+            if (clickedPin.id === target.id) {
+                quizAnswered = true;
+                quizScore += 1;
+                document.getElementById('quiz-score').textContent = `Skor: ${quizScore}`;
+                fb.className = 'rounded-2xl p-3 text-xs font-bold leading-relaxed mb-3 bg-emerald-100 text-emerald-800 border border-emerald-300';
+                fb.textContent = `✅ Benar! Itu adalah ${target.title}. ${target.fact}`;
+                nextBtn.textContent = quizIndex < quizList.length - 1 ? 'Soal Berikutnya →' : 'Lihat Hasil Kuis 🏆';
+                nextBtn.classList.remove('hidden');
+                pinElements.forEach((item) => item.el.classList.toggle('active', item.data.id === target.id));
+            } else {
+                fb.className = 'rounded-2xl p-3 text-xs font-bold leading-relaxed mb-3 bg-rose-100 text-rose-800 border border-rose-300';
+                fb.textContent = `❌ Kurang tepat! Pin tersebut adalah "${clickedPin.title}". Coba amati kembali model 3D-nya!`;
+            }
+        }
+
+        function nextQuizQuestion() {
+            if (quizIndex < quizList.length - 1) {
+                quizIndex += 1;
+                renderQuizQuestion();
+            } else {
+                // Quiz Finished (format matches lab-shared-sma.js confetti & score parser)
+                document.getElementById('quiz-progress').textContent = 'Kuis Selesai!';
+                document.getElementById('quiz-question').textContent = `Skor Akhir: ${quizScore} dari ${quizList.length} soal benar!`;
+                const fb = document.getElementById('quiz-feedback');
+                fb.className = 'rounded-2xl p-3 text-xs font-bold leading-relaxed mb-3 bg-emerald-100 text-emerald-800 border border-emerald-300';
+                fb.textContent = quizScore === quizList.length
+                    ? '🌟 Sempurna! Kamu menguasai seluruh konsep Fisika Medan & Modern pada modul ini.'
+                    : '👏 Bagus! Kamu bisa mengulangi kuis atau mengeksplorasi modul berikutnya.';
+                const nextBtn = document.getElementById('btn-next-quiz');
+                nextBtn.textContent = '↺ Ulangi Kuis Modul Ini';
+                nextBtn.onclick = () => {
+                    nextBtn.onclick = nextQuizQuestion;
+                    toggleQuizMode(true);
+                };
+            }
+        }
+
+        // Al-Qur'an Modal
+        function updateQuranBanner(modKey) {
+            const q = MODULE_DATA[modKey].quran;
+            document.getElementById('quran-pill-ref').textContent = q.ref;
+            document.getElementById('quran-surah-badge').textContent = q.badge;
+            document.getElementById('quran-modal-title').textContent = q.title;
+            document.getElementById('quran-arabic').textContent = q.arabic;
+            document.getElementById('quran-translation').textContent = q.translation;
+            document.getElementById('quran-tadabbur').textContent = q.tadabbur;
+        }
+
+        function openQuranModal() {
+            updateQuranBanner(currentModuleKey);
+            const modal = document.getElementById('quran-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeQuranModal() {
+            const modal = document.getElementById('quran-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // Helpers
+        function setLiveStatus(title, htmlBody, dotClass) {
+            document.getElementById('live-status-title').textContent = title;
+            document.getElementById('live-status-body').innerHTML = htmlBody;
+            const dot = document.getElementById('live-status-dot');
+            dot.className = `w-2.5 h-2.5 rounded-full animate-pulse shrink-0 ${dotClass || 'bg-violet-400'}`;
+        }
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const el = document.getElementById('toast-notification');
+            if (!el) return;
+            el.textContent = msg;
+            el.classList.remove('opacity-0');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.add('opacity-0'), 2200);
+        }
+
+        // =====================================================================
+        // 8. MODULE SWITCHING & USER INTERACTIONS
+        // =====================================================================
+        function switchModule(key) {
+            if (!MODULE_DATA[key]) key = 'lorentz';
+            currentModuleKey = key;
+            window.currentModuleKey = key;
+
+            // Close quiz if active so new module starts cleanly
+            if (isQuizMode) toggleQuizMode(false);
+
+            // Clean up previous 3D GPU resources
+            if (currentModuleGroup) {
+                scene.remove(currentModuleGroup);
+                disposeObject3D(currentModuleGroup);
+                currentModuleGroup = null;
+            }
+            nuclearState = null;
+
+            // Update Tabs UI
+            ['lorentz', 'fotolistrik', 'nuklir'].forEach((m) => {
+                const tab = document.getElementById(`tab-${m}`);
+                const ctrl = document.getElementById(`controls-${m}`);
+                const active = m === key;
+                if (tab) {
+                    tab.className = active
+                        ? 'module-tab px-3 sm:px-4 py-2 rounded-xl text-xs font-extrabold transition-all whitespace-nowrap flex items-center gap-1.5 bg-violet-600 text-white shadow-lg shadow-violet-600/35'
+                        : 'module-tab px-3 sm:px-4 py-2 rounded-xl text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1.5 text-slate-300 hover:text-white hover:bg-white/10';
+                }
+                if (ctrl) {
+                    ctrl.classList.toggle('hidden', !active);
+                    ctrl.classList.toggle('flex', active);
+                }
+            });
+
+            // Build new 3D Scene
+            if (key === 'lorentz') buildLorentzModule();
+            else if (key === 'fotolistrik') buildFotolistrikModule();
+            else if (key === 'nuklir') buildNuklirModule();
+
+            // Reset Camera smoothly to module preset
+            resetCameraView(true);
+            buildPinsForModule(key);
+            updateQuranBanner(key);
+        }
+
+        function resetCameraView(silent) {
+            const cfg = MODULE_DATA[currentModuleKey];
+            if (!cfg || !camera || !controls) return;
+            camera.position.set(...cfg.cameraPos);
+            controls.target.set(...cfg.cameraTarget);
+            controls.update();
+            if (!silent) showToast('Posisi kamera dikembalikan ke tampilan awal');
+        }
+
+        function toggleAnimation() {
+            isAnimating = !isAnimating;
+            document.getElementById('play-icon').textContent = isAnimating ? '⏸️' : '▶️';
+            document.getElementById('play-label').textContent = isAnimating ? 'Jeda' : 'Lanjut';
+            showToast(isAnimating ? 'Animasi dilanjutkan' : 'Animasi dijeda');
+        }
+
+        function togglePins() {
+            pinsVisible = !pinsVisible;
+            updatePinsVisibility();
+            showToast(pinsVisible ? 'Pin label 3D ditampilkan' : 'Pin label 3D disembunyikan');
+        }
+
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen?.().catch(() => {});
+            } else {
+                document.exitFullscreen?.().catch(() => {});
+            }
+        }
+
+        // Module-specific interactive handlers
+        function toggleLorentzCharge() {
+            lorentzCharge *= -1;
+            updateLorentzVisuals();
+            showToast(lorentzCharge > 0 ? 'Muatan diganti: Proton (+)' : 'Muatan diganti: Elektron (−)');
+        }
+
+        function toggleLorentzField() {
+            lorentzBDir *= -1;
+            updateLorentzVisuals();
+            showToast(lorentzBDir > 0 ? 'Medan Magnet B: U → S (+X)' : 'Medan Magnet B: S ← U (−X)');
+        }
+
+        function onWavelengthChange(val) {
+            photoWavelength = parseInt(val, 10);
+            updateFotolistrikVisuals();
+        }
+
+        function selectPhotoMetal(metalKey) {
+            if (!METALS[metalKey]) return;
+            photoMetalKey = metalKey;
+            updateFotolistrikVisuals();
+            showToast(`Katoda diganti ke ${METALS[metalKey].name} (W₀ = ${METALS[metalKey].workFunc.toFixed(1)} eV)`);
+        }
+
+        function fireNeutron() {
+            if (currentModuleKey !== 'nuklir' || !nuclearState) return;
+            // If primary nucleus already fissioned, auto-reset first so user gets immediate action
+            if (nuclearState.nuclei[0] && nuclearState.nuclei[0].fissioned) {
+                populateUraniumNuclei();
+            }
+            const startPos = new THREE.Vector3(-3.95, 0.35, 0);
+            const vel = new THREE.Vector3(3.8, 0, 0);
+            spawnNeutron(startPos, vel, 0);
+            updateNuclearStatus();
+            showToast('Neutron termal ditembakkan menuju inti Uranium-235!');
+        }
+
+        function onControlRodChange(val) {
+            controlRodLevel = parseInt(val, 10);
+            const lbl = document.getElementById('label-control-rod');
+            if (lbl) {
+                lbl.textContent = controlRodLevel === 0 ? '0% (Bebas)' : controlRodLevel === 100 ? '100% (Redam)' : `${controlRodLevel}%`;
+            }
+            updateControlRodPosition();
+            updateNuclearStatus();
+        }
+
+        function resetNuclearReactor() {
+            if (currentModuleKey !== 'nuklir' || !nuclearState) return;
+            populateUraniumNuclei();
+            updateNuclearStatus();
+            showToast('Teras reaktor Uranium-235 disusun ulang');
+        }
+
+        // =====================================================================
+        // 9. RENDER LOOP & BOOT
+        // =====================================================================
+        let elapsedAcc = 0;
+        function animate() {
+            requestAnimationFrame(animate);
+            const rawDt = Math.min(clock.getDelta(), 0.05);
+            if (isAnimating) {
+                elapsedAcc += rawDt;
+                if (currentModuleKey === 'lorentz') animateLorentz(rawDt, elapsedAcc);
+                else if (currentModuleKey === 'fotolistrik') animateFotolistrik(rawDt, elapsedAcc);
+                else if (currentModuleKey === 'nuklir') animateNuklir(rawDt, elapsedAcc);
+            }
+            controls.update();
+            renderer.render(scene, camera);
+            updatePinScreenPositions();
+        }
+
+        // Modal click-outside close
+        document.getElementById('quran-modal').addEventListener('click', (e) => {
+            if (e.target.id === 'quran-modal') closeQuranModal();
+        });
+
+        // Expose required globals for HTML onclick & lab-shared-sma.js
+        window.switchModule = switchModule;
+        window.toggleAnimation = toggleAnimation;
+        window.toggleFullscreen = toggleFullscreen;
+        window.resetCameraView = resetCameraView;
+        window.toggleQuizMode = toggleQuizMode;
+        window.nextQuizQuestion = nextQuizQuestion;
+        window.closeInfoCard = closeInfoCard;
+        window.togglePins = togglePins;
+        window.openQuranModal = openQuranModal;
+        window.closeQuranModal = closeQuranModal;
+        window.showToast = showToast;
+        window.toggleLorentzCharge = toggleLorentzCharge;
+        window.toggleLorentzField = toggleLorentzField;
+        window.onWavelengthChange = onWavelengthChange;
+        window.selectPhotoMetal = selectPhotoMetal;
+        window.fireNeutron = fireNeutron;
+        window.onControlRodChange = onControlRodChange;
+        window.resetNuclearReactor = resetNuclearReactor;
+
+        // Initialize
+        initThree();
+        switchModule('lorentz');
+        animate();
+    })();
+    </script>
+    <script src="assets/lab-shared-sma.js"></script>
+</body>
+</html>

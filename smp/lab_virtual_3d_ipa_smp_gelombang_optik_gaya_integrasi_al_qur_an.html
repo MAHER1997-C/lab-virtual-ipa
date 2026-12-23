@@ -1,0 +1,2317 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Lab Virtual 3D IPA SMP — Seri 4: Gelombang, Optik &amp; Gaya (Integrasi Al-Qur'an)</title>
+    <meta name="theme-color" content="#0f766e">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+    <link rel="stylesheet" href="assets/lab-ui-smp.css">
+
+    <!-- Google Fonts: Plus Jakarta Sans untuk antarmuka modern & Amiri untuk kaligrafi Arab -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Three.js r128 & OrbitControls CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                        arabic: ['"Amiri"', 'serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Latar belakang studio terang lembut dengan kontras tinggi untuk proyektor kelas & HP */
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: radial-gradient(circle at 50% 34%, #ffffff 0%, #f8fafc 44%, #e0f2fe 100%);
+            color: #0f172a;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        /* Kontainer kanvas Three.js penuh */
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            touch-action: none;
+        }
+
+        /* Kanvas Konfeti Kuis */
+        #confetti-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 70;
+            pointer-events: none;
+        }
+
+        /* Kartu Glassmorphism lembut tanpa garis tepi kotak berat */
+        .studio-card {
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            box-shadow: 0 16px 40px rgba(15, 23, 42, 0.09), 0 4px 12px rgba(15, 23, 42, 0.04);
+        }
+
+        .studio-pill {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.09), 0 2px 6px rgba(15, 23, 42, 0.04);
+        }
+
+        /* Tombol Gradien Zamrud-Emas untuk Tadabbur Al-Qur'an */
+        .quran-btn {
+            background: linear-gradient(135deg, #059669 0%, #0d9488 55%, #d97706 100%);
+            box-shadow: 0 8px 22px rgba(5, 150, 105, 0.30);
+        }
+        .quran-btn:hover {
+            filter: brightness(1.06);
+        }
+
+        .arabic-text {
+            font-family: 'Amiri', serif;
+            direction: rtl;
+            line-height: 2.2;
+        }
+
+        /* Range Slider Modern */
+        input[type="range"].lab-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 7px;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #bae6fd, #c7d2fe);
+            outline: none;
+            cursor: pointer;
+        }
+
+        input[type="range"].lab-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #2563eb, #4f46e5);
+            box-shadow: 0 2px 10px rgba(37, 99, 235, 0.42), 0 0 0 3px #ffffff;
+            cursor: pointer;
+            transition: transform 0.15s ease;
+        }
+
+        input[type="range"].lab-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.18);
+        }
+
+        input[type="range"].lab-slider::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            border: 3px solid #ffffff;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #2563eb, #4f46e5);
+            box-shadow: 0 2px 10px rgba(37, 99, 235, 0.42);
+            cursor: pointer;
+        }
+
+        /* Pin / Hotspot 3D Interaktif */
+        .pin-marker {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            pointer-events: auto;
+            cursor: pointer;
+            z-index: 15;
+            transition: opacity 0.2s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .pin-dot {
+            width: 30px;
+            height: 30px;
+            border-radius: 9999px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 800;
+            color: #ffffff;
+            box-shadow: 0 6px 18px rgba(15, 23, 42, 0.24), 0 0 0 3px rgba(255, 255, 255, 0.96);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .pin-marker:hover .pin-dot,
+        .pin-marker.active .pin-dot {
+            transform: scale(1.24);
+            box-shadow: 0 8px 24px rgba(37, 99, 235, 0.42), 0 0 0 4px #ffffff;
+        }
+
+        .pin-tooltip {
+            position: absolute;
+            left: 50%;
+            bottom: calc(100% + 8px);
+            transform: translateX(-50%) translateY(4px);
+            white-space: nowrap;
+            padding: 5px 12px;
+            border-radius: 9999px;
+            font-size: 11.5px;
+            font-weight: 700;
+            background: rgba(15, 23, 42, 0.92);
+            color: #ffffff;
+            box-shadow: 0 8px 20px rgba(15, 23, 42, 0.22);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+        }
+
+        .pin-marker:hover .pin-tooltip,
+        .pin-marker.active .pin-tooltip {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* Sembunyikan Scrollbar Horizontal */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* Animasi getar untuk jawaban kuis salah */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-6px); }
+            40% { transform: translateX(6px); }
+            60% { transform: translateX(-4px); }
+            80% { transform: translateX(4px); }
+        }
+        .animate-shake { animation: shake 0.38s ease-in-out; }
+    </style>
+</head>
+<body>
+
+    <!-- Kontainer Kanvas Three.js -->
+    <div id="canvas-container"></div>
+
+    <!-- Kanvas Konfeti Kuis -->
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- Lapisan Overlay Pin 3D -->
+    <div id="pins-layer" class="fixed inset-0 pointer-events-none z-10 overflow-hidden"></div>
+
+    <!-- Header Atas: Judul Seri, 3 Tab Modul, Tadabbur Al-Qur'an, Kuis Cepat, Layar Penuh -->
+    <header class="fixed top-3 left-3 right-3 sm:top-4 sm:left-5 sm:right-5 z-30 flex flex-col xl:flex-row items-center justify-between gap-2.5 pointer-events-none">
+
+        <!-- Kiri: Brand & Tombol Aksi Mobile -->
+        <div class="w-full xl:w-auto flex items-center justify-between gap-2 pointer-events-auto">
+            <div class="studio-card rounded-2xl px-3.5 py-2 sm:px-4 sm:py-2.5 flex items-center gap-3">
+                <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-blue-600 via-indigo-600 to-cyan-500 flex items-center justify-center shadow-md shadow-indigo-500/25 shrink-0">
+                    <!-- Ikon Gelombang & Energi SVG -->
+                    <svg class="w-5 h-5 sm:w-6 sm:h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.1">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M2 12c2-5 4-5 6 0s4 5 6 0 4-5 6 0" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v3m0 12v3" opacity="0.65" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-xs sm:text-sm font-extrabold tracking-tight text-slate-800 leading-tight">Lab Virtual 3D IPA SMP</h1>
+                    <p class="text-[11px] font-bold text-indigo-700 leading-tight">Seri 4: Gelombang, Optik &amp; Gaya • Kelas 8 &amp; 9</p>
+                </div>
+            </div>
+
+            <!-- Tombol Aksi Mobile/Tablet -->
+            <div class="flex items-center gap-1.5 xl:hidden">
+                <button onclick="openQuranModal()" class="quran-btn active:scale-95 transition-all rounded-2xl px-2.5 py-2.5 text-xs font-extrabold text-white flex items-center gap-1">
+                    <span>📖</span>
+                    <span class="hidden sm:inline">Tadabbur</span>
+                </button>
+                <button onclick="toggleQuizMode()" id="btn-quiz-mobile" class="studio-pill active:scale-95 transition-all rounded-2xl px-2.5 py-2.5 text-xs font-extrabold text-amber-600 flex items-center gap-1">
+                    <span>🎯</span>
+                    <span id="quiz-label-mobile">Kuis</span>
+                </button>
+                <button onclick="toggleFullscreen()" title="Layar Penuh" class="studio-pill active:scale-95 transition-all rounded-2xl p-2.5 text-slate-700">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Tengah: 3 Tab Navigasi Modul -->
+        <nav class="w-full xl:w-auto flex justify-center pointer-events-auto">
+            <div class="studio-card rounded-2xl p-1.5 flex items-center gap-1 overflow-x-auto no-scrollbar max-w-full">
+                <button onclick="switchModule('gelombang')" id="tab-gelombang" class="module-tab shrink-0 px-3.5 py-2 sm:px-4 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-sky-500"></span>
+                    <span>1. Gelombang</span>
+                </button>
+                <button onclick="switchModule('optik')" id="tab-optik" class="module-tab shrink-0 px-3.5 py-2 sm:px-4 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                    <span>2. Optik Mata</span>
+                </button>
+                <button onclick="switchModule('faraday')" id="tab-faraday" class="module-tab shrink-0 px-3.5 py-2 sm:px-4 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+                    <span>3. Induksi Faraday</span>
+                </button>
+            </div>
+        </nav>
+
+        <!-- Kanan Desktop: Tadabbur Al-Qur'an, Kuis Cepat, Layar Penuh -->
+        <div class="hidden xl:flex items-center gap-2 pointer-events-auto">
+            <button onclick="openQuranModal()" class="quran-btn active:scale-95 transition-all rounded-2xl px-4 py-2.5 text-sm font-extrabold text-white flex items-center gap-2">
+                <span>📖</span>
+                <span>Tadabbur Al-Qur'an</span>
+            </button>
+            <button onclick="toggleQuizMode()" id="btn-quiz-desktop" class="studio-pill hover:bg-white active:scale-95 transition-all rounded-2xl px-3.5 py-2.5 text-sm font-extrabold text-amber-600 flex items-center gap-1.5">
+                <span>🎯</span>
+                <span id="quiz-label-desktop">Kuis Cepat</span>
+            </button>
+            <button onclick="toggleFullscreen()" title="Layar Penuh untuk Proyektor" class="studio-pill hover:bg-white active:scale-95 transition-all rounded-2xl px-3.5 py-2.5 text-sm font-bold text-slate-700 flex items-center gap-1.5">
+                <span>⛶</span>
+                <span class="hidden 2xl:inline">Layar Penuh</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Badge Penjelas Status Real-Time (Atas Tengah) -->
+    <div id="live-status-badge" class="fixed top-28 xl:top-24 left-1/2 -translate-x-1/2 z-20 studio-card rounded-2xl px-4 py-2 flex items-center gap-2.5 max-w-[92vw] pointer-events-none transition-all duration-300">
+        <span id="status-dot" class="w-3 h-3 rounded-full bg-sky-500 shrink-0"></span>
+        <div class="text-xs sm:text-sm leading-tight">
+            <span id="status-title" class="font-extrabold text-slate-800">Gelombang Transversal</span>
+            <span id="status-sub" class="hidden sm:inline font-medium text-slate-500 ml-1.5">— Arah getar tegak lurus terhadap arah rambat gelombang.</span>
+        </div>
+    </div>
+
+    <!-- Kartu Pembacaan Data Ilmiah Langsung (Live Readout) — Kiri Atas -->
+    <aside id="live-readout-card" class="fixed top-44 xl:top-28 left-3 sm:left-5 z-20 studio-card rounded-2xl p-4 w-56 sm:w-64 transition-all duration-300 hidden md:block">
+        <!-- Readout Modul 1: Gelombang -->
+        <div id="readout-gelombang">
+            <div class="flex items-center justify-between mb-2">
+                <p class="text-[10px] font-extrabold uppercase tracking-wider text-sky-600">Parameter Gelombang</p>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 text-sky-700">v = λ × f</span>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5 text-xs">
+                <div class="bg-slate-50 rounded-xl px-2.5 py-1.5">
+                    <span class="block text-[10px] font-bold text-slate-400">Frekuensi (f)</span>
+                    <span id="ro-wave-f" class="font-extrabold text-blue-700">1.2 Hz</span>
+                </div>
+                <div class="bg-slate-50 rounded-xl px-2.5 py-1.5">
+                    <span class="block text-[10px] font-bold text-slate-400">Periode (T = 1/f)</span>
+                    <span id="ro-wave-t" class="font-extrabold text-indigo-700">0.83 s</span>
+                </div>
+                <div class="bg-sky-50/90 rounded-xl px-2.5 py-1.5">
+                    <span class="block text-[10px] font-bold text-sky-600">Panjang Gel. (λ)</span>
+                    <span id="ro-wave-l" class="font-extrabold text-sky-800">3.33 m</span>
+                </div>
+                <div class="bg-emerald-50/90 rounded-xl px-2.5 py-1.5">
+                    <span class="block text-[10px] font-bold text-emerald-600">Cepat Rambat (v)</span>
+                    <span id="ro-wave-v" class="font-extrabold text-emerald-800">4.00 m/s</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Readout Modul 2: Optik Mata -->
+        <div id="readout-optik" class="hidden">
+            <div class="flex items-center justify-between mb-2">
+                <p class="text-[10px] font-extrabold uppercase tracking-wider text-amber-600">Diagnostik Optik Mata</p>
+                <span id="ro-eye-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">Fokus Tepat</span>
+            </div>
+            <div class="space-y-1.5 text-xs">
+                <div class="bg-slate-50 rounded-xl px-2.5 py-1.5 flex items-center justify-between">
+                    <span class="font-bold text-slate-500">Kondisi:</span>
+                    <span id="ro-eye-cond" class="font-extrabold text-slate-800">Normal (Emetropi)</span>
+                </div>
+                <div class="bg-amber-50/90 rounded-xl px-2.5 py-1.5 flex items-center justify-between">
+                    <span class="font-bold text-amber-700">Letak Fokus:</span>
+                    <span id="ro-eye-focus" class="font-extrabold text-amber-900">Tepat di Retina</span>
+                </div>
+                <div class="bg-indigo-50/80 rounded-xl px-2.5 py-1.5 flex items-center justify-between">
+                    <span class="font-bold text-indigo-600">Lensa Bantu:</span>
+                    <span id="ro-eye-lens" class="font-extrabold text-indigo-800">Tidak Diperlukan</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Readout Modul 3: Induksi Faraday -->
+        <div id="readout-faraday" class="hidden">
+            <div class="flex items-center justify-between mb-2">
+                <p class="text-[10px] font-extrabold uppercase tracking-wider text-rose-600">Pembacaan Faraday</p>
+                <span id="ro-far-n" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">N = 10 Lilitan</span>
+            </div>
+            <div class="space-y-1.5 text-xs">
+                <div class="bg-slate-50 rounded-xl px-3 py-2 flex items-center justify-between">
+                    <span class="font-bold text-slate-500">Arus Induksi (I):</span>
+                    <span id="ro-far-i" class="font-extrabold text-base text-blue-700">0.0 mA</span>
+                </div>
+                <div class="bg-indigo-50/80 rounded-xl px-3 py-1.5 flex items-center justify-between">
+                    <span class="font-bold text-indigo-600">Arah Simpangan:</span>
+                    <span id="ro-far-dir" class="font-extrabold text-slate-700">Diam (0)</span>
+                </div>
+                <div id="ro-far-status-box" class="bg-slate-100 rounded-xl px-3 py-1.5 text-center font-extrabold text-[11px] text-slate-600">
+                    Magnet Diam — Tidak Ada GGL Induksi
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Pill Ringkas "Ayat Terkait" di sudut kiri bawah -->
+    <button id="quran-pill-banner" onclick="openQuranModal()" class="fixed left-3 sm:left-5 bottom-24 z-20 studio-card hover:bg-white active:scale-95 transition-all rounded-2xl px-3.5 py-2.5 flex items-center gap-2.5 text-left max-w-[270px] sm:max-w-xs group">
+        <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-500 to-amber-500 flex items-center justify-center text-white text-sm shrink-0 shadow-sm">
+            📖
+        </div>
+        <div class="min-w-0">
+            <div class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 leading-tight">Ayat Terkait • Tadabbur</div>
+            <div id="pill-surah-name" class="text-xs font-extrabold text-slate-800 truncate group-hover:text-emerald-700 transition-colors">QS. An-Nur (24): 40</div>
+        </div>
+        <svg class="w-4 h-4 text-emerald-600 shrink-0 group-hover:translate-x-0.5 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+        </svg>
+    </button>
+
+    <!-- Banner Mode Kuis Cepat -->
+    <section id="quiz-panel" class="fixed top-28 xl:top-24 left-3 right-3 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 sm:w-[580px] z-30 studio-card rounded-3xl p-4 sm:p-5 transition-all duration-300 opacity-0 -translate-y-4 pointer-events-none">
+        <div class="flex items-center justify-between gap-2 mb-2">
+            <div class="flex items-center gap-2">
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-gradient-to-r from-amber-400 to-orange-500 text-white shadow-sm">MODE KUIS CEPAT</span>
+                <span id="quiz-progress" class="text-xs font-bold text-slate-500">Soal 1 / 4</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+                <span class="text-xs font-semibold text-slate-500">Skor:</span>
+                <span id="quiz-score" class="px-2.5 py-0.5 rounded-xl bg-emerald-100 text-emerald-700 font-extrabold text-sm">0</span>
+            </div>
+        </div>
+
+        <p id="quiz-question" class="text-sm sm:text-base font-extrabold text-slate-800 leading-snug mb-2.5">
+            Klik pin (?) pada objek 3D yang sesuai dengan pertanyaan!
+        </p>
+
+        <div id="quiz-feedback" class="hidden rounded-2xl p-3 text-xs sm:text-sm font-bold mb-2.5"></div>
+
+        <div class="flex items-center justify-between gap-2">
+            <span id="quiz-hint" class="text-[11px] font-semibold text-slate-500">Klik langsung pin (?) pada model 3D.</span>
+            <button id="btn-next-quiz" onclick="nextQuizQuestion()" class="hidden px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 text-white text-xs sm:text-sm font-bold shadow-md hover:brightness-110 active:scale-95 transition-all">
+                Soal Berikutnya →
+            </button>
+        </div>
+    </section>
+
+    <!-- Kartu Informasi Ilmiah (Info Card Mengambang di Kanan / Bottom Sheet Mobile) -->
+    <section id="info-card" class="fixed z-30 bottom-28 left-3 right-3 sm:left-auto sm:right-5 sm:top-28 sm:bottom-auto sm:w-80 md:w-96 studio-card rounded-3xl p-5 transition-all duration-300 opacity-0 translate-y-6 pointer-events-none">
+        <div class="flex items-start justify-between gap-3 mb-3">
+            <div class="flex items-center gap-3">
+                <div id="info-badge" class="w-10 h-10 rounded-2xl flex items-center justify-center text-white font-extrabold text-base shadow-md shrink-0">1</div>
+                <div>
+                    <span id="info-category" class="inline-block text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-600 mb-1">Konsep Fisika</span>
+                    <h2 id="info-title" class="text-lg font-extrabold text-slate-800 leading-tight">Nama Bagian</h2>
+                </div>
+            </div>
+            <button onclick="closeInfoCard()" title="Tutup Detail" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 hover:text-slate-800 transition-colors shrink-0">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+
+        <div class="space-y-2.5 text-sm">
+            <div class="bg-slate-50/95 rounded-2xl p-3.5">
+                <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-blue-600 mb-1">Penjelasan Ilmiah</h3>
+                <p id="info-desc" class="text-slate-700 text-xs sm:text-sm leading-relaxed font-medium"></p>
+            </div>
+
+            <div class="bg-gradient-to-br from-indigo-50 to-sky-50/90 rounded-2xl p-3.5">
+                <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-600 mb-1">Catatan Penting SMP</h3>
+                <p id="info-fact" class="text-slate-700 text-xs sm:text-sm leading-relaxed font-medium"></p>
+            </div>
+        </div>
+    </section>
+
+    <!-- MODAL TADABBUR SAINS & AL-QUR'AN -->
+    <div id="quran-modal" onclick="handleQuranBackdropClick(event)" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm opacity-0 pointer-events-none transition-all duration-300">
+        <div id="quran-modal-card" class="w-full max-w-xl bg-white rounded-3xl overflow-hidden shadow-2xl transform scale-95 transition-all duration-300 max-h-[90vh] flex flex-col">
+            <!-- Header Modal Gradien Zamrud-Emas -->
+            <div class="bg-gradient-to-r from-emerald-700 via-teal-600 to-amber-600 px-6 py-4 text-white flex items-center justify-between gap-3 shrink-0">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-2xl bg-white/20 backdrop-blur-md flex items-center justify-center text-xl shadow-inner">
+                        📖
+                    </div>
+                    <div>
+                        <p class="text-[11px] font-bold uppercase tracking-widest text-emerald-100">Tadabbur Sains &amp; Al-Qur'an</p>
+                        <h2 id="quran-modal-theme" class="text-base sm:text-lg font-extrabold leading-tight">Tema Modul Aktif</h2>
+                    </div>
+                </div>
+                <button onclick="closeQuranModal()" title="Tutup" class="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 flex items-center justify-center text-white transition-colors shrink-0">
+                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Konten Modal -->
+            <div class="p-5 sm:p-6 space-y-4 overflow-y-auto">
+                <div class="flex items-center justify-between flex-wrap gap-2">
+                    <span id="quran-surah-badge" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-emerald-50 text-emerald-800 text-xs sm:text-sm font-extrabold">
+                        ✦ QS. An-Nur (24): 40
+                    </span>
+                    <span class="text-[11px] font-semibold text-amber-600 bg-amber-50 px-3 py-1 rounded-full">Integrasi IPA SMP &amp; Nilai Qur'ani</span>
+                </div>
+
+                <!-- Teks Arab Font Amiri Besar & Jelas di Proyektor -->
+                <div class="rounded-2xl bg-gradient-to-br from-emerald-50/90 via-teal-50/60 to-amber-50/80 p-5 sm:p-6 text-center shadow-inner">
+                    <p id="quran-arabic" class="arabic-text text-2xl sm:text-3xl md:text-4xl font-bold text-slate-900"></p>
+                </div>
+
+                <!-- Terjemahan Bahasa Indonesia -->
+                <div class="bg-slate-50 rounded-2xl p-4">
+                    <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-1.5">Terjemahan</h3>
+                    <p id="quran-translation" class="text-sm sm:text-base italic font-semibold text-slate-700 leading-relaxed"></p>
+                </div>
+
+                <!-- Refleksi Sains & Iman -->
+                <div class="rounded-2xl bg-gradient-to-br from-amber-50 to-emerald-50/70 p-4 sm:p-5">
+                    <div class="flex items-center gap-2 mb-1.5">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
+                        <h3 class="text-xs font-extrabold uppercase tracking-wider text-emerald-800">Refleksi Sains &amp; Iman</h3>
+                    </div>
+                    <p id="quran-reflection" class="text-xs sm:text-sm font-medium text-slate-700 leading-relaxed"></p>
+                </div>
+            </div>
+
+            <!-- Footer Modal -->
+            <div class="px-6 py-3.5 bg-slate-50 flex items-center justify-between gap-2 shrink-0">
+                <span class="text-[11px] font-medium text-slate-500">Cocok dibacakan bersama siswa di awal atau penutup pembelajaran.</span>
+                <button onclick="closeQuranModal()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-sm active:scale-95 transition-all">
+                    Tutup
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bilah Kontrol Bawah (Floating Glassmorphism Dock) -->
+    <footer class="fixed bottom-3 left-3 right-3 sm:bottom-4 z-20 flex justify-center pointer-events-none">
+        <div class="studio-card rounded-2xl px-2.5 py-2 sm:px-3.5 sm:py-2.5 flex flex-wrap items-center justify-center gap-2 max-w-full pointer-events-auto">
+
+            <!-- Kontrol Khusus Modul 1: Gelombang -->
+            <div id="ctrl-gelombang" class="flex flex-wrap items-center justify-center gap-2">
+                <div class="flex items-center bg-slate-100 rounded-xl p-1 gap-1">
+                    <button id="btn-wave-trans" onclick="setWaveMode('transversal')" class="px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-extrabold transition-all bg-blue-600 text-white shadow-sm">Transversal</button>
+                    <button id="btn-wave-long" onclick="setWaveMode('longitudinal')" class="px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-extrabold transition-all text-slate-600 hover:bg-white">Longitudinal</button>
+                </div>
+                <div class="flex items-center gap-2 bg-slate-100/90 rounded-xl px-2.5 py-1.5">
+                    <label for="slider-freq" class="text-[11px] font-bold text-slate-700 whitespace-nowrap">Frekuensi:</label>
+                    <input id="slider-freq" type="range" min="0.5" max="3.0" step="0.1" value="1.2" class="lab-slider w-20 sm:w-24">
+                    <span id="val-freq" class="text-[11px] font-extrabold text-blue-600 w-10 text-right">1.2 Hz</span>
+                </div>
+                <div class="flex items-center gap-2 bg-slate-100/90 rounded-xl px-2.5 py-1.5">
+                    <label for="slider-amp" class="text-[11px] font-bold text-slate-700 whitespace-nowrap">Amplitudo:</label>
+                    <input id="slider-amp" type="range" min="0.2" max="1.5" step="0.1" value="0.9" class="lab-slider w-20 sm:w-24">
+                    <span id="val-amp" class="text-[11px] font-extrabold text-indigo-600 w-8 text-right">0.9</span>
+                </div>
+            </div>
+
+            <!-- Kontrol Khusus Modul 2: Optik Mata -->
+            <div id="ctrl-optik" class="hidden flex flex-wrap items-center justify-center gap-2">
+                <div class="flex items-center bg-slate-100 rounded-xl p-1 gap-1">
+                    <button id="btn-eye-normal" onclick="setEyeCondition('normal')" class="eye-btn px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-extrabold transition-all bg-blue-600 text-white shadow-sm">Normal</button>
+                    <button id="btn-eye-miopi" onclick="setEyeCondition('miopi')" class="eye-btn px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-extrabold transition-all text-slate-600 hover:bg-white">Rabun Jauh (Miopi)</button>
+                    <button id="btn-eye-hiper" onclick="setEyeCondition('hipermetropi')" class="eye-btn px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-extrabold transition-all text-slate-600 hover:bg-white">Rabun Dekat (Hipermetropi)</button>
+                </div>
+                <button id="btn-toggle-lens" onclick="toggleCorrectiveLens()" class="px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-[11px] sm:text-xs font-extrabold active:scale-95 transition-all">
+                    👓 Pasang Lensa Bantu: OFF
+                </button>
+            </div>
+
+            <!-- Kontrol Khusus Modul 3: Induksi Faraday -->
+            <div id="ctrl-faraday" class="hidden flex flex-wrap items-center justify-center gap-2">
+                <div class="flex items-center gap-2 bg-slate-100/90 rounded-xl px-2.5 py-1.5">
+                    <label for="slider-mag-pos" class="text-[11px] font-bold text-slate-700 whitespace-nowrap">Posisi Magnet:</label>
+                    <input id="slider-mag-pos" type="range" min="-100" max="100" step="1" value="-65" class="lab-slider w-24 sm:w-28">
+                </div>
+                <button id="btn-far-auto" onclick="toggleFaradayAuto()" class="px-2.5 py-1.5 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-[11px] font-extrabold active:scale-95 transition-all">
+                    ↻ Gerak Otomatis: ON
+                </button>
+                <div class="flex items-center gap-1.5 bg-slate-100/90 rounded-xl px-2.5 py-1.5">
+                    <label for="slider-far-speed" class="text-[11px] font-bold text-slate-700 whitespace-nowrap">Cepat:</label>
+                    <input id="slider-far-speed" type="range" min="0.5" max="3.0" step="0.1" value="1.2" class="lab-slider w-16 sm:w-20">
+                    <span id="val-far-speed" class="text-[11px] font-extrabold text-indigo-600 w-7 text-right">1.2x</span>
+                </div>
+                <div class="flex items-center bg-slate-100 rounded-xl p-1 gap-0.5">
+                    <button id="btn-turns-5" onclick="setCoilTurns(5)" class="turns-btn px-2 py-1 rounded-lg text-[11px] font-extrabold text-slate-600 hover:bg-white">5N</button>
+                    <button id="btn-turns-10" onclick="setCoilTurns(10)" class="turns-btn px-2 py-1 rounded-lg text-[11px] font-extrabold bg-rose-600 text-white shadow-sm">10N</button>
+                    <button id="btn-turns-20" onclick="setCoilTurns(20)" class="turns-btn px-2 py-1 rounded-lg text-[11px] font-extrabold text-slate-600 hover:bg-white">20N</button>
+                </div>
+            </div>
+
+            <!-- Pemisah -->
+            <div class="hidden sm:block w-px h-6 bg-slate-200 mx-0.5"></div>
+
+            <!-- Kontrol Global -->
+            <div class="flex items-center gap-1.5">
+                <button id="btn-play-pause" onclick="toggleAnimation()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm active:scale-95 transition-all">
+                    <span id="label-play-pause">⏸ Jeda</span>
+                </button>
+                <button id="btn-pins" onclick="togglePins()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold active:scale-95 transition-all">
+                    <span id="label-pins">Pin: ON</span>
+                </button>
+                <button onclick="resetCameraView()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold active:scale-95 transition-all">
+                    ↺ Reset
+                </button>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Pesan Toast Ringan (Pengganti alert) -->
+    <div id="toast-box" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-slate-900/95 text-white text-xs font-bold shadow-lg opacity-0 pointer-events-none transition-opacity duration-300"></div>
+
+    <!-- Fallback jika WebGL tidak tersedia -->
+    <div id="webgl-error" class="hidden fixed inset-0 z-50 flex items-center justify-center p-6 bg-slate-900/80">
+        <div class="studio-card rounded-3xl p-6 max-w-md text-center">
+            <h2 class="text-lg font-extrabold text-rose-600 mb-2">WebGL Tidak Tersedia</h2>
+            <p class="text-sm text-slate-600">Perangkat atau browser Anda belum mendukung tampilan 3D WebGL. Silakan gunakan Chrome, Edge, atau Safari terbaru.</p>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * =====================================================================
+         * DATA INTEGRASI TADABBUR AL-QUR'AN PER MODUL
+         * =====================================================================
+         */
+        const QURAN_INTEGRATION = {
+            gelombang: {
+                themeTitle: 'Modul 1: Gelombang Transversal & Longitudinal',
+                surah: 'QS. An-Nur (24): 40',
+                arabic: 'أَوْ كَظُلُمَاتٍ فِي بَحْرٍ لُّجِّيٍّ يَغْشَاهُ مَوْجٌ مِّن فَوْقِهِ مَوْجٌ مِّن فَوْقِهِ سَحَابٌ ۚ ظُلُمَاتٌ بَعْضُهَا فَوْقَ بَعْضٍ',
+                translation: '"Atau seperti gelap gulita di lautan yang dalam, yang diliputi oleh gelombang demi gelombang, di atasnya ada lagi awan; gelap gulita yang tindih-bertindih..."',
+                reflection: 'Oseanografi modern membuktikan adanya gelombang internal di kedalaman laut di bawah gelombang permukaan—persis seperti isyarat "gelombang di atas gelombang" dalam ayat ini. Seluruh fenomena gelombang di alam, mulai dari ombak laut, gelombang bunyi (longitudinal), hingga gelombang cahaya (transversal), merupakan wujud keteraturan perambatan energi yang ditetapkan Allah SWT.'
+            },
+            optik: {
+                themeTitle: 'Modul 2: Optik Mata & Cacat Mata',
+                surah: 'QS. Al-Mulk (67): 23',
+                arabic: 'قُلْ هُوَ الَّذِي أَنشَأَكُمْ وَجَعَلَ لَكُمُ السَّمْعَ وَالْأَبْصَارَ وَالْأَفْئِدَةَ ۖ قَلِيلًا مَّا تَشْكُرُونَ',
+                translation: '"Katakanlah, \'Dialah yang menciptakan kamu dan menjadikan pendengaran, penglihatan, dan hati nurani bagi kamu. (Tetapi) sedikit sekali kamu bersyukur.\'"',
+                reflection: 'Mata manusia bekerja laksana kamera optik super canggih dengan daya akomodasi otomatis: kornea dan lensa cembung membiaskan cahaya agar jatuh tepat di retina dengan presisi milimeter. Memahami cara kerja optik mata dan bantuan lensa kacamata mengajak kita menjaga kesehatan mata dan mensyukuri nikmat penglihatan.'
+            },
+            faraday: {
+                themeTitle: 'Modul 3: Induksi Elektromagnetik (Hukum Faraday)',
+                surah: 'QS. Al-Hadid (57): 25',
+                arabic: 'وَأَنزَلْنَا الْحَدِيدَ فِيهِ بَأْسٌ شَدِيدٌ وَمَنَافِعُ لِلنَّاسِ',
+                translation: '"...Dan Kami ciptakan besi yang padanya terdapat kekuatan yang hebat dan berbagai manfaat bagi manusia..."',
+                reflection: 'Besi merupakan unsur feromagnetik paling ikonik yang mampu menyimpan sifat kemagnetan kuat. Ketika medan magnet dari bahan feromagnetik digerakkan keluar-masuk kumparan kawat (Hukum Faraday), lahirlah arus listrik induksi yang menjadi prinsip utama generator pembangkit listrik dan transformator bagi peradaban manusia.'
+            }
+        };
+
+        /**
+         * =====================================================================
+         * DATA PIN INTERAKTIF & SOAL KUIS (STANDAR IPA SMP KELAS 8 & 9)
+         * =====================================================================
+         */
+        const WAVE_TRANS_PINS = [
+            {
+                id: 'bukit', number: 1, name: 'Bukit / Puncak Gelombang', category: 'Gelombang Transversal', color: '#0284c7',
+                role: 'crest', camOffset: new THREE.Vector3(1.2, 1.8, 5.8),
+                desc: 'Titik tertinggi yang dicapai partikel medium di atas garis setimbang saat gelombang transversal merambat.',
+                fact: 'Jarak dari satu puncak gelombang ke puncak gelombang berikutnya yang berdekatan sama dengan tepat 1 Panjang Gelombang (λ).',
+                quiz: 'Klik titik tertinggi di atas sumbu setimbang yang disebut Bukit / Puncak Gelombang!'
+            },
+            {
+                id: 'lembah', number: 2, name: 'Lembah Gelombang', category: 'Gelombang Transversal', color: '#4f46e5',
+                role: 'trough', camOffset: new THREE.Vector3(1.2, 1.2, 5.8),
+                desc: 'Titik terendah yang dicapai partikel medium di bawah garis setimbang pada gelombang transversal.',
+                fact: 'Satu gelombang transversal penuh (1 λ) terdiri dari gabungan 1 bukit gelombang dan 1 lembah gelombang.',
+                quiz: 'Klik titik simpangan terendah di bawah garis setimbang yang disebut Lembah Gelombang!'
+            },
+            {
+                id: 'amplitudo', number: 3, name: 'Amplitudo (A)', category: 'Simpangan Maksimum', color: '#ec4899',
+                role: 'amp', camOffset: new THREE.Vector3(1.8, 1.4, 5.5),
+                desc: 'Simpangan terjauh partikel dari titik setimbang (garis tengah) menuju puncak atau dasar lembah gelombang.',
+                fact: 'Semakin besar Amplitudo suatu gelombang, semakin besar pula energi yang dibawa oleh gelombang tersebut (pada bunyi, bunyi terdengar makin keras)!',
+                quiz: 'Klik penanda simpangan maksimum dari garis setimbang menuju puncak yang disebut Amplitudo!'
+            },
+            {
+                id: 'lambda', number: 4, name: 'Panjang Gelombang (λ)', category: 'Jarak 1 Gelombang Penuh', color: '#10b981',
+                role: 'lambda', camOffset: new THREE.Vector3(0, 2.2, 6.2),
+                desc: 'Jarak yang ditempuh oleh satu gelombang penuh (1 bukit + 1 lembah, atau jarak antar dua puncak berurutan).',
+                fact: 'Pada medium yang sama (cepat rambat v tetap), memperbesar frekuensi (f) akan membuat panjang gelombang (λ) menjadi semakin pendek (λ = v / f).',
+                quiz: 'Klik garis indikator jarak antara dua puncak berurutan yang menunjukkan Panjang Gelombang (λ)!'
+            }
+        ];
+
+        const WAVE_LONG_PINS = [
+            {
+                id: 'rapatan', number: 1, name: 'Rapatan (Compression)', category: 'Gelombang Longitudinal', color: '#0284c7',
+                role: 'comp', camOffset: new THREE.Vector3(1.2, 1.8, 5.8),
+                desc: 'Bagian pada gelombang longitudinal (seperti pegas slinki atau gelombang bunyi) di mana kumparan atau partikel medium saling berdesakan sangat rapat.',
+                fact: 'Pada gelombang bunyi di udara, daerah rapatan merupakan area bertekanan udara tinggi.',
+                quiz: 'Klik zona di mana cincin pegas slinki saling berdesakan sangat rapat (Rapatan)!'
+            },
+            {
+                id: 'regangan', number: 2, name: 'Regangan (Rarefaction)', category: 'Gelombang Longitudinal', color: '#6366f1',
+                role: 'rare', camOffset: new THREE.Vector3(1.2, 1.8, 5.8),
+                desc: 'Bagian pada gelombang longitudinal di mana jarak antar kumparan pegas atau partikel medium saling menjauh dan renggang.',
+                fact: 'Satu gelombang longitudinal penuh (1 λ) tersusun atas 1 rapatan dan 1 regangan berurutan.',
+                quiz: 'Klik zona di mana jarak antar cincin slinki tampak paling renggang (Regangan)!'
+            },
+            {
+                id: 'arah_sejajar', number: 3, name: 'Arah Getar // Arah Rambat', category: 'Ciri Gelombang Longitudinal', color: '#f59e0b',
+                role: 'parallel', camOffset: new THREE.Vector3(0, 2.0, 5.8),
+                desc: 'Ciri utama gelombang longitudinal: partikel medium bergetar maju-mundur SEJAJAR (berimpit) dengan arah perambatan gelombang.',
+                fact: 'Gelombang bunyi adalah contoh gelombang longitudinal paling dekat dalam kehidupan sehari-hari kita.',
+                quiz: 'Klik indikator panah horizontal sejajar yang menunjukkan arah getar berimpit dengan arah rambat!'
+            },
+            {
+                id: 'lambda_long', number: 4, name: 'Panjang Gelombang (λ)', category: 'Jarak 1 Rapatan + 1 Regangan', color: '#10b981',
+                role: 'lambda_l', camOffset: new THREE.Vector3(0, 2.2, 6.2),
+                desc: 'Jarak antara dua pusat rapatan yang berurutan (atau dua pusat regangan yang berurutan) pada gelombang longitudinal.',
+                fact: 'Persamaan cepat rambat v = λ × f berlaku sama persis untuk gelombang longitudinal maupun transversal.',
+                quiz: 'Klik penanda jarak antar dua pusat rapatan berurutan yang menunjukkan Panjang Gelombang (λ)!'
+            }
+        ];
+
+        const EYE_PINS = [
+            {
+                id: 'kornea', number: 1, name: 'Kornea Mata', category: 'Pembiasan Pertama', color: '#0ea5e9',
+                role: 'cornea', camOffset: new THREE.Vector3(-2.4, 1.2, 5.0),
+                desc: 'Lapisan transparan melengkung di bagian paling depan bola mata yang melindungi bagian dalam mata sekaligus melakukan pembiasan cahaya pertama kali.',
+                fact: 'Kornea tidak memiliki pembuluh darah agar tetap bening sempurna saat dilalui berkas cahaya.',
+                quiz: 'Klik lapisan transparan melengkung paling depan bola mata tempat cahaya pertama kali masuk!'
+            },
+            {
+                id: 'lensa_mata', number: 2, name: 'Lensa Mata (Kristalin)', category: 'Lensa Cembung Akomodasi', color: '#6366f1',
+                role: 'eyelens', camOffset: new THREE.Vector3(-1.0, 1.4, 4.8),
+                desc: 'Lensa cembung elastis transparan yang dapat menebal atau memipih (daya akomodasi) diatur oleh otot siliaris agar bayangan jatuh tepat di retina.',
+                fact: 'Saat melihat benda dekat, otot siliaris berkontraksi sehingga lensa mata menebal agar cahaya lebih kuat dibelokkan.',
+                quiz: 'Klik lensa cembung elastis di belakang pupil yang membiaskan cahaya menuju titik fokus!'
+            },
+            {
+                id: 'retina', number: 3, name: 'Retina (Selaput Jala)', category: 'Layar Penerima Bayangan', color: '#ef4444',
+                role: 'retina', camOffset: new THREE.Vector3(2.8, 1.2, 5.2),
+                desc: 'Lapisan peka cahaya di dinding belakang bola mata yang berisi sel batang (cahaya redup) dan sel kerucut (warna). Bayangan nyata, terbalik, dan diperkecil terbentuk di sini lalu dikirim ke otak lewat saraf optik.',
+                fact: 'Mata dapat melihat tajam hanya jika titik fokus berkas cahaya jatuh tepat di permukaan retina (bintik kuning).',
+                quiz: 'Klik lapisan dinding belakang bola mata tempat bayangan jatuh dan diubah menjadi sinyal saraf!'
+            },
+            {
+                id: 'titik_fokus', number: 4, name: 'Titik Fokus Cahaya', category: 'Pertemuan Sinar Bias', color: '#f59e0b',
+                role: 'focus', camOffset: new THREE.Vector3(2.2, 1.2, 4.8),
+                desc: 'Titik pertemuan berkas-berkas cahaya setelah dibiaskan oleh lensa mata. Pada Miopi titik fokus jatuh di depan retina, sedangkan pada Hipermetropi jatuh di belakang retina.',
+                fact: 'Coba ubah kondisi ke Miopi atau Hipermetropi lalu aktifkan Lensa Bantu untuk melihat titik fokus bergeser tepat kembali ke retina!',
+                quiz: 'Klik titik bercahaya terang tempat berkas-berkas sinar kuning bertemu setelah dibiaskan!'
+            },
+            {
+                id: 'lensa_korektif', number: 5, name: 'Lensa Korektif (Kacamata)', category: 'Lensa Cekung (-) / Cembung (+)', color: '#10b981',
+                role: 'corrective', camOffset: new THREE.Vector3(-3.4, 1.2, 5.2),
+                desc: 'Lensa bantu di depan mata untuk menormalkan cacat mata: Lensa Cekung (Negatif/Divergen) menyebarkan sinar untuk penderita Miopi, sedangkan Lensa Cembung (Positif/Konvergen) mengumpulkan sinar untuk penderita Hipermetropi.',
+                fact: 'Kekuatan lensa kacamata diukur dalam satuan Dioptri (P = 1 / f dalam meter), bertanda minus (-) untuk Miopi dan plus (+) untuk Hipermetropi.',
+                quiz: 'Klik zona/lensa bantu di depan kornea yang digunakan untuk mengoreksi Miopi (-) atau Hipermetropi (+)!'
+            }
+        ];
+
+        const FARADAY_PINS = [
+            {
+                id: 'magnet_batang', number: 1, name: 'Magnet Batang (U – S)', category: 'Sumber Fluks Magnetik', color: '#dc2626',
+                role: 'magnet', camOffset: new THREE.Vector3(-2.2, 1.8, 5.4),
+                desc: 'Magnet permanen berkutub Utara (Merah) dan Selatan (Biru). Ketika digerakkan keluar-masuk kumparan, jumlah garis gaya magnet (fluks) di dalam kumparan berubah sehingga memicu GGL induksi.',
+                fact: 'Jika magnet diam di dalam kumparan—sekuat apa pun magnetnya—tidak ada perubahan fluks sehingga arus induksi bernilai 0 mA!',
+                quiz: 'Klik benda merah-biru berlabel U dan S yang gerakannya memicu perubahan fluks magnetik!'
+            },
+            {
+                id: 'garis_gaya', number: 2, name: 'Garis Gaya Magnet', category: 'Medan Magnetik 3D', color: '#06b6d4',
+                role: 'field', camOffset: new THREE.Vector3(-1.4, 2.2, 5.6),
+                desc: 'Garis-garis khayal bercahaya yang keluar dari Kutub Utara (U) menuju Kutub Selatan (S). Perubahan jumlah garis gaya yang menembus kumparan disebut perubahan fluks magnetik (ΔΦ).',
+                fact: 'Semakin cepat garis gaya magnet memotong lilitan kawat, semakin besar Gaya Gerak Listrik (GGL) induksi yang dihasilkan.',
+                quiz: 'Klik kurva lengkung bercahaya cyan di sekitar magnet yang menggambarkan arah medan magnetik!'
+            },
+            {
+                id: 'kumparan', number: 3, name: 'Kumparan / Solenoida', category: 'Lilitan Kawat Tembaga (N)', color: '#d97706',
+                role: 'coil', camOffset: new THREE.Vector3(0.6, 1.8, 5.4),
+                desc: 'Gulungan kawat tembaga yang melilit tabung isolator. Sesuai Hukum Faraday (ε = -N ΔΦ/Δt), menambah jumlah lilitan (N) dari 5 → 10 → 20 akan memperbesar arus listrik induksi secara langsung.',
+                fact: 'Prinsip kumparan tembaga dan magnet berputar inilah yang bekerja di dalam generator PLTA, PLTU, hingga dinamo sepeda!',
+                quiz: 'Klik gulungan kawat tembaga di tengah meja yang jumlah lilitannya (N) memengaruhi besar arus induksi!'
+            },
+            {
+                id: 'galvanometer', number: 4, name: 'Galvanometer', category: 'Alat Deteksi Arus Induksi', color: '#2563eb',
+                role: 'galvo', camOffset: new THREE.Vector3(2.8, 1.8, 5.0),
+                desc: 'Alat ukur listrik peka yang mendeteksi keberadaan dan arah arus induksi kecil. Jarumnya menyimpang ke kanan saat magnet masuk dan berbalik ke kiri saat magnet ditarik keluar (Hukum Lenz).',
+                fact: 'Simpangan bolak-balik jarum galvanometer membuktikan bahwa gerakan maju-mundur magnet menghasilkan arus bolak-balik (AC)!',
+                quiz: 'Klik alat ukur berjarum di sisi kanan meja yang mendeteksi besar dan arah arus induksi!'
+            },
+            {
+                id: 'lampu_indikator', number: 5, name: 'Lampu Indikator 3D', category: 'Bukti Energi Listrik Induksi', color: '#f59e0b',
+                role: 'bulb', camOffset: new THREE.Vector3(1.8, 1.8, 5.0),
+                desc: 'Bohlam kecil yang terhubung seri dengan kumparan. Lampu menyala terang saat magnet bergerak cepat (energi kinetik → energi listrik → energi cahaya) dan padam seketika saat magnet berhenti.',
+                fact: 'Coba pilih 20 Lilitan dan naikkan kecepatan gerak magnet untuk melihat bohlam menyala paling terang!',
+                quiz: 'Klik bohlam lampu di meja praktikum yang hanya menyala ketika magnet sedang bergerak!'
+            }
+        ];
+
+        // =====================================================================
+        // VARIABEL GLOBAL THREE.JS & STATE APLIKASI
+        // =====================================================================
+        let scene, camera, renderer, controls;
+        let activeModuleGroup = null;
+        let currentModuleKey = 'gelombang';
+        let clock = new THREE.Clock();
+        let pinElements = {};
+
+        // State Global
+        let isPlaying = true;
+        let showPins = true;
+        let animTime = 0;
+
+        // State Modul 1: Gelombang
+        let waveState = {
+            mode: 'transversal', // 'transversal' | 'longitudinal'
+            freq: 1.2,           // Hz (0.5 - 3.0)
+            amp: 0.9,            // 0.2 - 1.5
+            speedV: 4.0,         // Cepat rambat medium konstan 4.0 m/s agar perubahan f mengubah λ secara nyata
+            beads: [],           // Transversal spheres
+            rings: [],           // Longitudinal slinky rings
+            vibArrow: null,
+            ampIndicator: null,
+            lambdaBar: null
+        };
+
+        // State Modul 2: Optik Mata
+        let eyeState = {
+            condition: 'normal', // 'normal' | 'miopi' | 'hipermetropi'
+            correctiveOn: false,
+            focusWorldPos: new THREE.Vector3(2.0, 0, 0),
+            retinaX: 2.0,
+            correctiveLensPos: new THREE.Vector3(-2.65, 0, 0),
+            focusGlowSprite: null
+        };
+
+        // State Modul 3: Induksi Faraday
+        let faradayState = {
+            autoMove: true,
+            speed: 1.2,
+            turns: 10,           // 5 | 10 | 20
+            magnetX: -2.4,       // -3.4 (kiri luar) .. +0.2 (dalam kumparan) .. +1.2
+            prevMagnetX: -2.4,
+            smoothVel: 0,
+            inducedCurrent: 0,   // mA
+            magnetGroup: null,
+            needlePivot: null,
+            bulbGlassMat: null,
+            bulbFilMat: null,
+            bulbGlow: null,
+            fieldLinesGroup: null
+        };
+
+        // Animasi Kamera Halus
+        let cameraAnim = {
+            active: false,
+            startPos: new THREE.Vector3(),
+            endPos: new THREE.Vector3(),
+            startTarget: new THREE.Vector3(),
+            endTarget: new THREE.Vector3(),
+            progress: 0
+        };
+
+        // State Kuis & Konfeti Kanvas
+        let quizMode = false;
+        let quizQuestions = [];
+        let currentQuizIndex = 0;
+        let quizScore = 0;
+        let quizAnswered = false;
+        let confettiCtx = null;
+        let confettiParticles = [];
+
+        /**
+         * Inisialisasi utama saat halaman selesai dimuat
+         */
+        window.onload = function () {
+            try {
+                initScene();
+                initConfettiCanvas();
+                setupEventListeners();
+                switchModule('gelombang');
+                animate();
+            } catch (err) {
+                console.error('WebGL Init Error:', err);
+                document.getElementById('webgl-error').classList.remove('hidden');
+            }
+        };
+
+        /**
+         * Setup Scene, Camera, Renderer (Soft Shadows), 3-Point Studio Lighting, & OrbitControls
+         */
+        function initScene() {
+            const container = document.getElementById('canvas-container');
+            scene = new THREE.Scene();
+
+            camera = new THREE.PerspectiveCamera(44, container.clientWidth / container.clientHeight, 0.1, 120);
+            camera.position.set(0, 1.8, 10.6);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.08;
+            container.appendChild(renderer.domElement);
+
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.065;
+            controls.enablePan = true;
+            controls.minDistance = 3.8;
+            controls.maxDistance = 24.0;
+
+            // Pencahayaan studio cerah dan seimbang untuk proyektor kelas
+            const hemiLight = new THREE.HemisphereLight(0xffffff, 0xc7d2fe, 0.96);
+            scene.add(hemiLight);
+
+            const keyLight = new THREE.DirectionalLight(0xffffff, 0.96);
+            keyLight.position.set(7, 11, 10);
+            keyLight.castShadow = true;
+            keyLight.shadow.mapSize.width = 1024;
+            keyLight.shadow.mapSize.height = 1024;
+            keyLight.shadow.bias = -0.001;
+            scene.add(keyLight);
+
+            const rimLight = new THREE.DirectionalLight(0x93c5fd, 0.55);
+            rimLight.position.set(-8, 4, -8);
+            scene.add(rimLight);
+        }
+
+        /**
+         * Manajemen Memori Bersih: Dispose semua geometri, material, & tekstur saat berpindah modul
+         */
+        function disposeObject3D(obj) {
+            if (!obj) return;
+            obj.traverse(child => {
+                if (child.geometry) child.geometry.dispose();
+                if (child.material) {
+                    const mats = Array.isArray(child.material) ? child.material : [child.material];
+                    mats.forEach(mat => {
+                        if (mat.map) mat.map.dispose();
+                        mat.dispose();
+                    });
+                }
+            });
+        }
+
+        function clearActiveModule() {
+            if (activeModuleGroup) {
+                scene.remove(activeModuleGroup);
+                disposeObject3D(activeModuleGroup);
+                activeModuleGroup = null;
+            }
+            waveState.beads = [];
+            waveState.rings = [];
+            waveState.vibArrow = null;
+            waveState.ampIndicator = null;
+            waveState.lambdaBar = null;
+            eyeState.focusGlowSprite = null;
+            faradayState.magnetGroup = null;
+            faradayState.needlePivot = null;
+            faradayState.bulbGlassMat = null;
+            faradayState.bulbFilMat = null;
+            faradayState.bulbGlow = null;
+        }
+
+        /**
+         * Helper: Glow Sprite bercahaya (titik fokus optik & bohlam Faraday)
+         */
+        function createGlowSprite(colorHex, size) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 128;
+            canvas.height = 128;
+            const ctx = canvas.getContext('2d');
+            const grad = ctx.createRadialGradient(64, 64, 4, 64, 64, 64);
+            grad.addColorStop(0, '#ffffff');
+            grad.addColorStop(0.32, colorHex);
+            grad.addColorStop(1, colorHex + '00');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, 128, 128);
+            const tex = new THREE.CanvasTexture(canvas);
+            const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+            const sprite = new THREE.Sprite(mat);
+            sprite.scale.set(size, size, 1);
+            return sprite;
+        }
+
+        /**
+         * Helper: Tekstur label tajam (U / S pada magnet)
+         */
+        function createLabelTexture(text, bgColor, textColor = '#ffffff') {
+            const canvas = document.createElement('canvas');
+            canvas.width = 128;
+            canvas.height = 128;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = bgColor;
+            ctx.fillRect(0, 0, 128, 128);
+            ctx.fillStyle = textColor;
+            ctx.font = '800 76px "Plus Jakarta Sans", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(text, 64, 68);
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        /**
+         * Helper: Tekstur skala Galvanometer 3D (-30 .. 0 .. +30 mA)
+         */
+        function createGalvanometerDialTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 256;
+            canvas.height = 192;
+            const ctx = canvas.getContext('2d');
+
+            // Latar putih bersih
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, 256, 192);
+
+            // Busur skala
+            const cx = 128, cy = 152, r = 98;
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.arc(cx, cy, r, Math.PI * 1.18, Math.PI * 1.82);
+            ctx.stroke();
+
+            // Tanda garis & angka skala
+            const labels = ['-30', '-20', '-10', '0', '+10', '+20', '+30'];
+            labels.forEach((lbl, i) => {
+                const frac = i / (labels.length - 1);
+                const ang = Math.PI * (1.2 + frac * 0.6);
+                const x1 = cx + Math.cos(ang) * (r - 12);
+                const y1 = cy + Math.sin(ang) * (r - 12);
+                const x2 = cx + Math.cos(ang) * (r + 4);
+                const y2 = cy + Math.sin(ang) * (r + 4);
+                ctx.strokeStyle = lbl === '0' ? '#0f172a' : (i < 3 ? '#2563eb' : '#ef4444');
+                ctx.lineWidth = lbl === '0' ? 4 : 2.5;
+                ctx.beginPath();
+                ctx.moveTo(x1, y1);
+                ctx.lineTo(x2, y2);
+                ctx.stroke();
+
+                const tx = cx + Math.cos(ang) * (r - 28);
+                const ty = cy + Math.sin(ang) * (r - 28);
+                ctx.fillStyle = '#334155';
+                ctx.font = '700 15px "Plus Jakarta Sans", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(lbl, tx, ty);
+            });
+
+            ctx.fillStyle = '#0f172a';
+            ctx.font = '800 16px "Plus Jakarta Sans", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('GALVANOMETER (mA)', cx, 26);
+
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        /**
+         * Helper: Panah 3D halus (untuk arah getar & arah rambat)
+         */
+        function createArrow3D(length, colorHex, doubleHead = false) {
+            const g = new THREE.Group();
+            const mat = new THREE.MeshStandardMaterial({ color: colorHex, emissive: colorHex, emissiveIntensity: 0.25, roughness: 0.3 });
+            const shaftLen = Math.max(0.1, length - (doubleHead ? 0.5 : 0.25));
+            const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, shaftLen, 12), mat);
+            g.add(shaft);
+
+            const head1 = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.26, 14), mat);
+            head1.position.y = shaftLen / 2 + 0.12;
+            g.add(head1);
+
+            if (doubleHead) {
+                const head2 = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.26, 14), mat);
+                head2.rotation.z = Math.PI;
+                head2.position.y = -shaftLen / 2 - 0.12;
+                g.add(head2);
+            }
+            return g;
+        }
+
+        /**
+         * =====================================================================
+         * MODUL 1: GELOMBANG TRANSVERSAL & LONGITUDINAL
+         * =====================================================================
+         */
+        function buildModuleGelombang() {
+            const root = new THREE.Group();
+            const isTrans = waveState.mode === 'transversal';
+
+            // 1. Sumbu Setimbang (Garis horizontal tengah)
+            const axisMesh = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.024, 0.024, 9.4, 12),
+                new THREE.MeshBasicMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.65 })
+            );
+            axisMesh.rotation.z = Math.PI / 2;
+            root.add(axisMesh);
+
+            // 2. Panah Arah Rambat Horizontal di bagian atas (menunjuk ke kanan +X)
+            const propArrow = createArrow3D(2.6, 0x10b981, false);
+            propArrow.rotation.z = -Math.PI / 2;
+            propArrow.position.set(0, 2.15, 0);
+            root.add(propArrow);
+
+            if (isTrans) {
+                // --- GELOMBANG TRANSVERSAL ---
+                // 45 bola 3D berosilasi naik-turun
+                const count = 45;
+                const beadGeo = new THREE.SphereGeometry(0.145, 20, 20);
+                waveState.beads = [];
+
+                for (let i = 0; i < count; i++) {
+                    const baseX = -4.4 + (i / (count - 1)) * 8.8;
+                    const isRefBead = (i === 12);
+                    const mat = new THREE.MeshStandardMaterial({
+                        color: isRefBead ? 0xec4899 : 0x0284c7,
+                        emissive: isRefBead ? 0xbe185d : 0x0369a1,
+                        emissiveIntensity: isRefBead ? 0.45 : 0.18,
+                        roughness: 0.22,
+                        metalness: 0.12
+                    });
+                    const mesh = new THREE.Mesh(beadGeo, mat);
+                    mesh.position.set(baseX, 0, 0);
+                    mesh.castShadow = true;
+                    root.add(mesh);
+                    waveState.beads.push({ mesh, baseX, isRefBead });
+                }
+
+                // Panah Arah Getar Vertikal (naik-turun) pada bola referensi
+                const vibArrow = createArrow3D(1.5, 0xec4899, true);
+                vibArrow.position.set(waveState.beads[12].baseX, 0, 0.35);
+                root.add(vibArrow);
+                waveState.vibArrow = vibArrow;
+
+                // Garis Indikator Panjang Gelombang (λ) di atas
+                const lBar = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.032, 0.032, 1.0, 12),
+                    new THREE.MeshBasicMaterial({ color: 0x10b981 })
+                );
+                lBar.rotation.z = Math.PI / 2;
+                lBar.position.set(0, 1.72, 0);
+                root.add(lBar);
+                waveState.lambdaBar = lBar;
+
+                updateStatusBadge('sky', 'Gelombang Transversal', '— Arah getar (vertikal) tegak lurus terhadap arah rambat (horizontal); membentuk Bukit & Lembah.');
+            } else {
+                // --- GELOMBANG LONGITUDINAL (SLINKI 3D) ---
+                const count = 38;
+                const ringGeo = new THREE.TorusGeometry(0.72, 0.055, 14, 32);
+                waveState.rings = [];
+
+                for (let i = 0; i < count; i++) {
+                    const baseX = -4.3 + (i / (count - 1)) * 8.6;
+                    const mat = new THREE.MeshStandardMaterial({
+                        color: 0x0284c7,
+                        emissive: 0x0369a1,
+                        emissiveIntensity: 0.15,
+                        roughness: 0.25,
+                        metalness: 0.25
+                    });
+                    const ring = new THREE.Mesh(ringGeo, mat);
+                    ring.rotation.y = Math.PI / 2;
+                    ring.position.set(baseX, 0, 0);
+                    ring.castShadow = true;
+                    root.add(ring);
+                    waveState.rings.push({ mesh: ring, baseX });
+                }
+
+                // Panah Arah Getar Horizontal (sejajar arah rambat)
+                const parArrow = createArrow3D(1.6, 0xf59e0b, true);
+                parArrow.rotation.z = Math.PI / 2;
+                parArrow.position.set(-1.6, -1.35, 0);
+                root.add(parArrow);
+                waveState.vibArrow = parArrow;
+
+                // Garis indikator Panjang Gelombang (λ)
+                const lBar = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.032, 0.032, 1.0, 12),
+                    new THREE.MeshBasicMaterial({ color: 0x10b981 })
+                );
+                lBar.rotation.z = Math.PI / 2;
+                lBar.position.set(0, 1.35, 0);
+                root.add(lBar);
+                waveState.lambdaBar = lBar;
+
+                updateStatusBadge('sky', 'Gelombang Longitudinal (Pegas Slinki)', '— Arah getar sejajar arah rambat; membentuk zona Rapatan & Regangan.');
+            }
+
+            activeModuleGroup = root;
+            scene.add(root);
+            updateWaveReadout();
+        }
+
+        function setWaveMode(mode) {
+            if (waveState.mode === mode && currentModuleKey === 'gelombang') return;
+            waveState.mode = mode;
+
+            document.getElementById('btn-wave-trans').className = (mode === 'transversal')
+                ? 'px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-extrabold transition-all bg-blue-600 text-white shadow-sm'
+                : 'px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-extrabold transition-all text-slate-600 hover:bg-white';
+            document.getElementById('btn-wave-long').className = (mode === 'longitudinal')
+                ? 'px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-extrabold transition-all bg-blue-600 text-white shadow-sm'
+                : 'px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-extrabold transition-all text-slate-600 hover:bg-white';
+
+            if (quizMode) toggleQuizMode();
+            closeInfoCard();
+            clearActiveModule();
+            buildModuleGelombang();
+            rebuildPins();
+        }
+
+        function updateWaveReadout() {
+            const f = waveState.freq;
+            const T = 1 / f;
+            const v = waveState.speedV;
+            const lambda = v / f;
+
+            document.getElementById('ro-wave-f').textContent = `${f.toFixed(1)} Hz`;
+            document.getElementById('ro-wave-t').textContent = `${T.toFixed(2)} s`;
+            document.getElementById('ro-wave-l').textContent = `${lambda.toFixed(2)} m`;
+            document.getElementById('ro-wave-v').textContent = `${v.toFixed(2)} m/s`;
+        }
+
+        /**
+         * =====================================================================
+         * MODUL 2: OPTIK MATA & CACAT MATA (NORMAL, MIOPI, HIPERMETROPI)
+         * =====================================================================
+         */
+        function buildModuleOptik() {
+            const root = new THREE.Group();
+            const cond = eyeState.condition;
+            const hasLens = eyeState.correctiveOn && cond !== 'normal';
+
+            // Panjang aksial bola mata berubah halus sesuai kondisi medis (Miopi memanjang, Hipermetropi memendek)
+            const axialScaleX = cond === 'miopi' ? 1.22 : (cond === 'hipermetropi' ? 0.84 : 1.0);
+            const eyeRadius = 2.05;
+            const retinaX = eyeRadius * axialScaleX - 0.1;
+            eyeState.retinaX = retinaX;
+
+            // 1. Irisan Bola Mata (Cutaway 180° sisi belakang-bawah terbuka menghadap kamera +Z)
+            const scleraMat = new THREE.MeshStandardMaterial({
+                color: 0xf8fafc,
+                roughness: 0.35,
+                side: THREE.DoubleSide
+            });
+            const sclera = new THREE.Mesh(new THREE.SphereGeometry(eyeRadius, 40, 36, Math.PI, Math.PI, 0, Math.PI), scleraMat);
+            sclera.scale.set(axialScaleX, 1, 1);
+            root.add(sclera);
+
+            // Lapisan Retina (merah-oranye melapisi dinding dalam belakang bola mata)
+            const retinaMat = new THREE.MeshStandardMaterial({
+                color: 0xf97316,
+                emissive: 0xc2410c,
+                emissiveIntensity: 0.18,
+                roughness: 0.5,
+                side: THREE.DoubleSide
+            });
+            const retina = new THREE.Mesh(
+                new THREE.SphereGeometry(eyeRadius - 0.08, 36, 32, Math.PI * 1.15, Math.PI * 0.70, 0.25, Math.PI - 0.5),
+                retinaMat
+            );
+            retina.scale.set(axialScaleX, 1, 1);
+            root.add(retina);
+
+            // Badan Bening (Vitreous Humor) transparan sangat lembut di dalam bola mata
+            const vitMesh = new THREE.Mesh(
+                new THREE.SphereGeometry(eyeRadius - 0.14, 28, 24, Math.PI, Math.PI),
+                new THREE.MeshPhongMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.18, depthWrite: false })
+            );
+            vitMesh.scale.set(axialScaleX, 1, 1);
+            root.add(vitMesh);
+
+            // 2. Saraf Optik keluar di bagian belakang kanan (+X)
+            const nerve = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.32, 0.38, 1.35, 20),
+                new THREE.MeshStandardMaterial({ color: 0xfde047, roughness: 0.5 })
+            );
+            nerve.rotation.z = Math.PI / 2;
+            nerve.position.set(retinaX + 0.65, -0.18, 0);
+            root.add(nerve);
+
+            // 3. Kornea Transparan Melengkung di Depan Kiri (-X)
+            const frontX = -eyeRadius * axialScaleX;
+            const cornea = new THREE.Mesh(
+                new THREE.SphereGeometry(1.15, 32, 28, Math.PI * 0.55, Math.PI * 0.9),
+                new THREE.MeshPhongMaterial({
+                    color: 0xbae6fd,
+                    specular: 0xffffff,
+                    shininess: 120,
+                    transparent: true,
+                    opacity: 0.38,
+                    depthWrite: false,
+                    side: THREE.DoubleSide
+                })
+            );
+            cornea.position.set(frontX + 0.55, 0, 0);
+            cornea.rotation.y = Math.PI;
+            root.add(cornea);
+
+            // 4. Iris (Cincin biru-cokelat) & Pupil
+            const irisX = frontX + 0.35;
+            const iris = new THREE.Mesh(
+                new THREE.TorusGeometry(0.76, 0.22, 16, 36),
+                new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.4 })
+            );
+            iris.rotation.y = Math.PI / 2;
+            iris.position.set(irisX, 0, 0);
+            root.add(iris);
+
+            // 5. Lensa Mata Cembung Transparan (Kristalin)
+            const eyeLensX = irisX + 0.36;
+            const eyeLens = new THREE.Mesh(
+                new THREE.SphereGeometry(0.84, 32, 28),
+                new THREE.MeshPhongMaterial({
+                    color: 0x93c5fd,
+                    specular: 0xffffff,
+                    shininess: 120,
+                    transparent: true,
+                    opacity: 0.58,
+                    depthWrite: false
+                })
+            );
+            eyeLens.scale.set(0.38, 1.0, 1.0);
+            eyeLens.position.set(eyeLensX, 0, 0);
+            root.add(eyeLens);
+
+            // 6. Lensa Korektif 3D di Depan Mata (jika diaktifkan pada Miopi / Hipermetropi)
+            const corrX = frontX - 1.25;
+            eyeState.correctiveLensPos.set(corrX, 0, 0);
+
+            if (hasLens) {
+                if (cond === 'miopi') {
+                    // LENSA CEKUNG (NEGATIF / DIVERGEN): Tebal di tepi, tipis di tengah (LatheGeometry)
+                    const pts = [
+                        new THREE.Vector2(0.0, 0.08),
+                        new THREE.Vector2(0.45, 0.11),
+                        new THREE.Vector2(0.85, 0.20),
+                        new THREE.Vector2(1.12, 0.32),
+                        new THREE.Vector2(1.12, -0.32),
+                        new THREE.Vector2(0.85, -0.20),
+                        new THREE.Vector2(0.45, -0.11),
+                        new THREE.Vector2(0.0, -0.08)
+                    ];
+                    const concaveGeo = new THREE.LatheGeometry(pts, 36);
+                    concaveGeo.rotateZ(Math.PI / 2);
+                    const concaveMat = new THREE.MeshPhongMaterial({
+                        color: 0x06b6d4,
+                        specular: 0xffffff,
+                        shininess: 120,
+                        transparent: true,
+                        opacity: 0.62,
+                        side: THREE.DoubleSide
+                    });
+                    const concaveLens = new THREE.Mesh(concaveGeo, concaveMat);
+                    concaveLens.position.set(corrX, 0, 0);
+                    root.add(concaveLens);
+                } else if (cond === 'hipermetropi') {
+                    // LENSA CEMBUNG (POSITIF / KONVERGEN): Tebal di tengah, tipis di tepi
+                    const convexLens = new THREE.Mesh(
+                        new THREE.SphereGeometry(1.12, 32, 28),
+                        new THREE.MeshPhongMaterial({
+                            color: 0xf59e0b,
+                            specular: 0xffffff,
+                            shininess: 120,
+                            transparent: true,
+                            opacity: 0.58
+                        })
+                    );
+                    convexLens.scale.set(0.32, 1.0, 1.0);
+                    convexLens.position.set(corrX, 0, 0);
+                    root.add(convexLens);
+                }
+            }
+
+            // 7. Simulasi 5 Berkas Sinar Cahaya 3D Kuning Terang
+            let focusX = retinaX;
+            if (cond === 'miopi' && !hasLens) focusX = retinaX - 1.15;       // Di depan retina
+            if (cond === 'hipermetropi' && !hasLens) focusX = retinaX + 1.05; // Di belakang retina
+
+            eyeState.focusWorldPos.set(focusX, 0, 0);
+
+            const rayMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+            const rayHeights = [-0.62, -0.31, 0, 0.31, 0.62];
+
+            rayHeights.forEach(y0 => {
+                const pts = [];
+                pts.push(new THREE.Vector3(-5.2, y0, 0));
+
+                // Pembiasan di lensa korektif (jika terpasang)
+                let yAtEyeLens = y0;
+                if (hasLens) {
+                    pts.push(new THREE.Vector3(corrX, y0, 0));
+                    yAtEyeLens = cond === 'miopi' ? y0 * 1.24 : y0 * 0.76;
+                }
+                pts.push(new THREE.Vector3(eyeLensX, yAtEyeLens, 0));
+                pts.push(new THREE.Vector3(focusX, 0, 0));
+
+                // Jika Miopi tanpa lensa, sinar berlanjut melebar tipis sampai retina (tanda bayangan kabur)
+                if (cond === 'miopi' && !hasLens && y0 !== 0) {
+                    const slope = (0 - yAtEyeLens) / (focusX - eyeLensX);
+                    const yAtRetina = slope * (retinaX - focusX);
+                    pts.push(new THREE.Vector3(retinaX, yAtRetina, 0));
+                }
+
+                // Gambar segmen sinar tegas
+                for (let s = 0; s < pts.length - 1; s++) {
+                    const diff = new THREE.Vector3().subVectors(pts[s + 1], pts[s]);
+                    const len = diff.length();
+                    const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, len, 10), rayMat);
+                    tube.position.copy(pts[s]).addScaledVector(diff, 0.5);
+                    tube.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), diff.normalize());
+                    root.add(tube);
+                }
+            });
+
+            // Titik Fokus Bercahaya
+            const focusDot = new THREE.Mesh(
+                new THREE.SphereGeometry(0.14, 18, 18),
+                new THREE.MeshBasicMaterial({ color: 0xffffff })
+            );
+            focusDot.position.copy(eyeState.focusWorldPos);
+            const focusGlow = createGlowSprite(Math.abs(focusX - retinaX) < 0.05 ? '#10b981' : '#f43f5e', 1.25);
+            focusDot.add(focusGlow);
+            eyeState.focusGlowSprite = focusGlow;
+            root.add(focusDot);
+
+            activeModuleGroup = root;
+            scene.add(root);
+            updateEyeDiagnosticsUI();
+        }
+
+        function setEyeCondition(cond) {
+            eyeState.condition = cond;
+            if (cond === 'normal') {
+                eyeState.correctiveOn = false;
+                updateLensToggleButton();
+            }
+
+            document.querySelectorAll('.eye-btn').forEach(btn => {
+                btn.className = 'eye-btn px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-extrabold transition-all text-slate-600 hover:bg-white';
+            });
+            const idMap = { normal: 'btn-eye-normal', miopi: 'btn-eye-miopi', hipermetropi: 'btn-eye-hiper' };
+            const active = document.getElementById(idMap[cond]);
+            if (active) active.className = 'eye-btn px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-extrabold transition-all bg-blue-600 text-white shadow-sm';
+
+            clearActiveModule();
+            buildModuleOptik();
+            rebuildPins();
+        }
+
+        function toggleCorrectiveLens() {
+            if (eyeState.condition === 'normal') {
+                showToast('Pilih Rabun Jauh (Miopi) atau Rabun Dekat (Hipermetropi) untuk menguji Lensa Bantu!');
+                return;
+            }
+            eyeState.correctiveOn = !eyeState.correctiveOn;
+            updateLensToggleButton();
+            clearActiveModule();
+            buildModuleOptik();
+            rebuildPins();
+        }
+
+        function updateLensToggleButton() {
+            const btn = document.getElementById('btn-toggle-lens');
+            btn.textContent = eyeState.correctiveOn ? '👓 Pasang Lensa Bantu: ON' : '👓 Pasang Lensa Bantu: OFF';
+            btn.className = eyeState.correctiveOn
+                ? 'px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] sm:text-xs font-extrabold shadow-sm active:scale-95 transition-all'
+                : 'px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-[11px] sm:text-xs font-extrabold active:scale-95 transition-all';
+        }
+
+        function updateEyeDiagnosticsUI() {
+            const cond = eyeState.condition;
+            const hasLens = eyeState.correctiveOn && cond !== 'normal';
+
+            const badge = document.getElementById('ro-eye-badge');
+            const cEl = document.getElementById('ro-eye-cond');
+            const fEl = document.getElementById('ro-eye-focus');
+            const lEl = document.getElementById('ro-eye-lens');
+
+            if (cond === 'normal') {
+                badge.textContent = 'Fokus Tepat';
+                badge.className = 'text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700';
+                cEl.textContent = 'Normal (Emetropi)';
+                fEl.textContent = 'Tepat di Retina';
+                lEl.textContent = 'Tidak Diperlukan';
+                updateStatusBadge('emerald', 'Mata Normal (Emetropi)', '— Berkas cahaya dibiaskan dan jatuh tepat pada permukaan Retina.');
+            } else if (cond === 'miopi') {
+                cEl.textContent = 'Rabun Jauh (Miopi)';
+                if (!hasLens) {
+                    badge.textContent = 'Bayangan Kabur';
+                    badge.className = 'text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700';
+                    fEl.textContent = 'Di Depan Retina';
+                    lEl.textContent = 'Belum Terpasang';
+                    updateStatusBadge('rose', 'Rabun Jauh (Miopi) — Belum Dikoreksi', '— Bola mata memanjang; titik fokus jatuh di DEPAN retina. Klik "Pasang Lensa Bantu"!');
+                } else {
+                    badge.textContent = 'Terkoreksi ✓';
+                    badge.className = 'text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700';
+                    fEl.textContent = 'Kembali ke Retina';
+                    lEl.textContent = 'Lensa Cekung (-)';
+                    updateStatusBadge('emerald', 'Miopi Terkoreksi dengan Lensa Cekung (-)', '— Lensa cekung menyebarkan sinar sehingga fokus kembali tepat di Retina.');
+                }
+            } else {
+                cEl.textContent = 'Rabun Dekat (Hipermetropi)';
+                if (!hasLens) {
+                    badge.textContent = 'Bayangan Kabur';
+                    badge.className = 'text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700';
+                    fEl.textContent = 'Di Belakang Retina';
+                    lEl.textContent = 'Belum Terpasang';
+                    updateStatusBadge('rose', 'Rabun Dekat (Hipermetropi) — Belum Dikoreksi', '— Bola mata memendek; titik fokus jatuh di BELAKANG retina. Klik "Pasang Lensa Bantu"!');
+                } else {
+                    badge.textContent = 'Terkoreksi ✓';
+                    badge.className = 'text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700';
+                    fEl.textContent = 'Kembali ke Retina';
+                    lEl.textContent = 'Lensa Cembung (+)';
+                    updateStatusBadge('emerald', 'Hipermetropi Terkoreksi dengan Lensa Cembung (+)', '— Lensa cembung mengumpulkan sinar sehingga fokus tepat di Retina.');
+                }
+            }
+        }
+
+        /**
+         * =====================================================================
+         * MODUL 3: INDUKSI ELEKTROMAGNETIK (HUKUM FARADAY)
+         * =====================================================================
+         */
+        function buildModuleFaraday() {
+            const root = new THREE.Group();
+
+            // 1. Meja Praktikum Bersih
+            const table = new THREE.Mesh(
+                new THREE.BoxGeometry(9.6, 0.36, 4.4),
+                new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.55 })
+            );
+            table.position.set(0.3, -1.18, 0);
+            table.receiveShadow = true;
+            root.add(table);
+
+            // 2. Tabung Transparan & Kumparan Kawat Tembaga (Solenoida di pusat x = 0.2)
+            const coilCenterX = 0.2;
+            const coilLen = 2.6;
+            const coilRadius = 0.78;
+
+            // Penyangga tabung
+            const standMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.4 });
+            [-1.1, 1.1].forEach(dx => {
+                const st = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.95, 1.1), standMat);
+                st.position.set(coilCenterX + dx, -0.55, 0);
+                root.add(st);
+            });
+
+            // Tabung isolator transparan
+            const tubeMesh = new THREE.Mesh(
+                new THREE.CylinderGeometry(coilRadius - 0.06, coilRadius - 0.06, coilLen + 0.2, 32, 1, true),
+                new THREE.MeshPhongMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.34, side: THREE.DoubleSide, depthWrite: false })
+            );
+            tubeMesh.rotation.z = Math.PI / 2;
+            tubeMesh.position.set(coilCenterX, 0, 0);
+            root.add(tubeMesh);
+
+            // Gulungan Kawat Tembaga Prosedural sesuai Jumlah Lilitan (N = 5, 10, atau 20)
+            const turns = faradayState.turns;
+            const helixPts = [];
+            const steps = turns * 18;
+            for (let i = 0; i <= steps; i++) {
+                const t = i / steps;
+                const ang = t * turns * Math.PI * 2;
+                const x = coilCenterX - coilLen / 2 + t * coilLen;
+                helixPts.push(new THREE.Vector3(x, Math.sin(ang) * coilRadius, Math.cos(ang) * coilRadius));
+            }
+            const wireRadius = turns === 20 ? 0.036 : (turns === 10 ? 0.052 : 0.068);
+            const copperMat = new THREE.MeshStandardMaterial({ color: 0xd97706, emissive: 0x92400e, emissiveIntensity: 0.14, metalness: 0.72, roughness: 0.25 });
+            const coilMesh = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(helixPts), steps * 2, wireRadius, 10, false), copperMat);
+            coilMesh.castShadow = true;
+            root.add(coilMesh);
+
+            // 3. Magnet Batang 3D (Merah = U, Biru = S) + Garis Gaya Magnet 3D Bercahaya
+            const magnetGroup = new THREE.Group();
+            const texU = createLabelTexture('U', '#dc2626');
+            const texS = createLabelTexture('S', '#2563eb');
+            const redPlain = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.3, metalness: 0.2 });
+            const bluePlain = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.3, metalness: 0.2 });
+            const redLabel = new THREE.MeshStandardMaterial({ map: texU, roughness: 0.3 });
+            const blueLabel = new THREE.MeshStandardMaterial({ map: texS, roughness: 0.3 });
+
+            // Kutub Utara (kanan lokal, menghadap kumparan)
+            const northBox = new THREE.Mesh(
+                new THREE.BoxGeometry(1.1, 0.46, 0.56),
+                [redPlain, redPlain, redLabel, redPlain, redLabel, redLabel]
+            );
+            northBox.position.x = 0.55;
+            northBox.castShadow = true;
+
+            // Kutub Selatan (kiri lokal)
+            const southBox = new THREE.Mesh(
+                new THREE.BoxGeometry(1.1, 0.46, 0.56),
+                [bluePlain, bluePlain, blueLabel, bluePlain, blueLabel, blueLabel]
+            );
+            southBox.position.x = -0.55;
+            southBox.castShadow = true;
+            magnetGroup.add(northBox, southBox);
+
+            // Garis-garis gaya magnet 3D bercahaya (keluar dari U menuju S)
+            const fieldMat = new THREE.MeshBasicMaterial({ color: 0x06b6d4, transparent: true, opacity: 0.52 });
+            const fieldOffsets = [
+                [0, 1.05, 0], [0, -1.05, 0], [0, 0, 1.05], [0, 0, -1.05],
+                [0, 1.55, 0], [0, -1.55, 0]
+            ];
+            fieldOffsets.forEach(([ox, oy, oz]) => {
+                const c = new THREE.CatmullRomCurve3([
+                    new THREE.Vector3(1.1, 0, 0),
+                    new THREE.Vector3(0.6, oy * 0.85, oz * 0.85),
+                    new THREE.Vector3(0, oy, oz),
+                    new THREE.Vector3(-0.6, oy * 0.85, oz * 0.85),
+                    new THREE.Vector3(-1.1, 0, 0)
+                ]);
+                magnetGroup.add(new THREE.Mesh(new THREE.TubeGeometry(c, 28, 0.018, 8, false), fieldMat));
+            });
+
+            magnetGroup.position.set(faradayState.magnetX, 0, 0);
+            root.add(magnetGroup);
+            faradayState.magnetGroup = magnetGroup;
+
+            // 4. Galvanometer 3D di Sisi Kanan (x = 3.25)
+            const galvoGroup = new THREE.Group();
+            galvoGroup.position.set(3.25, -0.1, -0.45);
+            galvoGroup.rotation.y = -0.25;
+
+            const galvoBody = new THREE.Mesh(
+                new THREE.BoxGeometry(1.85, 1.65, 0.85),
+                new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4, metalness: 0.25 })
+            );
+            galvoBody.castShadow = true;
+            galvoGroup.add(galvoBody);
+
+            const dialFace = new THREE.Mesh(
+                new THREE.PlaneGeometry(1.58, 1.2),
+                new THREE.MeshBasicMaterial({ map: createGalvanometerDialTexture() })
+            );
+            dialFace.position.set(0, 0.08, 0.435);
+            galvoGroup.add(dialFace);
+
+            // Jarum penunjuk Galvanometer 3D yang berputar dinamis
+            const needlePivot = new THREE.Group();
+            needlePivot.position.set(0, -0.32, 0.46);
+            const needleBar = new THREE.Mesh(
+                new THREE.BoxGeometry(0.045, 0.78, 0.03),
+                new THREE.MeshBasicMaterial({ color: 0xef4444 })
+            );
+            needleBar.position.y = 0.36;
+            const needleHub = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.05, 16), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+            needleHub.rotation.x = Math.PI / 2;
+            needlePivot.add(needleBar, needleHub);
+            galvoGroup.add(needlePivot);
+            faradayState.needlePivot = needlePivot;
+            root.add(galvoGroup);
+
+            // 5. Bohlam Lampu Indikator 3D di Depan Kanan (x = 2.45, z = 1.1)
+            const bulbGroup = new THREE.Group();
+            bulbGroup.position.set(2.45, -1.0, 1.15);
+
+            const socket = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.38, 0.45, 0.24, 24),
+                new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.4 })
+            );
+            socket.position.y = 0.12;
+            const filMat = new THREE.MeshStandardMaterial({ color: 0x64748b, emissive: 0xfef08a, emissiveIntensity: 0 });
+            const fil = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.025, 8, 16), filMat);
+            fil.position.y = 0.62;
+            const glassMat = new THREE.MeshPhongMaterial({
+                color: 0xe2e8f0,
+                emissive: 0xfde047,
+                emissiveIntensity: 0,
+                transparent: true,
+                opacity: 0.54,
+                shininess: 110
+            });
+            const glass = new THREE.Mesh(new THREE.SphereGeometry(0.38, 24, 24), glassMat);
+            glass.position.y = 0.68;
+            const glow = createGlowSprite('#fde047', 2.4);
+            glow.position.y = 0.68;
+            glow.visible = false;
+
+            bulbGroup.add(socket, fil, glass, glow);
+            root.add(bulbGroup);
+            faradayState.bulbGlassMat = glassMat;
+            faradayState.bulbFilMat = filMat;
+            faradayState.bulbGlow = glow;
+
+            // 6. Kabel Penghubung Kumparan -> Lampu -> Galvanometer
+            const addWire = (pts, colorHex) => {
+                const c = new THREE.CatmullRomCurve3(pts);
+                root.add(new THREE.Mesh(
+                    new THREE.TubeGeometry(c, 28, 0.042, 10, false),
+                    new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.4 })
+                ));
+            };
+            addWire([
+                new THREE.Vector3(coilCenterX + 1.2, -0.78, 0.35),
+                new THREE.Vector3(1.85, -0.95, 0.85),
+                new THREE.Vector3(2.45, -0.92, 1.15)
+            ], 0xef4444);
+            addWire([
+                new THREE.Vector3(2.45, -0.92, 1.15),
+                new THREE.Vector3(3.25, -0.95, 0.65),
+                new THREE.Vector3(3.25, -0.85, -0.2)
+            ], 0xef4444);
+            addWire([
+                new THREE.Vector3(coilCenterX - 1.1, -0.78, -0.45),
+                new THREE.Vector3(0.95, -0.95, -1.25),
+                new THREE.Vector3(2.85, -0.85, -0.7)
+            ], 0x2563eb);
+
+            activeModuleGroup = root;
+            scene.add(root);
+
+            document.getElementById('ro-far-n').textContent = `N = ${turns} Lilitan`;
+            updateStatusBadge('rose', `Induksi Elektromagnetik (Hukum Faraday) • N = ${turns}`, '— Gerakkan magnet keluar-masuk kumparan untuk membangkitkan GGL & arus induksi!');
+        }
+
+        function toggleFaradayAuto() {
+            faradayState.autoMove = !faradayState.autoMove;
+            const btn = document.getElementById('btn-far-auto');
+            btn.textContent = faradayState.autoMove ? '↻ Gerak Otomatis: ON' : '↻ Gerak Otomatis: OFF';
+            btn.className = faradayState.autoMove
+                ? 'px-2.5 py-1.5 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-[11px] font-extrabold active:scale-95 transition-all'
+                : 'px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-extrabold active:scale-95 transition-all';
+        }
+
+        function setCoilTurns(n) {
+            faradayState.turns = n;
+            document.querySelectorAll('.turns-btn').forEach(btn => {
+                btn.className = 'turns-btn px-2 py-1 rounded-lg text-[11px] font-extrabold text-slate-600 hover:bg-white';
+            });
+            const active = document.getElementById(`btn-turns-${n}`);
+            if (active) active.className = 'turns-btn px-2 py-1 rounded-lg text-[11px] font-extrabold bg-rose-600 text-white shadow-sm';
+
+            clearActiveModule();
+            buildModuleFaraday();
+            rebuildPins();
+        }
+
+        /**
+         * =====================================================================
+         * MODAL INTEGRASI TADABBUR AL-QUR'AN
+         * =====================================================================
+         */
+        function syncQuranContentForModule(key) {
+            const data = QURAN_INTEGRATION[key];
+            if (!data) return;
+            document.getElementById('pill-surah-name').textContent = data.surah;
+            document.getElementById('quran-modal-theme').textContent = data.themeTitle;
+            document.getElementById('quran-surah-badge').textContent = `✦ ${data.surah}`;
+            document.getElementById('quran-arabic').textContent = data.arabic;
+            document.getElementById('quran-translation').textContent = data.translation;
+            document.getElementById('quran-reflection').textContent = data.reflection;
+        }
+
+        function openQuranModal() {
+            syncQuranContentForModule(currentModuleKey);
+            const modal = document.getElementById('quran-modal');
+            const card = document.getElementById('quran-modal-card');
+            modal.classList.remove('opacity-0', 'pointer-events-none');
+            modal.classList.add('opacity-100', 'pointer-events-auto');
+            card.classList.remove('scale-95');
+            card.classList.add('scale-100');
+        }
+
+        function closeQuranModal() {
+            const modal = document.getElementById('quran-modal');
+            const card = document.getElementById('quran-modal-card');
+            modal.classList.add('opacity-0', 'pointer-events-none');
+            modal.classList.remove('opacity-100', 'pointer-events-auto');
+            card.classList.add('scale-95');
+            card.classList.remove('scale-100');
+        }
+
+        function handleQuranBackdropClick(e) {
+            if (e.target.id === 'quran-modal') closeQuranModal();
+        }
+
+        /**
+         * =====================================================================
+         * PERPINDAHAN MODUL, STATUS BADGE, PIN INTERAKTIF, & INFO CARD
+         * =====================================================================
+         */
+        function updateStatusBadge(colorKey, title, sub) {
+            const colors = { sky: '#0ea5e9', emerald: '#10b981', rose: '#e11d48', amber: '#f59e0b' };
+            document.getElementById('status-dot').style.backgroundColor = colors[colorKey] || '#0ea5e9';
+            document.getElementById('status-title').textContent = title;
+            document.getElementById('status-sub').textContent = sub;
+        }
+
+        function getActivePinsList() {
+            if (currentModuleKey === 'gelombang') {
+                return waveState.mode === 'transversal' ? WAVE_TRANS_PINS : WAVE_LONG_PINS;
+            }
+            if (currentModuleKey === 'optik') return EYE_PINS;
+            return FARADAY_PINS;
+        }
+
+        function getPinWorldPos(item) {
+            const v = new THREE.Vector3();
+
+            if (currentModuleKey === 'gelombang') {
+                const lambda = waveState.speedV / waveState.freq;
+                if (waveState.mode === 'transversal') {
+                    if (item.role === 'crest') return new THREE.Vector3(-1.3, waveState.amp + 0.35, 0);
+                    if (item.role === 'trough') return new THREE.Vector3(1.3, -waveState.amp - 0.35, 0);
+                    if (item.role === 'amp' && waveState.vibArrow) return new THREE.Vector3(waveState.vibArrow.position.x, waveState.amp * 0.55, 0.4);
+                    if (item.role === 'lambda') return new THREE.Vector3(0, 1.85, 0);
+                } else {
+                    if (item.role === 'comp') return new THREE.Vector3(-1.6, 0.95, 0);
+                    if (item.role === 'rare') return new THREE.Vector3(1.6, 0.95, 0);
+                    if (item.role === 'parallel') return new THREE.Vector3(-1.6, -1.45, 0);
+                    if (item.role === 'lambda_l') return new THREE.Vector3(0, 1.5, 0);
+                }
+            }
+
+            if (currentModuleKey === 'optik') {
+                if (item.role === 'cornea') return new THREE.Vector3(-2.15, 0.9, 0.25);
+                if (item.role === 'eyelens') return new THREE.Vector3(-1.25, 0.95, 0.25);
+                if (item.role === 'retina') return new THREE.Vector3(eyeState.retinaX + 0.2, 1.25, 0.2);
+                if (item.role === 'focus') return eyeState.focusWorldPos.clone().add(new THREE.Vector3(0, -0.55, 0.2));
+                if (item.role === 'corrective') return eyeState.correctiveLensPos.clone().add(new THREE.Vector3(0, 1.25, 0.2));
+            }
+
+            if (currentModuleKey === 'faraday') {
+                if (item.role === 'magnet') return new THREE.Vector3(faradayState.magnetX, 0.72, 0.2);
+                if (item.role === 'field') return new THREE.Vector3(faradayState.magnetX, 1.55, 0.2);
+                if (item.role === 'coil') return new THREE.Vector3(0.2, 1.15, 0.25);
+                if (item.role === 'galvo') return new THREE.Vector3(3.25, 1.05, -0.35);
+                if (item.role === 'bulb') return new THREE.Vector3(2.45, 0.25, 1.15);
+            }
+
+            return v;
+        }
+
+        function switchModule(key) {
+            currentModuleKey = key;
+            if (quizMode) toggleQuizMode();
+            closeInfoCard();
+            closeQuranModal();
+
+            clearActiveModule();
+            if (key === 'gelombang') buildModuleGelombang();
+            else if (key === 'optik') buildModuleOptik();
+            else if (key === 'faraday') buildModuleFaraday();
+
+            // Perbarui Gaya Tab Aktif
+            document.querySelectorAll('.module-tab').forEach(btn => {
+                btn.classList.remove('bg-gradient-to-r', 'from-blue-600', 'to-indigo-600', 'text-white', 'shadow-md');
+                btn.classList.add('text-slate-600', 'hover:bg-slate-100');
+            });
+            const activeTab = document.getElementById(`tab-${key}`);
+            if (activeTab) {
+                activeTab.classList.add('bg-gradient-to-r', 'from-blue-600', 'to-indigo-600', 'text-white', 'shadow-md');
+                activeTab.classList.remove('text-slate-600', 'hover:bg-slate-100');
+            }
+
+            // Sinkronkan Tadabbur Al-Qur'an, panel readout, & panel kontrol bawah
+            syncQuranContentForModule(key);
+            ['gelombang', 'optik', 'faraday'].forEach(k => {
+                document.getElementById(`ctrl-${k}`).classList.toggle('hidden', k !== key);
+                document.getElementById(`readout-${k}`).classList.toggle('hidden', k !== key);
+            });
+
+            rebuildPins();
+            resetCameraView();
+        }
+
+        function rebuildPins() {
+            const layer = document.getElementById('pins-layer');
+            layer.innerHTML = '';
+            pinElements = {};
+
+            getActivePinsList().forEach((item, idx) => {
+                const pin = document.createElement('div');
+                pin.className = 'pin-marker';
+                pin.dataset.id = item.id;
+                pin.innerHTML = `
+                    <div class="pin-tooltip">${item.name}</div>
+                    <div class="pin-dot" style="background: ${item.color};">
+                        <span class="pin-num">${idx + 1}</span>
+                    </div>
+                `;
+                pin.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    if (quizMode) checkQuizAnswer(item);
+                    else selectPin(item, idx + 1);
+                });
+                layer.appendChild(pin);
+                pinElements[item.id] = pin;
+            });
+            updatePinDisplayMode();
+        }
+
+        function selectPin(item, displayNum) {
+            Object.keys(pinElements).forEach(k => pinElements[k].classList.toggle('active', k === item.id));
+
+            const targetPos = getPinWorldPos(item);
+            cameraAnim.startPos.copy(camera.position);
+            cameraAnim.startTarget.copy(controls.target);
+            cameraAnim.endTarget.copy(targetPos);
+            cameraAnim.endPos.copy(targetPos).add(item.camOffset || new THREE.Vector3(1.8, 1.4, 5.2));
+            cameraAnim.progress = 0;
+            cameraAnim.active = true;
+
+            const badge = document.getElementById('info-badge');
+            badge.textContent = displayNum || item.number;
+            badge.style.background = item.color;
+            document.getElementById('info-category').textContent = item.category;
+            document.getElementById('info-title').textContent = item.name;
+            document.getElementById('info-desc').textContent = item.desc;
+            document.getElementById('info-fact').textContent = item.fact;
+
+            const card = document.getElementById('info-card');
+            card.classList.remove('opacity-0', 'translate-y-6', 'pointer-events-none');
+            card.classList.add('opacity-100', 'translate-y-0', 'pointer-events-auto');
+        }
+
+        function closeInfoCard() {
+            Object.keys(pinElements).forEach(k => pinElements[k].classList.remove('active'));
+            const card = document.getElementById('info-card');
+            card.classList.add('opacity-0', 'translate-y-6', 'pointer-events-none');
+            card.classList.remove('opacity-100', 'translate-y-0', 'pointer-events-auto');
+        }
+
+        function resetCameraView() {
+            closeInfoCard();
+            let pos = new THREE.Vector3(0, 1.6, 10.6);
+            let target = new THREE.Vector3(0, 0, 0);
+
+            if (currentModuleKey === 'gelombang') {
+                pos.set(0, 1.6, 10.8);
+            } else if (currentModuleKey === 'optik') {
+                pos.set(-0.4, 1.2, 9.6);
+                target.set(-0.4, 0, 0);
+            } else if (currentModuleKey === 'faraday') {
+                pos.set(0.5, 2.8, 10.8);
+                target.set(0.3, -0.1, 0);
+            }
+
+            cameraAnim.startPos.copy(camera.position);
+            cameraAnim.startTarget.copy(controls.target);
+            cameraAnim.endPos.copy(pos);
+            cameraAnim.endTarget.copy(target);
+            cameraAnim.progress = 0;
+            cameraAnim.active = true;
+        }
+
+        /**
+         * =====================================================================
+         * KONTROL GLOBAL, FULLSCREEN, & MODE KUIS CEPAT + KONFETI KANVAS
+         * =====================================================================
+         */
+        function toggleAnimation() {
+            isPlaying = !isPlaying;
+            document.getElementById('label-play-pause').textContent = isPlaying ? '⏸ Jeda' : '▶ Putar';
+        }
+
+        function togglePins() {
+            showPins = !showPins;
+            document.getElementById('label-pins').textContent = showPins ? 'Pin: ON' : 'Pin: OFF';
+            updatePinDisplayMode();
+        }
+
+        function updatePinDisplayMode() {
+            getActivePinsList().forEach((item, idx) => {
+                const el = pinElements[item.id];
+                if (!el) return;
+                const numSpan = el.querySelector('.pin-num');
+                const tooltip = el.querySelector('.pin-tooltip');
+                if (quizMode) {
+                    numSpan.textContent = '?';
+                    tooltip.style.display = 'none';
+                    el.style.display = 'block';
+                } else {
+                    numSpan.textContent = idx + 1;
+                    tooltip.style.display = '';
+                    el.style.display = showPins ? 'block' : 'none';
+                }
+            });
+        }
+
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(() => {
+                    showToast('Mode layar penuh tidak diizinkan pada jendela pratinjau ini.');
+                });
+            } else {
+                document.exitFullscreen();
+            }
+        }
+
+        function showToast(msg) {
+            const box = document.getElementById('toast-box');
+            box.textContent = msg;
+            box.classList.remove('opacity-0');
+            setTimeout(() => box.classList.add('opacity-0'), 2600);
+        }
+
+        function toggleQuizMode() {
+            quizMode = !quizMode;
+            const panel = document.getElementById('quiz-panel');
+            const badge = document.getElementById('live-status-badge');
+            const labelD = document.getElementById('quiz-label-desktop');
+            const labelM = document.getElementById('quiz-label-mobile');
+
+            if (quizMode) {
+                closeInfoCard();
+                closeQuranModal();
+                resetCameraView();
+                badge.classList.add('opacity-0', 'pointer-events-none');
+                if (labelD) labelD.textContent = 'Keluar Kuis';
+                if (labelM) labelM.textContent = 'Tutup';
+
+                quizQuestions = [...getActivePinsList()].sort(() => Math.random() - 0.5);
+                currentQuizIndex = 0;
+                quizScore = 0;
+
+                panel.classList.remove('opacity-0', '-translate-y-4', 'pointer-events-none');
+                panel.classList.add('opacity-100', 'translate-y-0', 'pointer-events-auto');
+                showQuizQuestion();
+            } else {
+                badge.classList.remove('opacity-0');
+                if (labelD) labelD.textContent = 'Kuis Cepat';
+                if (labelM) labelM.textContent = 'Kuis';
+
+                panel.classList.add('opacity-0', '-translate-y-4', 'pointer-events-none');
+                panel.classList.remove('opacity-100', 'translate-y-0', 'pointer-events-auto');
+            }
+            updatePinDisplayMode();
+        }
+
+        function showQuizQuestion() {
+            quizAnswered = false;
+            const q = quizQuestions[currentQuizIndex];
+            document.getElementById('quiz-progress').textContent = `Soal ${currentQuizIndex + 1} / ${quizQuestions.length}`;
+            document.getElementById('quiz-score').textContent = quizScore;
+            document.getElementById('quiz-question').textContent = q.quiz;
+            document.getElementById('quiz-feedback').classList.add('hidden');
+            document.getElementById('btn-next-quiz').classList.add('hidden');
+        }
+
+        function checkQuizAnswer(clickedItem) {
+            if (quizAnswered) return;
+            const currentQ = quizQuestions[currentQuizIndex];
+            const feedback = document.getElementById('quiz-feedback');
+            const nextBtn = document.getElementById('btn-next-quiz');
+
+            feedback.classList.remove('hidden', 'bg-emerald-100', 'text-emerald-800', 'bg-rose-100', 'text-rose-800', 'animate-shake');
+
+            if (clickedItem.id === currentQ.id) {
+                quizAnswered = true;
+                quizScore += 25;
+                document.getElementById('quiz-score').textContent = quizScore;
+                feedback.classList.add('bg-emerald-100', 'text-emerald-800');
+                feedback.innerHTML = `🎉 <strong>Benar sekali!</strong> Itu adalah <strong>${currentQ.name}</strong>.`;
+                nextBtn.textContent = (currentQuizIndex === quizQuestions.length - 1) ? 'Lihat Hasil Akhir' : 'Soal Berikutnya →';
+                nextBtn.classList.remove('hidden');
+                launchConfetti();
+            } else {
+                feedback.classList.add('bg-rose-100', 'text-rose-800', 'animate-shake');
+                feedback.innerHTML = `😊 <strong>Belum tepat!</strong> Yang kamu klik adalah <strong>${clickedItem.name}</strong>. Coba lagi ya!`;
+            }
+        }
+
+        function nextQuizQuestion() {
+            currentQuizIndex++;
+            if (currentQuizIndex >= quizQuestions.length) {
+                document.getElementById('quiz-progress').textContent = 'Kuis Selesai!';
+                document.getElementById('quiz-question').textContent = `Luar biasa! Total skor akhir adalah ${quizScore} dari ${quizQuestions.length * 25} poin! 🌟`;
+                const feedback = document.getElementById('quiz-feedback');
+                feedback.classList.remove('hidden', 'bg-rose-100', 'text-rose-800');
+                feedback.classList.add('bg-emerald-100', 'text-emerald-800');
+                feedback.textContent = 'Klik "Ulangi Kuis" untuk bermain lagi atau buka Tadabbur Al-Qur\'an bersama kelas.';
+
+                const nextBtn = document.getElementById('btn-next-quiz');
+                nextBtn.textContent = 'Ulangi Kuis ↻';
+                nextBtn.classList.remove('hidden');
+                currentQuizIndex = -1;
+                quizScore = 0;
+                quizQuestions = [...getActivePinsList()].sort(() => Math.random() - 0.5);
+                launchConfetti();
+            } else {
+                showQuizQuestion();
+            }
+        }
+
+        /**
+         * Sistem Konfeti Kanvas 2D
+         */
+        function initConfettiCanvas() {
+            const c = document.getElementById('confetti-canvas');
+            c.width = window.innerWidth;
+            c.height = window.innerHeight;
+            confettiCtx = c.getContext('2d');
+        }
+
+        function launchConfetti() {
+            const colors = ['#059669', '#d97706', '#2563eb', '#0ea5e9', '#ec4899', '#ef4444'];
+            const originX = window.innerWidth / 2;
+            const originY = 140;
+            for (let i = 0; i < 65; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = 3 + Math.random() * 8;
+                confettiParticles.push({
+                    x: originX,
+                    y: originY,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed - 3,
+                    size: 6 + Math.random() * 5,
+                    color: colors[i % colors.length],
+                    rot: Math.random() * Math.PI * 2,
+                    vRot: (Math.random() - 0.5) * 0.25,
+                    life: 1.0
+                });
+            }
+        }
+
+        function updateConfetti() {
+            if (!confettiCtx) return;
+            const c = confettiCtx.canvas;
+            confettiCtx.clearRect(0, 0, c.width, c.height);
+            for (let i = confettiParticles.length - 1; i >= 0; i--) {
+                const p = confettiParticles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.24;
+                p.rot += p.vRot;
+                p.life -= 0.016;
+                if (p.life <= 0) {
+                    confettiParticles.splice(i, 1);
+                    continue;
+                }
+                confettiCtx.save();
+                confettiCtx.globalAlpha = p.life;
+                confettiCtx.translate(p.x, p.y);
+                confettiCtx.rotate(p.rot);
+                confettiCtx.fillStyle = p.color;
+                confettiCtx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.65);
+                confettiCtx.restore();
+            }
+        }
+
+        /**
+         * =====================================================================
+         * EVENT LISTENERS & PROYEKSI PIN 2D
+         * =====================================================================
+         */
+        function setupEventListeners() {
+            const handleResize = () => {
+                const c = document.getElementById('canvas-container');
+                if (!c) return;
+                camera.aspect = c.clientWidth / c.clientHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(c.clientWidth, c.clientHeight);
+                const cf = document.getElementById('confetti-canvas');
+                cf.width = window.innerWidth;
+                cf.height = window.innerHeight;
+            };
+            window.addEventListener('resize', handleResize);
+            document.addEventListener('fullscreenchange', () => setTimeout(handleResize, 120));
+            window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeQuranModal(); });
+
+            renderer.domElement.addEventListener('pointerdown', () => {
+                cameraAnim.active = false;
+            });
+
+            // Sliders Modul 1: Gelombang
+            document.getElementById('slider-freq').addEventListener('input', (e) => {
+                waveState.freq = parseFloat(e.target.value);
+                document.getElementById('val-freq').textContent = `${waveState.freq.toFixed(1)} Hz`;
+                updateWaveReadout();
+            });
+            document.getElementById('slider-amp').addEventListener('input', (e) => {
+                waveState.amp = parseFloat(e.target.value);
+                document.getElementById('val-amp').textContent = waveState.amp.toFixed(1);
+            });
+
+            // Sliders Modul 3: Induksi Faraday
+            document.getElementById('slider-mag-pos').addEventListener('input', (e) => {
+                // Jika user menggeser manual, matikan mode gerak otomatis
+                if (faradayState.autoMove) toggleFaradayAuto();
+                const val = parseFloat(e.target.value); // -100 .. +100
+                faradayState.magnetX = -1.7 + (val / 100) * 1.95; // Rentang -3.65 .. +0.25
+            });
+            document.getElementById('slider-far-speed').addEventListener('input', (e) => {
+                faradayState.speed = parseFloat(e.target.value);
+                document.getElementById('val-far-speed').textContent = `${faradayState.speed.toFixed(1)}x`;
+            });
+        }
+
+        function updatePinsScreenPositions() {
+            const w = window.innerWidth;
+            const h = window.innerHeight;
+            const v = new THREE.Vector3();
+
+            getActivePinsList().forEach(item => {
+                const el = pinElements[item.id];
+                if (!el) return;
+                if (!quizMode && !showPins) return;
+
+                v.copy(getPinWorldPos(item));
+                v.project(camera);
+
+                if (v.z > 1) {
+                    el.style.opacity = '0';
+                    el.style.pointerEvents = 'none';
+                    return;
+                }
+
+                const x = Math.min(w - 22, Math.max(22, (v.x * 0.5 + 0.5) * w));
+                const y = Math.min(h - 22, Math.max(22, (-v.y * 0.5 + 0.5) * h));
+                el.style.left = `${x}px`;
+                el.style.top = `${y}px`;
+                el.style.opacity = '1';
+                el.style.pointerEvents = 'auto';
+            });
+        }
+
+        /**
+         * =====================================================================
+         * LOOP ANIMASI & SIMULASI FISIKA UTAMA (60 FPS)
+         * =====================================================================
+         */
+        function animate() {
+            requestAnimationFrame(animate);
+            const delta = Math.min(clock.getDelta(), 0.05);
+            if (isPlaying) animTime += delta;
+
+            // --- 1. SIMULASI MODUL GELOMBANG ---
+            if (currentModuleKey === 'gelombang') {
+                const f = waveState.freq;
+                const A = waveState.amp;
+                const lambda = waveState.speedV / f;
+                const k = (Math.PI * 2) / lambda;
+                const omega = Math.PI * 2 * f * 0.65;
+
+                if (waveState.lambdaBar) {
+                    waveState.lambdaBar.scale.y = Math.min(6.0, lambda);
+                }
+
+                if (waveState.mode === 'transversal') {
+                    waveState.beads.forEach(b => {
+                        const y = A * Math.sin(k * b.baseX - omega * animTime);
+                        b.mesh.position.y = y;
+                        if (b.isRefBead && waveState.vibArrow) {
+                            waveState.vibArrow.scale.y = Math.max(0.35, A * 0.95);
+                        }
+                    });
+                } else {
+                    const longAmp = A * 0.32;
+                    waveState.rings.forEach(r => {
+                        const phase = k * r.baseX - omega * animTime;
+                        const dx = longAmp * Math.sin(phase);
+                        r.mesh.position.x = r.baseX + dx;
+
+                        // Warna sedikit lebih pekat pada zona rapatan (cos > 0) & lebih terang pada regangan
+                        const density = Math.cos(phase);
+                        const hue = 0.56 + density * 0.04;
+                        const light = 0.52 - density * 0.14;
+                        r.mesh.material.color.setHSL(hue, 0.85, light);
+                    });
+                }
+            }
+
+            // --- 2. ANIMASI RINGAN MODUL OPTIK MATA ---
+            if (currentModuleKey === 'optik' && isPlaying && eyeState.focusGlowSprite) {
+                const s = 1.15 + Math.sin(animTime * 4.2) * 0.14;
+                eyeState.focusGlowSprite.scale.set(s, s, 1);
+            }
+
+            // --- 3. SIMULASI FISIKA HUKUM FARADAY ---
+            if (currentModuleKey === 'faraday' && faradayState.magnetGroup) {
+                if (isPlaying && faradayState.autoMove) {
+                    const osc = Math.sin(animTime * 2.1 * faradayState.speed);
+                    faradayState.magnetX = -1.7 + osc * 1.85;
+                    document.getElementById('slider-mag-pos').value = Math.round(osc * 95);
+                }
+
+                faradayState.magnetGroup.position.x = faradayState.magnetX;
+
+                // Hitung kecepatan perubahan posisi magnet (v = dx/dt)
+                const rawVel = delta > 0.001 ? (faradayState.magnetX - faradayState.prevMagnetX) / delta : 0;
+                faradayState.prevMagnetX = faradayState.magnetX;
+                faradayState.smoothVel += (rawVel - faradayState.smoothVel) * 0.22;
+
+                // Faktor kedekatan magnet terhadap pusat kumparan (x = 0.2) — perubahan fluks terbesar saat ujung magnet melewati mulut/tengah kumparan
+                const distToCoil = Math.abs((faradayState.magnetX + 0.6) - 0.2);
+                const fluxFactor = Math.exp(-(distToCoil * distToCoil) / 2.6);
+
+                // Hukum Faraday: I proporsional dengan N * v * (dΦ/dx)
+                const rawI = faradayState.smoothVel * (faradayState.turns / 10) * fluxFactor * 5.2;
+                faradayState.inducedCurrent = Math.max(-30, Math.min(30, rawI));
+                const absI = Math.abs(faradayState.inducedCurrent);
+
+                // Gerakkan jarum Galvanometer 3D (-0.95 rad .. +0.95 rad)
+                if (faradayState.needlePivot) {
+                    const targetAngle = -(faradayState.inducedCurrent / 30) * 0.95;
+                    faradayState.needlePivot.rotation.z += (targetAngle - faradayState.needlePivot.rotation.z) * 0.25;
+                }
+
+                // Nyalakan Bohlam Lampu 3D sesuai besar |I|
+                const glowIntensity = Math.min(1, absI / 18);
+                if (faradayState.bulbGlassMat && faradayState.bulbFilMat && faradayState.bulbGlow) {
+                    faradayState.bulbGlassMat.emissiveIntensity = glowIntensity * 1.3;
+                    faradayState.bulbGlassMat.color.setHex(glowIntensity > 0.08 ? 0xfef9c3 : 0xe2e8f0);
+                    faradayState.bulbFilMat.emissiveIntensity = glowIntensity * 2.2;
+                    faradayState.bulbGlow.visible = glowIntensity > 0.06;
+                    const gs = 1.2 + glowIntensity * 1.8;
+                    faradayState.bulbGlow.scale.set(gs, gs, 1);
+                }
+
+                // Update Readout Faraday secara langsung
+                document.getElementById('ro-far-i').textContent = `${faradayState.inducedCurrent >= 0 ? '+' : ''}${faradayState.inducedCurrent.toFixed(1)} mA`;
+                const dirEl = document.getElementById('ro-far-dir');
+                const stBox = document.getElementById('ro-far-status-box');
+
+                if (absI < 0.8) {
+                    dirEl.textContent = 'Diam (0)';
+                    dirEl.className = 'font-extrabold text-slate-500';
+                    stBox.textContent = 'Magnet Diam — Tidak Ada Perubahan Fluks (GGL = 0)';
+                    stBox.className = 'bg-slate-100 rounded-xl px-3 py-1.5 text-center font-extrabold text-[11px] text-slate-500';
+                } else if (faradayState.inducedCurrent > 0) {
+                    dirEl.textContent = 'Kanan (+) →';
+                    dirEl.className = 'font-extrabold text-rose-600';
+                    stBox.textContent = '⚡ GGL Induksi Aktif! (Magnet Masuk Kumparan)';
+                    stBox.className = 'bg-emerald-100 rounded-xl px-3 py-1.5 text-center font-extrabold text-[11px] text-emerald-800';
+                } else {
+                    dirEl.textContent = '← Kiri (-)';
+                    dirEl.className = 'font-extrabold text-blue-600';
+                    stBox.textContent = '⚡ GGL Induksi Aktif! (Magnet Keluar Kumparan)';
+                    stBox.className = 'bg-amber-100 rounded-xl px-3 py-1.5 text-center font-extrabold text-[11px] text-amber-800';
+                }
+            }
+
+            // Transisi Kamera Halus
+            if (cameraAnim.active) {
+                cameraAnim.progress += 0.05;
+                const ease = 1 - Math.pow(1 - Math.min(cameraAnim.progress, 1), 3);
+                camera.position.lerpVectors(cameraAnim.startPos, cameraAnim.endPos, ease);
+                controls.target.lerpVectors(cameraAnim.startTarget, cameraAnim.endTarget, ease);
+                if (cameraAnim.progress >= 1) cameraAnim.active = false;
+            }
+
+            controls.update();
+            renderer.render(scene, camera);
+            updatePinsScreenPositions();
+            updateConfetti();
+        }
+    </script>
+    <script src="assets/lab-shared-smp.js"></script>
+</body>
+</html>

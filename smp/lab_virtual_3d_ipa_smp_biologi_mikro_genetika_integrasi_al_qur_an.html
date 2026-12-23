@@ -1,0 +1,2167 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Lab Virtual 3D IPA SMP — Seri 1: Biologi Mikro &amp; Genetika (Integrasi Al-Qur'an)</title>
+    <meta name="theme-color" content="#0f766e">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+    <link rel="stylesheet" href="assets/lab-ui-smp.css">
+
+    <!-- Google Fonts: Plus Jakarta Sans untuk UI & Amiri untuk Kaligrafi Arab Al-Qur'an -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Three.js r128 & OrbitControls CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                        arabic: ['"Amiri"', 'serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Latar belakang studio terang lembut, kontras tinggi & nyaman di proyektor kelas */
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: radial-gradient(circle at 50% 34%, #ffffff 0%, #f8fafc 42%, #e0f2fe 100%);
+            color: #0f172a;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        /* Kontainer kanvas Three.js penuh */
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            touch-action: none;
+        }
+
+        /* Kanvas Konfeti Kuis */
+        #confetti-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 70;
+            pointer-events: none;
+        }
+
+        /* Kartu Glassmorphism ringan tanpa garis tepi tebal */
+        .studio-card {
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            box-shadow: 0 16px 40px rgba(15, 23, 42, 0.09), 0 4px 12px rgba(15, 23, 42, 0.04);
+        }
+
+        .studio-pill {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.09), 0 2px 6px rgba(15, 23, 42, 0.04);
+        }
+
+        /* Gaya Tombol & Aksen Hijau Zamrud-Emas untuk Tadabbur Al-Qur'an */
+        .quran-btn {
+            background: linear-gradient(135deg, #059669 0%, #0d9488 55%, #d97706 100%);
+            box-shadow: 0 8px 22px rgba(5, 150, 105, 0.30);
+        }
+        .quran-btn:hover {
+            filter: brightness(1.06);
+        }
+
+        .arabic-text {
+            font-family: 'Amiri', serif;
+            direction: rtl;
+            line-height: 2.15;
+        }
+
+        /* Range Slider Modern */
+        input[type="range"].lab-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 7px;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #bae6fd, #c7d2fe);
+            outline: none;
+            cursor: pointer;
+        }
+
+        input[type="range"].lab-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #2563eb, #4f46e5);
+            box-shadow: 0 2px 10px rgba(37, 99, 235, 0.42), 0 0 0 3px #ffffff;
+            cursor: pointer;
+            transition: transform 0.15s ease;
+        }
+
+        input[type="range"].lab-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.18);
+        }
+
+        input[type="range"].lab-slider::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            border: 3px solid #ffffff;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #2563eb, #4f46e5);
+            box-shadow: 0 2px 10px rgba(37, 99, 235, 0.42);
+            cursor: pointer;
+        }
+
+        /* Pin / Hotspot 3D Interaktif */
+        .pin-marker {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            pointer-events: auto;
+            cursor: pointer;
+            z-index: 15;
+            transition: opacity 0.2s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .pin-dot {
+            width: 30px;
+            height: 30px;
+            border-radius: 9999px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 800;
+            color: #ffffff;
+            box-shadow: 0 6px 18px rgba(15, 23, 42, 0.24), 0 0 0 3px rgba(255, 255, 255, 0.96);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .pin-marker:hover .pin-dot,
+        .pin-marker.active .pin-dot {
+            transform: scale(1.24);
+            box-shadow: 0 8px 24px rgba(37, 99, 235, 0.42), 0 0 0 4px #ffffff;
+        }
+
+        .pin-tooltip {
+            position: absolute;
+            left: 50%;
+            bottom: calc(100% + 8px);
+            transform: translateX(-50%) translateY(4px);
+            white-space: nowrap;
+            padding: 5px 12px;
+            border-radius: 9999px;
+            font-size: 11.5px;
+            font-weight: 700;
+            background: rgba(15, 23, 42, 0.92);
+            color: #ffffff;
+            box-shadow: 0 8px 20px rgba(15, 23, 42, 0.22);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+        }
+
+        .pin-marker:hover .pin-tooltip,
+        .pin-marker.active .pin-tooltip {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* Sembunyikan Scrollbar Horizontal */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* Animasi getar untuk jawaban kuis salah */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-6px); }
+            40% { transform: translateX(6px); }
+            60% { transform: translateX(-4px); }
+            80% { transform: translateX(4px); }
+        }
+        .animate-shake { animation: shake 0.38s ease-in-out; }
+    </style>
+</head>
+<body>
+
+    <!-- Kontainer Kanvas Three.js -->
+    <div id="canvas-container"></div>
+
+    <!-- Kanvas Konfeti Kuis -->
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- Lapisan Overlay Pin 3D -->
+    <div id="pins-layer" class="fixed inset-0 pointer-events-none z-10 overflow-hidden"></div>
+
+    <!-- Header Atas: Judul, Tab 3 Modul, Tadabbur Al-Qur'an, Mode Kuis, Layar Penuh -->
+    <header class="fixed top-3 left-3 right-3 sm:top-4 sm:left-5 sm:right-5 z-30 flex flex-col xl:flex-row items-center justify-between gap-2.5 pointer-events-none">
+
+        <!-- Kiri: Brand & Tombol Aksi Mobile -->
+        <div class="w-full xl:w-auto flex items-center justify-between gap-2 pointer-events-auto">
+            <div class="studio-card rounded-2xl px-3.5 py-2 sm:px-4 sm:py-2.5 flex items-center gap-3">
+                <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-emerald-500 via-teal-500 to-indigo-600 flex items-center justify-center shadow-md shadow-teal-500/25 shrink-0">
+                    <!-- Ikon DNA SVG -->
+                    <svg class="w-5 h-5 sm:w-6 sm:h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.1">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M7 3c0 4.5 10 4.5 10 9s-10 4.5-10 9M17 3c0 4.5-10 4.5-10 9s10 4.5 10 9M8.5 7.5h7M8.5 16.5h7" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-xs sm:text-sm font-extrabold tracking-tight text-slate-800 leading-tight">Lab Virtual 3D IPA SMP</h1>
+                    <p class="text-[11px] font-bold text-emerald-700 leading-tight">Biologi Mikro &amp; Genetika • Integrasi Al-Qur'an</p>
+                </div>
+            </div>
+
+            <!-- Tombol Aksi Mobile/Tablet -->
+            <div class="flex items-center gap-1.5 xl:hidden">
+                <button onclick="openQuranModal()" class="quran-btn active:scale-95 transition-all rounded-2xl px-2.5 py-2.5 text-xs font-extrabold text-white flex items-center gap-1">
+                    <span>📖</span>
+                    <span class="hidden sm:inline">Tadabbur</span>
+                </button>
+                <button onclick="toggleQuizMode()" id="btn-quiz-mobile" class="studio-pill active:scale-95 transition-all rounded-2xl px-2.5 py-2.5 text-xs font-extrabold text-amber-600 flex items-center gap-1">
+                    <span>★</span>
+                    <span id="quiz-label-mobile">Kuis</span>
+                </button>
+                <button onclick="toggleFullscreen()" title="Layar Penuh" class="studio-pill active:scale-95 transition-all rounded-2xl p-2.5 text-slate-700">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Tengah: Navigasi 3 Modul Utama -->
+        <nav class="w-full xl:w-auto flex justify-center pointer-events-auto">
+            <div class="studio-card rounded-2xl p-1.5 flex items-center gap-1 overflow-x-auto no-scrollbar max-w-full">
+                <button onclick="switchModule('sel')" id="tab-sel" class="module-tab shrink-0 px-3.5 py-2 sm:px-4 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                    <span>1. Sel Hewan vs Tumbuhan</span>
+                </button>
+                <button onclick="switchModule('dna')" id="tab-dna" class="module-tab shrink-0 px-3.5 py-2 sm:px-4 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span>
+                    <span>2. Struktur DNA</span>
+                </button>
+                <button onclick="switchModule('mitosis')" id="tab-mitosis" class="module-tab shrink-0 px-3.5 py-2 sm:px-4 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-violet-500"></span>
+                    <span>3. Pembelahan Mitosis</span>
+                </button>
+            </div>
+        </nav>
+
+        <!-- Kanan Desktop: Tadabbur Al-Qur'an, Mode Kuis, Layar Penuh -->
+        <div class="hidden xl:flex items-center gap-2 pointer-events-auto">
+            <button onclick="openQuranModal()" class="quran-btn active:scale-95 transition-all rounded-2xl px-4 py-2.5 text-sm font-extrabold text-white flex items-center gap-2">
+                <span>📖</span>
+                <span>Tadabbur Al-Qur'an</span>
+            </button>
+            <button onclick="toggleQuizMode()" id="btn-quiz-desktop" class="studio-pill hover:bg-white active:scale-95 transition-all rounded-2xl px-3.5 py-2.5 text-sm font-extrabold text-amber-600 flex items-center gap-1.5">
+                <svg class="w-4 h-4 text-amber-500" fill="currentColor" viewBox="0 0 20 20">
+                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                </svg>
+                <span id="quiz-label-desktop">Mode Kuis</span>
+            </button>
+            <button onclick="toggleFullscreen()" title="Layar Penuh untuk Proyektor" class="studio-pill hover:bg-white active:scale-95 transition-all rounded-2xl p-2.5 text-slate-700">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- Pill Ringkas "Ayat Terkait" (Mengambang di kiri bawah atas dock, bisa diklik kapan saja) -->
+    <button id="quran-pill-banner" onclick="openQuranModal()" class="fixed left-3 sm:left-5 bottom-24 sm:bottom-24 z-20 studio-card hover:bg-white active:scale-95 transition-all rounded-2xl px-3.5 py-2.5 flex items-center gap-2.5 text-left max-w-[275px] sm:max-w-xs group">
+        <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-500 to-amber-500 flex items-center justify-center text-white text-sm shrink-0 shadow-sm">
+            📖
+        </div>
+        <div class="min-w-0">
+            <div class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 leading-tight">Ayat Terkait • Tadabbur</div>
+            <div id="pill-surah-name" class="text-xs font-extrabold text-slate-800 truncate group-hover:text-emerald-700 transition-colors">QS. Al-Furqan (25): 2</div>
+        </div>
+        <svg class="w-4 h-4 text-emerald-600 shrink-0 group-hover:translate-x-0.5 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+        </svg>
+    </button>
+
+    <!-- Badge Penjelas Status Real-Time (Khusus Modul Sel & Mitosis) -->
+    <div id="live-status-badge" class="fixed top-28 xl:top-24 left-1/2 -translate-x-1/2 z-20 studio-card rounded-2xl px-4 py-2 flex items-center gap-2.5 max-w-[92vw] pointer-events-none transition-all duration-300">
+        <span id="status-dot" class="w-3 h-3 rounded-full bg-emerald-500 shrink-0"></span>
+        <div class="text-xs sm:text-sm leading-tight">
+            <span id="status-title" class="font-extrabold text-slate-800">Perbandingan Sel Hewan &amp; Sel Tumbuhan</span>
+            <span id="status-sub" class="hidden sm:inline font-medium text-slate-500 ml-1.5">— Klik pin angka untuk mempelajari fungsi organel.</span>
+        </div>
+    </div>
+
+    <!-- Legenda Warna Basa Nitrogen DNA (Hanya muncul pada Modul 2: Struktur DNA) -->
+    <aside id="dna-legend" class="hidden fixed top-28 xl:top-24 left-3 sm:left-5 z-20 studio-card rounded-2xl p-3.5 w-56 sm:w-64 transition-all duration-300">
+        <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-600 mb-2">Pasangan Basa Nitrogen</h3>
+        <div class="space-y-2 text-xs font-semibold text-slate-700">
+            <div class="flex items-center justify-between bg-slate-50 rounded-xl px-2.5 py-1.5">
+                <div class="flex items-center gap-1.5">
+                    <span class="w-3 h-3 rounded-full bg-rose-500"></span><span>Adenin (A)</span>
+                </div>
+                <span class="text-[10px] font-bold text-slate-400">2 Ikatan H</span>
+                <div class="flex items-center gap-1.5">
+                    <span class="w-3 h-3 rounded-full bg-amber-400"></span><span>Timin (T)</span>
+                </div>
+            </div>
+            <div class="flex items-center justify-between bg-slate-50 rounded-xl px-2.5 py-1.5">
+                <div class="flex items-center gap-1.5">
+                    <span class="w-3 h-3 rounded-full bg-blue-600"></span><span>Guanin (G)</span>
+                </div>
+                <span class="text-[10px] font-bold text-slate-400">3 Ikatan H</span>
+                <div class="flex items-center gap-1.5">
+                    <span class="w-3 h-3 rounded-full bg-emerald-500"></span><span>Sitosin (C)</span>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 pt-1 text-[11px] text-slate-500">
+                <span class="w-3 h-3 rounded-full bg-indigo-500 shrink-0"></span>
+                <span>Tulang Punggung Gula–Fosfat (Antiparalel 5'→3')</span>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Banner Mode Kuis Cepat -->
+    <section id="quiz-panel" class="fixed top-28 xl:top-24 left-3 right-3 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 sm:w-[580px] z-30 studio-card rounded-3xl p-4 sm:p-5 transition-all duration-300 opacity-0 -translate-y-4 pointer-events-none">
+        <div class="flex items-center justify-between gap-2 mb-2">
+            <div class="flex items-center gap-2">
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-gradient-to-r from-amber-400 to-orange-500 text-white shadow-sm">MODE KUIS CEPAT</span>
+                <span id="quiz-progress" class="text-xs font-bold text-slate-500">Soal 1 / 5</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+                <span class="text-xs font-semibold text-slate-500">Skor:</span>
+                <span id="quiz-score" class="px-2.5 py-0.5 rounded-xl bg-emerald-100 text-emerald-700 font-extrabold text-sm">0</span>
+            </div>
+        </div>
+
+        <p id="quiz-question" class="text-sm sm:text-base font-extrabold text-slate-800 leading-snug mb-2.5">
+            Klik pin (?) pada struktur 3D yang sesuai dengan pertanyaan!
+        </p>
+
+        <div id="quiz-feedback" class="hidden rounded-2xl p-3 text-xs sm:text-sm font-bold mb-2.5"></div>
+
+        <div class="flex items-center justify-between gap-2">
+            <span id="quiz-hint" class="text-[11px] font-semibold text-slate-500">Klik langsung pin (?) pada model 3D.</span>
+            <button id="btn-next-quiz" onclick="nextQuizQuestion()" class="hidden px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 text-white text-xs sm:text-sm font-bold shadow-md hover:brightness-110 active:scale-95 transition-all">
+                Soal Berikutnya →
+            </button>
+        </div>
+    </section>
+
+    <!-- Kartu Informasi Ilmiah (Info Card Mengambang) -->
+    <section id="info-card" class="fixed z-30 bottom-28 left-3 right-3 sm:left-auto sm:right-5 sm:top-28 sm:bottom-auto sm:w-80 md:w-96 studio-card rounded-3xl p-5 transition-all duration-300 opacity-0 translate-y-6 pointer-events-none">
+        <div class="flex items-start justify-between gap-3 mb-3">
+            <div class="flex items-center gap-3">
+                <div id="info-badge" class="w-10 h-10 rounded-2xl flex items-center justify-center text-white font-extrabold text-base shadow-md shrink-0">1</div>
+                <div>
+                    <span id="info-category" class="inline-block text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-600 mb-1">Kategori</span>
+                    <h2 id="info-title" class="text-lg font-extrabold text-slate-800 leading-tight">Nama Ilmiah</h2>
+                </div>
+            </div>
+            <button onclick="closeInfoCard()" title="Tutup Detail" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 hover:text-slate-800 transition-colors shrink-0">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+
+        <div class="space-y-2.5 text-sm">
+            <div class="bg-slate-50/95 rounded-2xl p-3.5">
+                <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-blue-600 mb-1">Fungsi Utama</h3>
+                <p id="info-desc" class="text-slate-700 text-xs sm:text-sm leading-relaxed font-medium"></p>
+            </div>
+
+            <div class="bg-gradient-to-br from-indigo-50 to-sky-50/90 rounded-2xl p-3.5">
+                <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-600 mb-1">Fakta Ilmiah SMP</h3>
+                <p id="info-fact" class="text-slate-700 text-xs sm:text-sm leading-relaxed font-medium"></p>
+            </div>
+        </div>
+    </section>
+
+    <!-- MODAL TADABBUR SAINS & AL-QUR'AN -->
+    <div id="quran-modal" onclick="handleQuranBackdropClick(event)" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm opacity-0 pointer-events-none transition-all duration-300">
+        <div id="quran-modal-card" class="w-full max-w-xl bg-white rounded-3xl overflow-hidden shadow-2xl transform scale-95 transition-all duration-300 max-h-[90vh] flex flex-col">
+            <!-- Header Modal Gradien Zamrud-Emas -->
+            <div class="bg-gradient-to-r from-emerald-700 via-teal-600 to-amber-600 px-6 py-4 text-white flex items-center justify-between gap-3 shrink-0">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-2xl bg-white/20 backdrop-blur-md flex items-center justify-center text-xl shadow-inner">
+                        📖
+                    </div>
+                    <div>
+                        <p class="text-[11px] font-bold uppercase tracking-widest text-emerald-100">Tadabbur Sains &amp; Al-Qur'an</p>
+                        <h2 id="quran-modal-theme" class="text-base sm:text-lg font-extrabold leading-tight">Tema Modul Aktif</h2>
+                    </div>
+                </div>
+                <button onclick="closeQuranModal()" title="Tutup" class="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 flex items-center justify-center text-white transition-colors shrink-0">
+                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Konten Modal Scrollable -->
+            <div class="p-5 sm:p-6 space-y-4 overflow-y-auto">
+                <!-- Badge Surah & Ayat -->
+                <div class="flex items-center justify-between flex-wrap gap-2">
+                    <span id="quran-surah-badge" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-emerald-50 text-emerald-800 text-xs sm:text-sm font-extrabold">
+                        ✦ QS. Al-Furqan (25): 2
+                    </span>
+                    <span class="text-[11px] font-semibold text-amber-600 bg-amber-50 px-3 py-1 rounded-full">Integrasi IPAS &amp; Nilai Qur'ani</span>
+                </div>
+
+                <!-- Kotak Teks Arab (Font Amiri Besar & Jelas di Proyektor) -->
+                <div class="rounded-2xl bg-gradient-to-br from-emerald-50/90 via-teal-50/60 to-amber-50/80 p-5 sm:p-6 text-center shadow-inner">
+                    <p id="quran-arabic" class="arabic-text text-2xl sm:text-3xl md:text-4xl font-bold text-slate-900">
+                        وَخَلَقَ كُلَّ شَيْءٍ فَقَدَّرَهُ تَقْدِيرًا
+                    </p>
+                </div>
+
+                <!-- Terjemahan Bahasa Indonesia -->
+                <div class="bg-slate-50 rounded-2xl p-4">
+                    <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-1.5">Terjemahan</h3>
+                    <p id="quran-translation" class="text-sm sm:text-base italic font-semibold text-slate-700 leading-relaxed"></p>
+                </div>
+
+                <!-- Refleksi / Tadabbur Sains -->
+                <div class="rounded-2xl bg-gradient-to-br from-amber-50 to-emerald-50/70 p-4 sm:p-5">
+                    <div class="flex items-center gap-2 mb-1.5">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
+                        <h3 class="text-xs font-extrabold uppercase tracking-wider text-emerald-800">Refleksi / Tadabbur Sains</h3>
+                    </div>
+                    <p id="quran-reflection" class="text-xs sm:text-sm font-medium text-slate-700 leading-relaxed"></p>
+                </div>
+            </div>
+
+            <!-- Footer Modal -->
+            <div class="px-6 py-3.5 bg-slate-50 flex items-center justify-between gap-2 shrink-0">
+                <span class="text-[11px] font-medium text-slate-500">Cocok dibacakan bersama siswa di awal atau penutup kelas.</span>
+                <button onclick="closeQuranModal()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-sm active:scale-95 transition-all">
+                    Tutup
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Panel Kontrol Mengambang Bawah (Dock) -->
+    <footer class="fixed bottom-3 left-3 right-3 sm:bottom-4 z-20 flex justify-center pointer-events-none">
+        <div class="studio-card rounded-2xl px-2.5 py-2 sm:px-3.5 sm:py-2.5 flex flex-wrap items-center justify-center gap-2 max-w-full pointer-events-auto">
+
+            <!-- Kontrol Khusus Modul 1: Sel Hewan vs Sel Tumbuhan -->
+            <div id="ctrl-sel" class="flex flex-wrap items-center justify-center gap-2">
+                <div class="flex items-center bg-slate-100 rounded-xl p-1 gap-1">
+                    <button id="btn-sel-hewan" onclick="setCellMode('hewan')" class="px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-extrabold transition-all text-slate-600 hover:bg-white">Sel Hewan</button>
+                    <button id="btn-sel-tumbuhan" onclick="setCellMode('tumbuhan')" class="px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-extrabold transition-all text-slate-600 hover:bg-white">Sel Tumbuhan</button>
+                    <button id="btn-sel-bandingkan" onclick="setCellMode('bandingkan')" class="px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-extrabold transition-all bg-indigo-600 text-white shadow-sm">Bandingkan (2 Sel)</button>
+                </div>
+                <div class="flex items-center gap-2 bg-slate-100/90 rounded-xl px-2.5 py-1.5">
+                    <label for="slider-cell-explode" class="text-[11px] font-bold text-slate-700 whitespace-nowrap">Mode Bedah:</label>
+                    <input id="slider-cell-explode" type="range" min="0" max="100" value="0" class="lab-slider w-20 sm:w-24">
+                    <span id="val-cell-explode" class="text-[11px] font-extrabold text-indigo-600 w-8 text-right">0%</span>
+                </div>
+                <div class="flex items-center gap-2 bg-slate-100/90 rounded-xl px-2.5 py-1.5">
+                    <label for="slider-cell-xray" class="text-[11px] font-bold text-slate-700 whitespace-nowrap">X-Ray:</label>
+                    <input id="slider-cell-xray" type="range" min="0" max="100" value="40" class="lab-slider w-20 sm:w-24">
+                    <span id="val-cell-xray" class="text-[11px] font-extrabold text-blue-600 w-8 text-right">40%</span>
+                </div>
+            </div>
+
+            <!-- Kontrol Khusus Modul 2: Struktur DNA -->
+            <div id="ctrl-dna" class="hidden flex flex-wrap items-center justify-center gap-2">
+                <div class="flex items-center gap-2 bg-slate-100/90 rounded-xl px-3 py-1.5">
+                    <label for="slider-dna-speed" class="text-[11px] sm:text-xs font-bold text-slate-700 whitespace-nowrap">Kecepatan Putar:</label>
+                    <input id="slider-dna-speed" type="range" min="0" max="3" step="0.1" value="1.0" class="lab-slider w-20 sm:w-28">
+                    <span id="val-dna-speed" class="text-[11px] font-extrabold text-indigo-600 w-8 text-right">1.0x</span>
+                </div>
+                <div class="flex items-center gap-2 bg-slate-100/90 rounded-xl px-3 py-1.5">
+                    <label for="slider-dna-unzip" class="text-[11px] sm:text-xs font-bold text-slate-700 whitespace-nowrap">Buka Untai / Replikasi:</label>
+                    <input id="slider-dna-unzip" type="range" min="0" max="100" step="1" value="0" class="lab-slider w-24 sm:w-32">
+                    <span id="val-dna-unzip" class="text-[11px] font-extrabold text-rose-600 w-9 text-right">0%</span>
+                </div>
+            </div>
+
+            <!-- Kontrol Khusus Modul 3: Pembelahan Sel (Mitosis) -->
+            <div id="ctrl-mitosis" class="hidden flex flex-wrap items-center justify-center gap-2">
+                <div class="flex items-center bg-slate-100 rounded-xl p-1 gap-0.5 overflow-x-auto no-scrollbar">
+                    <button onclick="setMitosisPhase(0)" id="btn-phase-0" class="phase-btn px-2 py-1 rounded-lg text-[11px] font-extrabold transition-all bg-violet-600 text-white">Interfase</button>
+                    <button onclick="setMitosisPhase(1)" id="btn-phase-1" class="phase-btn px-2 py-1 rounded-lg text-[11px] font-extrabold transition-all text-slate-600 hover:bg-white">Profase</button>
+                    <button onclick="setMitosisPhase(2)" id="btn-phase-2" class="phase-btn px-2 py-1 rounded-lg text-[11px] font-extrabold transition-all text-slate-600 hover:bg-white">Metafase</button>
+                    <button onclick="setMitosisPhase(3)" id="btn-phase-3" class="phase-btn px-2 py-1 rounded-lg text-[11px] font-extrabold transition-all text-slate-600 hover:bg-white">Anafase</button>
+                    <button onclick="setMitosisPhase(4)" id="btn-phase-4" class="phase-btn px-2 py-1 rounded-lg text-[11px] font-extrabold transition-all text-slate-600 hover:bg-white">Telofase</button>
+                </div>
+                <div class="flex items-center gap-2 bg-slate-100/90 rounded-xl px-2.5 py-1.5">
+                    <label for="slider-mitosis" class="text-[11px] font-bold text-slate-700 whitespace-nowrap">Siklus:</label>
+                    <input id="slider-mitosis" type="range" min="0" max="100" step="0.5" value="0" class="lab-slider w-24 sm:w-28">
+                    <span id="val-mitosis" class="text-[11px] font-extrabold text-violet-600 w-9 text-right">0%</span>
+                </div>
+                <button id="btn-mitosis-auto" onclick="toggleMitosisAuto()" class="px-3 py-1.5 rounded-xl bg-violet-100 hover:bg-violet-200 text-violet-800 text-[11px] sm:text-xs font-extrabold active:scale-95 transition-all">
+                    ↻ Putar Siklus: OFF
+                </button>
+            </div>
+
+            <!-- Pemisah -->
+            <div class="hidden sm:block w-px h-6 bg-slate-200 mx-0.5"></div>
+
+            <!-- Kontrol Global: Jeda/Putar, Toggle Pin, Reset Kamera -->
+            <div class="flex items-center gap-1.5">
+                <button id="btn-play-pause" onclick="toggleAnimation()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm active:scale-95 transition-all">
+                    <span id="label-play-pause">⏸ Jeda</span>
+                </button>
+                <button id="btn-pins" onclick="togglePins()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold active:scale-95 transition-all">
+                    <span id="label-pins">Pin: ON</span>
+                </button>
+                <button onclick="resetCameraView()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold active:scale-95 transition-all">
+                    ↺ Reset
+                </button>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Pesan Toast Ringan (Pengganti alert) -->
+    <div id="toast-box" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-slate-900/95 text-white text-xs font-bold shadow-lg opacity-0 pointer-events-none transition-opacity duration-300"></div>
+
+    <!-- Fallback jika WebGL tidak tersedia -->
+    <div id="webgl-error" class="hidden fixed inset-0 z-50 flex items-center justify-center p-6 bg-slate-900/80">
+        <div class="studio-card rounded-3xl p-6 max-w-md text-center">
+            <h2 class="text-lg font-extrabold text-rose-600 mb-2">WebGL Tidak Tersedia</h2>
+            <p class="text-sm text-slate-600">Perangkat atau browser Anda belum mendukung tampilan 3D WebGL. Silakan buka di Chrome, Edge, atau Safari terbaru.</p>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * =====================================================================
+         * DATA INTEGRASI AL-QUR'AN (TADABBUR SAINS) PER MODUL
+         * =====================================================================
+         */
+        const QURAN_INTEGRATION = {
+            sel: {
+                themeTitle: 'Modul 1: Sel Hewan vs Sel Tumbuhan',
+                surah: 'QS. Al-Furqan (25): 2',
+                arabic: 'وَخَلَقَ كُلَّ شَيْءٍ فَقَدَّرَهُ تَقْدِيرًا',
+                translation: '"...dan Dia telah menciptakan segala sesuatu, lalu menetapkan ukuran-ukurannya dengan serapi-rapinya."',
+                reflection: 'Setiap sel makhluk hidup memiliki organel dengan ukuran, struktur, dan tugas yang sangat presisi. Mulai dari membran pelindung hingga mitokondria penghasil energi dan kloroplas pada tumbuhan, semuanya bekerja serasi menjalankan kehidupan tanpa pernah salah peran.'
+            },
+            dna: {
+                themeTitle: 'Modul 2: Struktur DNA Double Helix',
+                surah: 'QS. Al-Qiyamah (75): 4',
+                arabic: 'بَلَىٰ قَادِرِينَ عَلَىٰ أَن نُّسَوِّيَ بَنَانَهُ',
+                translation: '"Bukan demikian, sebenarnya Kami kuasa menyusun (kembali) jari-jemarinya dengan sempurna."',
+                reflection: 'Di dalam untai DNA tersimpan miliaran kode basa nitrogen (A, T, G, C) yang menjadi cetak biru biologis manusia. Susunan genetik yang sangat teliti ini menghasilkan keunikan setiap individu, termasuk pola sidik jari yang tidak pernah identik satu sama lain.'
+            },
+            mitosis: {
+                themeTitle: 'Modul 3: Pembelahan Sel (Mitosis)',
+                surah: 'QS. Al-Infitar (82): 7–8',
+                arabic: 'الَّذِي خَلَقَكَ فَسَوَّاكَ فَعَدَلَكَ ۝ فِي أَيِّ صُورَةٍ مَّا شَاءَ رَكَّبَكَ',
+                translation: '"Yang telah menciptakanmu lalu menyempurnakan kejadianmu dan menjadikan (susunan tubuh)mu seimbang, dalam bentuk apa saja yang Dia kehendaki, Dia menyusun tubuhmu."',
+                reflection: 'Melalui pembelahan mitosis yang sangat teratur dari Profase hingga Telofase, satu sel membelah menjadi sel-sel baru dengan salinan genetik yang identik untuk menumbuhkan tubuh dan memperbaiki jaringan secara seimbang.'
+            }
+        };
+
+        /**
+         * =====================================================================
+         * DATA ILMIAH 3 MODUL IPA SMP (KELAS 8 & 9, KURIKULUM MERDEKA)
+         * =====================================================================
+         */
+        const CELL_PINS = {
+            membran_sel: {
+                id: 'membran_sel', number: 1, name: 'Membran Sel (Plasma)', category: 'Ada di Kedua Sel', color: '#0284c7',
+                cell: 'animal', localPos: new THREE.Vector3(-2.15, 1.45, 0.75), camOffset: new THREE.Vector3(-2.4, 1.4, 4.4),
+                desc: 'Lapisan selektif permeabel yang menyelubungi sel untuk mengatur keluar-masuknya zat (oksigen, nutrisi, dan sisa metabolisme) serta melindungi isi sel.',
+                fact: 'Membran sel tersusun atas lapisan ganda fosfolipid (phospholipid bilayer) yang bersifat lentur dan dinamis.',
+                quiz: 'Klik lapisan luar fleksibel bersifat selektif permeabel yang mengatur keluar-masuknya zat!'
+            },
+            dinding_sel: {
+                id: 'dinding_sel', number: 2, name: 'Dinding Sel (Cell Wall)', category: 'Khusus Sel Tumbuhan', color: '#15803d',
+                cell: 'plant', localPos: new THREE.Vector3(2.35, 1.4, 0.9), camOffset: new THREE.Vector3(2.4, 1.4, 4.6),
+                desc: 'Lapisan kaku terluar di luar membran sel yang tersusun atas selulosa. Berfungsi melindungi sel dan memberi bentuk heksagonal yang tetap serta kokoh pada tumbuhan.',
+                fact: 'Sel hewan tidak memiliki dinding sel, sehingga bentuk sel hewan lentur dan mudah berubah dibandingkan sel tumbuhan.',
+                quiz: 'Klik struktur kaku terluar yang hanya dimiliki Sel Tumbuhan untuk menjaga bentuknya tetap kokoh!'
+            },
+            kloroplas: {
+                id: 'kloroplas', number: 3, name: 'Kloroplas (Chloroplast)', category: 'Khusus Sel Tumbuhan', color: '#10b981',
+                cell: 'plant', localPos: new THREE.Vector3(-1.35, 0.95, 0.85), camOffset: new THREE.Vector3(-2.0, 1.4, 4.2),
+                desc: 'Organel plastida berwarna hijau yang mengandung klorofil di dalam tumpukan tilakoid (grana). Berperan sebagai tempat berlangsungnya proses fotosintesis.',
+                fact: 'Kloroplas menangkap energi cahaya matahari untuk mengubah air dan karbon dioksida menjadi glukosa dan oksigen.',
+                quiz: 'Klik organel berwarna hijau tempat terjadinya fotosintesis pada Sel Tumbuhan!'
+            },
+            vakuola: {
+                id: 'vakuola', number: 4, name: 'Vakuola Sentral Besar', category: 'Ciri Khas Sel Tumbuhan', color: '#0ea5e9',
+                cell: 'plant', localPos: new THREE.Vector3(0.45, -0.35, 0.55), camOffset: new THREE.Vector3(2.2, 1.2, 4.2),
+                desc: 'Rongga besar berisi cairan sel (air, ion mineral, dan cadangan makanan) yang menjaga tekanan turgor sehingga batang dan daun tumbuhan tetap segar tegak.',
+                fact: 'Pada sel tumbuhan dewasa, vakuola sentral dapat menempati hingga 70%–80% volume sel, sedangkan pada sel hewan vakuolanya sangat kecil atau tidak ada.',
+                quiz: 'Klik rongga biru besar penyimpan air dan penjaga tekanan turgor pada Sel Tumbuhan!'
+            },
+            sentriol: {
+                id: 'sentriol', number: 5, name: 'Sentriol (Centriole)', category: 'Khusus Sel Hewan', color: '#ec4899',
+                cell: 'animal', localPos: new THREE.Vector3(0.85, 1.35, 0.55), camOffset: new THREE.Vector3(2.0, 1.4, 3.8),
+                desc: 'Sepasang silinder mikrotubulus tegak lurus yang berperan membentuk benang spindel untuk mengatur pemisahan kromosom saat pembelahan sel hewan.',
+                fact: 'Sentriol ditemukan pada sel hewan dan tidak dimiliki oleh sebagian besar sel tumbuhan tingkat tinggi.',
+                quiz: 'Klik sepasang silinder tegak lurus pada Sel Hewan yang berperan saat pembelahan sel!'
+            },
+            lisosom: {
+                id: 'lisosom', number: 6, name: 'Lisosom (Lysosome)', category: 'Dominan pada Sel Hewan', color: '#eab308',
+                cell: 'animal', localPos: new THREE.Vector3(1.35, -1.05, 0.95), camOffset: new THREE.Vector3(2.2, 1.0, 3.8),
+                desc: 'Kantung membran berisi enzim pencernaan hidrolitik untuk menguraikan zat sisa, organel rusak (autofagi), serta bakteri yang masuk ke dalam sel.',
+                fact: 'Lisosom sering dijuluki sebagai sistem pencernaan intraseluler dan tim daur ulang sel hewan.',
+                quiz: 'Klik organel bulat kuning keemasan berisi enzim pencernaan pada Sel Hewan!'
+            },
+            nukleus: {
+                id: 'nukleus', number: 7, name: 'Nukleus & Nukleolus', category: 'Ada di Kedua Sel', color: '#7c3aed',
+                cell: 'both', localPos: new THREE.Vector3(-0.15, 0.45, 0.2), camOffset: new THREE.Vector3(1.8, 1.5, 4.2),
+                desc: 'Inti sel yang menyimpan materi genetik (DNA) dan mengendalikan seluruh aktivitas metabolisme, pertumbuhan, serta reproduksi sel. Nukleolus di dalamnya membentuk ribosom.',
+                fact: 'Baik sel hewan maupun sel tumbuhan termasuk sel eukariotik karena inti selnya dilindungi oleh membran inti.',
+                quiz: 'Klik organel inti sel berwarna ungu yang menyimpan DNA dan mengendalikan seluruh aktivitas sel!'
+            },
+            re: {
+                id: 're', number: 8, name: 'Retikulum Endoplasma', category: 'Ada di Kedua Sel', color: '#06b6d4',
+                cell: 'animal', localPos: new THREE.Vector3(-1.2, 0.35, 0.75), camOffset: new THREE.Vector3(-2.0, 1.3, 4.0),
+                desc: 'Jaringan saluran membran berlipat di sekitar nukleus yang berperan dalam sintesis dan transportasi protein (RE Kasar) serta sintesis lipid (RE Halus).',
+                fact: 'RE Kasar memiliki permukaan berbintik karena ditempeli banyak ribosom perakit protein.',
+                quiz: 'Klik jaringan saluran membran cyan di sekitar nukleus tempat transportasi protein & lipid!'
+            },
+            golgi: {
+                id: 'golgi', number: 9, name: 'Badan Golgi', category: 'Ada di Kedua Sel', color: '#0d9488',
+                cell: 'plant', localPos: new THREE.Vector3(0.35, 1.45, -0.55), camOffset: new THREE.Vector3(1.8, 1.6, 4.2),
+                desc: 'Tumpukan kantung pipih (sisterna) yang memodifikasi, memilah, dan mengemas protein maupun lipid ke dalam vesikel untuk dikirim ke tujuan yang tepat.',
+                fact: 'Pada sel tumbuhan, Badan Golgi juga berperan menyintesis bahan penyusun dinding sel.',
+                quiz: 'Klik tumpukan kantung pipih yang berfungsi mengemas dan mengirim protein ke luar atau dalam sel!'
+            },
+            mitokondria: {
+                id: 'mitokondria', number: 10, name: 'Mitokondria', category: 'Ada di Kedua Sel', color: '#f97316',
+                cell: 'both', localPos: new THREE.Vector3(-1.35, -0.75, 0.95), camOffset: new THREE.Vector3(-2.2, 1.2, 4.0),
+                desc: 'Tempat berlangsungnya respirasi seluler aerob yang menghasilkan energi kimia dalam bentuk ATP (Adenosin Trifosfat) untuk aktivitas sel.',
+                fact: 'Membran dalam mitokondria berlipat-lipat membentuk krista agar luas permukaan pembentukan ATP semakin maksimal.',
+                quiz: 'Klik organel kapsul oranye bermembran lipatan krista yang berfungsi menghasilkan energi ATP!'
+            }
+        };
+
+        const DNA_PINS = [
+            {
+                id: 'backbone', number: 1, name: 'Tulang Punggung Gula–Fosfat', category: 'Rangka Heliks DNA', color: '#4f46e5',
+                pairIndex: 11, side: -1, role: 'backbone', camOffset: new THREE.Vector3(-3.0, 1.0, 4.8),
+                desc: 'Dua untai pita luar yang tersusun berselang-seling dari gugus fosfat dan gula pentosa deoksiribosa, berjalan berlawanan arah (antiparalel 5\'→3\' dan 3\'→5\').',
+                fact: 'Ikatan kovalen fosfodiester pada tulang punggung gula-fosfat membuat struktur DNA sangat stabil dan tidak mudah putus.',
+                quiz: 'Klik pita untai luar yang tersusun dari gula deoksiribosa dan gugus fosfat!'
+            },
+            {
+                id: 'pair_at', number: 2, name: 'Pasangan Basa Adenin–Timin (A–T)', category: 'Basa Komplementer', color: '#f43f5e',
+                pairIndex: 8, side: 0, role: 'pair', camOffset: new THREE.Vector3(2.4, 0.8, 4.5),
+                desc: 'Adenin (purin, merah koral) selalu berpasangan secara spesifik dengan Timin (pirimidin, kuning emas) melalui dua ikatan hidrogen.',
+                fact: 'Aturan pasangan basa komplementer (Aturan Chargaff) memastikan jumlah Adenin selalu sama dengan jumlah Timin dalam molekul DNA.',
+                quiz: 'Klik pasangan basa nitrogen Adenin (merah koral) dan Timin (kuning emas)!'
+            },
+            {
+                id: 'pair_gc', number: 3, name: 'Pasangan Basa Guanin–Sitosin (G–C)', category: 'Basa Komplementer', color: '#2563eb',
+                pairIndex: 5, side: 0, role: 'pair', camOffset: new THREE.Vector3(-2.4, 0.8, 4.5),
+                desc: 'Guanin (purin, biru cerah) selalu berpasangan secara spesifik dengan Sitosin (pirimidin, hijau zamrud) melalui tiga ikatan hidrogen.',
+                fact: 'Karena diikat oleh 3 ikatan hidrogen, pasangan G–C lebih kuat dan membutuhkan energi lebih tinggi untuk dipisahkan dibanding A–T.',
+                quiz: 'Klik pasangan basa Guanin–Sitosin (biru cerah & hijau zamrud)!'
+            },
+            {
+                id: 'hidrogen', number: 4, name: 'Ikatan Hidrogen', category: 'Penghubung Dua Untai', color: '#0ea5e9',
+                pairIndex: 10, side: 0, role: 'hbond', camOffset: new THREE.Vector3(2.2, 0.8, 4.2),
+                desc: 'Ikatan kimia lemah berupa titik-titik penghubung di tengah antara dua basa komplementer (2 ikatan pada A–T dan 3 ikatan pada G–C).',
+                fact: 'Sifatnya yang relatif lemah justru menguntungkan: enzim helikase dapat membuka resleting DNA dengan mudah saat replikasi sel!',
+                quiz: 'Klik titik-titik penghubung di tengah yang mengikat kedua basa nitrogen komplementer!'
+            },
+            {
+                id: 'nukleotida', number: 5, name: 'Unit Nukleotida', category: 'Monomer Penyusun DNA', color: '#10b981',
+                pairIndex: 2, side: 1, role: 'backbone', camOffset: new THREE.Vector3(2.8, 0.8, 4.5),
+                desc: 'Satuan terkecil penyusun DNA yang terdiri dari tiga komponen: 1 gugus fosfat, 1 gula deoksiribosa, dan 1 basa nitrogen (A, T, G, atau C).',
+                fact: 'Satu untai DNA manusia tersusun atas sekitar 3 miliar pasangan nukleotida yang mengode seluruh sifat genetik tubuh!',
+                quiz: 'Klik unit monomer penyusun DNA (terdiri atas 1 fosfat, 1 gula deoksiribosa, dan 1 basa nitrogen)!'
+            }
+        ];
+
+        const MITOSIS_PHASES = [
+            {
+                name: 'Interfase (Persiapan)',
+                short: 'Membran inti utuh, benang kromatin di dalam inti, dan sentrosom mengganda untuk persiapan membelah.',
+                color: '#6366f1'
+            },
+            {
+                name: 'Profase',
+                short: 'Kromatin memadat menjadi kromosom berbentuk huruf X, membran inti mulai melebur, sentrosom menuju kutub.',
+                color: '#8b5cf6'
+            },
+            {
+                name: 'Metafase',
+                short: 'Kromosom berjajar rapi di bidang ekuator (tengah sel) dan benang spindel menempel pada sentromer.',
+                color: '#0ea5e9'
+            },
+            {
+                name: 'Anafase',
+                short: 'Kromatid saudara terpisah dan ditarik oleh benang spindel menuju dua kutub sel yang berlawanan.',
+                color: '#f59e0b'
+            },
+            {
+                name: 'Telofase & Sitokinesis',
+                short: 'Alur pembelahan menyempit membentuk dua sel anak identik, membran inti terbentuk kembali di kedua kutub.',
+                color: '#10b981'
+            }
+        ];
+
+        const MITOSIS_PINS = [
+            {
+                id: 'kromosom', number: 1, name: 'Kromosom / Kromatid', category: 'Materi Genetik', color: '#ec4899',
+                camOffset: new THREE.Vector3(1.5, 1.4, 5.2),
+                desc: 'Struktur padat pembawa DNA yang berbentuk huruf X (terdiri dari dua kromatid saudara yang menyatu di sentromer). Pada anafase, kromatid memisah ke kedua kutub.',
+                fact: 'Setiap sel tubuh manusia memiliki 46 kromosom (23 pasang) yang diwariskan secara identik ke dua sel anak melalui mitosis.',
+                quiz: 'Klik struktur padat pembawa gen berbentuk huruf X / V yang dibagi rata ke dua sel anak!'
+            },
+            {
+                id: 'spindel', number: 2, name: 'Benang Spindel', category: 'Serat Mikrotubulus', color: '#0ea5e9',
+                camOffset: new THREE.Vector3(0.8, 1.8, 5.4),
+                desc: 'Serabut protein mikrotubulus yang memanjang dari kedua kutub sentrosom dan menempel pada sentromer kromosom untuk menarik kromatid ke kutub berlawanan.',
+                fact: 'Pemendekan benang spindel pada fase Anafase memastikan pembagian kromosom berlangsung tepat tanpa ada yang tertinggal.',
+                quiz: 'Klik struktur serabut halus yang menarik kromatid menuju kutub berlawanan!'
+            },
+            {
+                id: 'sentriol_kutub', number: 3, name: 'Sentrosom / Sentriol', category: 'Kutub Pembelahan', color: '#f59e0b',
+                camOffset: new THREE.Vector3(-2.0, 1.6, 5.0),
+                desc: 'Organel di kedua kutub berlawanan (kiri dan kanan) yang berperan sebagai pusat pengorganisasi pembentukan benang spindel.',
+                fact: 'Sebelum Profase dimulai, sentrosom sudah mengganda menjadi dua pasang pada akhir Interfase.',
+                quiz: 'Klik organel di kutub kiri/kanan sel yang menjadi tempat berpusatnya benang spindel!'
+            },
+            {
+                id: 'ekuator', number: 4, name: 'Bidang Ekuator / Alur Pembelahan', category: 'Zona Tengah Sel', color: '#10b981',
+                camOffset: new THREE.Vector3(0.4, 2.0, 5.6),
+                desc: 'Garis tengah tempat kromosom berjajar rapi saat Metafase, dan menjadi lokasi penyempitan membran (sitokinesis) saat Telofase untuk membelah menjadi dua sel anak.',
+                fact: 'Pembelahan sitoplasma pada sel hewan membentuk lekukan alur pembelahan (cleavage furrow) yang mencekik sel di tengah.',
+                quiz: 'Klik zona tengah tempat kromosom berjajar (Metafase) sekaligus tempat sel menyempit membelah (Telofase)!'
+            },
+            {
+                id: 'membran_inti', number: 5, name: 'Membran Inti (Nukleus)', category: 'Pelindung Inti Sel', color: '#7c3aed',
+                camOffset: new THREE.Vector3(2.0, 1.6, 5.2),
+                desc: 'Selaput pelindung inti sel yang utuh pada Interfase, melebur pada Profase agar kromosom bebas bergerak, lalu terbentuk kembali di kedua sel anak pada Telofase.',
+                fact: 'Terbentuknya kembali dua membran inti pada Telofase menandakan pembagian materi genetik telah selesai sempurna.',
+                quiz: 'Klik selaput pelindung inti sel yang melebur saat Profase dan terbentuk kembali saat Telofase!'
+            }
+        ];
+
+        // =====================================================================
+        // VARIABEL GLOBAL THREE.JS & STATE APLIKASI
+        // =====================================================================
+        let scene, camera, renderer, controls;
+        let activeModuleGroup = null;
+        let currentModuleKey = 'sel';
+        let clock = new THREE.Clock();
+        let pinElements = {};
+
+        // State Global
+        let isPlaying = true;
+        let showPins = true;
+        let animTime = 0;
+
+        // State Modul 1: Sel
+        let cellState = {
+            mode: 'bandingkan', // 'hewan' | 'tumbuhan' | 'bandingkan'
+            explode: 0,
+            targetExplode: 0,
+            xray: 0.4,
+            animalGroup: null,
+            plantGroup: null,
+            animalMembraneMat: null,
+            plantWallMat: null,
+            explodables: []
+        };
+
+        // State Modul 2: DNA
+        let dnaState = {
+            speed: 1.0,
+            unzip: 0,
+            targetUnzip: 0,
+            helixGroup: null,
+            pairCount: 14,
+            pairs: [],
+            backboneLinksLeft: [],
+            backboneLinksRight: []
+        };
+
+        // State Modul 3: Mitosis
+        let mitosisState = {
+            phase: 0,        // 0.0 .. 4.0 (dipetakan dari slider 0% .. 100%)
+            autoCycle: false,
+            cellLeft: null,
+            cellRight: null,
+            nucCenter: null,
+            nucLeft: null,
+            nucRight: null,
+            chromatinGroup: null,
+            centrioleLeft: null,
+            centrioleRight: null,
+            equatorRing: null,
+            chromosomes: [],
+            spindleLines: []
+        };
+
+        // Animasi Kamera Halus
+        let cameraAnim = {
+            active: false,
+            startPos: new THREE.Vector3(),
+            endPos: new THREE.Vector3(),
+            startTarget: new THREE.Vector3(),
+            endTarget: new THREE.Vector3(),
+            progress: 0
+        };
+
+        // State Kuis & Konfeti Kanvas
+        let quizMode = false;
+        let quizQuestions = [];
+        let currentQuizIndex = 0;
+        let quizScore = 0;
+        let quizAnswered = false;
+        let confettiCtx = null;
+        let confettiParticles = [];
+
+        /**
+         * Inisialisasi utama saat halaman selesai dimuat
+         */
+        window.onload = function () {
+            try {
+                initScene();
+                initConfettiCanvas();
+                setupEventListeners();
+                switchModule('sel');
+                animate();
+            } catch (err) {
+                console.error('WebGL Init Error:', err);
+                document.getElementById('webgl-error').classList.remove('hidden');
+            }
+        };
+
+        /**
+         * Setup Scene, Camera, Renderer, 3-Point Studio Lighting, & OrbitControls
+         */
+        function initScene() {
+            const container = document.getElementById('canvas-container');
+            scene = new THREE.Scene();
+
+            camera = new THREE.PerspectiveCamera(44, container.clientWidth / container.clientHeight, 0.1, 120);
+            camera.position.set(0, 3.0, 13.4);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.08;
+            container.appendChild(renderer.domElement);
+
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.065;
+            controls.enablePan = true;
+            controls.minDistance = 4.0;
+            controls.maxDistance = 24.0;
+
+            // Pencahayaan Studio 3-Point Lighting
+            const hemiLight = new THREE.HemisphereLight(0xffffff, 0xc7d2fe, 0.94);
+            scene.add(hemiLight);
+
+            const keyLight = new THREE.DirectionalLight(0xffffff, 0.95);
+            keyLight.position.set(8, 12, 10);
+            keyLight.castShadow = true;
+            keyLight.shadow.mapSize.width = 1024;
+            keyLight.shadow.mapSize.height = 1024;
+            keyLight.shadow.bias = -0.001;
+            scene.add(keyLight);
+
+            const rimLight = new THREE.DirectionalLight(0x93c5fd, 0.55);
+            rimLight.position.set(-9, 5, -8);
+            scene.add(rimLight);
+        }
+
+        /**
+         * Manajemen Memori Bersih: Dispose seluruh geometri, material, dan tekstur saat ganti modul
+         */
+        function disposeObject3D(obj) {
+            if (!obj) return;
+            obj.traverse(child => {
+                if (child.geometry) child.geometry.dispose();
+                if (child.material) {
+                    const mats = Array.isArray(child.material) ? child.material : [child.material];
+                    mats.forEach(mat => {
+                        if (mat.map) mat.map.dispose();
+                        mat.dispose();
+                    });
+                }
+            });
+        }
+
+        function clearActiveModule() {
+            if (activeModuleGroup) {
+                scene.remove(activeModuleGroup);
+                disposeObject3D(activeModuleGroup);
+                activeModuleGroup = null;
+            }
+            cellState.explodables = [];
+            dnaState.pairs = [];
+            dnaState.backboneLinksLeft = [];
+            dnaState.backboneLinksRight = [];
+            mitosisState.chromosomes = [];
+            mitosisState.spindleLines = [];
+        }
+
+        /**
+         * =====================================================================
+         * MODUL 1: SEL HEWAN VS SEL TUMBUHAN
+         * =====================================================================
+         */
+        function buildModuleSel() {
+            const root = new THREE.Group();
+            cellState.explodables = [];
+
+            const showAnimal = cellState.mode === 'hewan' || cellState.mode === 'bandingkan';
+            const showPlant = cellState.mode === 'tumbuhan' || cellState.mode === 'bandingkan';
+            const offset = cellState.mode === 'bandingkan' ? 3.55 : 0;
+
+            if (showAnimal) {
+                const animal = createAnimalCellModel();
+                animal.position.x = -offset;
+                root.add(animal);
+                cellState.animalGroup = animal;
+            } else {
+                cellState.animalGroup = null;
+            }
+
+            if (showPlant) {
+                const plant = createPlantCellModel();
+                plant.position.x = offset;
+                root.add(plant);
+                cellState.plantGroup = plant;
+            } else {
+                cellState.plantGroup = null;
+            }
+
+            activeModuleGroup = root;
+            scene.add(root);
+            applyCellXRay();
+            updateCellStatusBadge();
+        }
+
+        function registerExplodable(group, basePos, dir, dist) {
+            group.position.copy(basePos);
+            cellState.explodables.push({
+                group,
+                basePos: basePos.clone(),
+                dir: dir.clone().normalize(),
+                dist
+            });
+        }
+
+        function createMitochondriaMesh() {
+            const g = new THREE.Group();
+            const outerMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.35, transparent: true, opacity: 0.88 });
+            const body = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.56, 20), outerMat);
+            const c1 = new THREE.Mesh(new THREE.SphereGeometry(0.24, 18, 14), outerMat); c1.position.y = 0.28;
+            const c2 = new THREE.Mesh(new THREE.SphereGeometry(0.24, 18, 14), outerMat); c2.position.y = -0.28;
+            g.add(body, c1, c2);
+
+            // Lipatan Krista zigzag di dalam
+            const pts = [
+                new THREE.Vector3(0, -0.34, 0.04), new THREE.Vector3(0.12, -0.22, 0.04),
+                new THREE.Vector3(-0.12, -0.1, 0.04), new THREE.Vector3(0.12, 0.02, 0.04),
+                new THREE.Vector3(-0.12, 0.14, 0.04), new THREE.Vector3(0.12, 0.24, 0.04),
+                new THREE.Vector3(0, 0.34, 0.04)
+            ];
+            const crista = new THREE.Mesh(
+                new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.036, 8, false),
+                new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xf59e0b, emissiveIntensity: 0.55 })
+            );
+            g.add(crista);
+            return g;
+        }
+
+        function createGolgiMesh() {
+            const g = new THREE.Group();
+            const mat = new THREE.MeshStandardMaterial({ color: 0x0d9488, roughness: 0.3 });
+            for (let i = 0; i < 4; i++) {
+                const sac = new THREE.Mesh(new THREE.TorusGeometry(0.45 + (i % 2) * 0.1, 0.065, 12, 24, Math.PI * 0.85), mat);
+                sac.rotation.x = Math.PI / 2;
+                sac.position.y = (i - 1.5) * 0.17;
+                g.add(sac);
+            }
+            return g;
+        }
+
+        function createNucleusMesh(radius) {
+            const g = new THREE.Group();
+            const outer = new THREE.Mesh(
+                new THREE.SphereGeometry(radius, 32, 32, 0, Math.PI * 1.55, 0, Math.PI),
+                new THREE.MeshStandardMaterial({ color: 0x7c3aed, roughness: 0.35, side: THREE.DoubleSide })
+            );
+            outer.rotation.y = -Math.PI * 0.22;
+            const nucleolus = new THREE.Mesh(
+                new THREE.SphereGeometry(radius * 0.42, 22, 22),
+                new THREE.MeshStandardMaterial({ color: 0xe879f9, emissive: 0xa21caf, emissiveIntensity: 0.45 })
+            );
+            g.add(outer, nucleolus);
+            return g;
+        }
+
+        function createAnimalCellModel() {
+            const cell = new THREE.Group();
+
+            // Membran sel oval semi-transparan
+            const memMat = new THREE.MeshPhongMaterial({
+                color: 0x38bdf8,
+                specular: 0xffffff,
+                shininess: 85,
+                transparent: true,
+                opacity: 0.25,
+                depthWrite: false
+            });
+            cellState.animalMembraneMat = memMat;
+            const mem = new THREE.Mesh(new THREE.SphereGeometry(2.55, 44, 44), memMat);
+            mem.scale.set(1.04, 0.96, 1.0);
+            cell.add(mem);
+
+            // Nukleus & Nukleolus
+            const nuc = createNucleusMesh(0.84);
+            registerExplodable(nuc, new THREE.Vector3(-0.15, 0.1, 0), new THREE.Vector3(0, 1, 0), 0.35);
+            cell.add(nuc);
+
+            // Retikulum Endoplasma di sekitar nukleus
+            const re = new THREE.Group();
+            const reMat = new THREE.MeshStandardMaterial({ color: 0x06b6d4, roughness: 0.35 });
+            for (let i = 0; i < 3; i++) {
+                const arc = new THREE.Mesh(new THREE.TorusGeometry(1.12 + i * 0.2, 0.07, 12, 32, Math.PI * 0.9), reMat);
+                arc.rotation.x = Math.PI / 2 + (i - 1) * 0.22;
+                arc.rotation.z = Math.PI * 0.72;
+                arc.position.y = (i - 1) * 0.22;
+                re.add(arc);
+            }
+            registerExplodable(re, new THREE.Vector3(-0.15, 0.1, 0), new THREE.Vector3(-1, 0.3, 0.4), 1.35);
+            cell.add(re);
+
+            // Mitokondria (2 unit)
+            const mito1 = createMitochondriaMesh();
+            mito1.rotation.set(0.3, 0.4, 0.6);
+            registerExplodable(mito1, new THREE.Vector3(-1.35, -0.75, 0.75), new THREE.Vector3(-1, -0.5, 0.6), 1.5);
+            cell.add(mito1);
+
+            const mito2 = createMitochondriaMesh();
+            mito2.rotation.set(-0.4, 0.7, -0.5);
+            registerExplodable(mito2, new THREE.Vector3(1.25, 0.25, -0.95), new THREE.Vector3(1, 0.2, -0.8), 1.5);
+            cell.add(mito2);
+
+            // Badan Golgi
+            const golgi = createGolgiMesh();
+            golgi.rotation.set(0.3, 0.5, -0.2);
+            registerExplodable(golgi, new THREE.Vector3(0.55, -1.15, -0.45), new THREE.Vector3(0.4, -1, -0.4), 1.45);
+            cell.add(golgi);
+
+            // Lisosom (3 bola kuning keemasan)
+            const lysoGrp = new THREE.Group();
+            const lysoMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xca8a04, emissiveIntensity: 0.25, roughness: 0.25 });
+            [[0, 0, 0], [-0.45, 0.35, 0.25], [0.25, 0.55, -0.3]].forEach(p => {
+                const s = new THREE.Mesh(new THREE.SphereGeometry(0.22, 18, 18), lysoMat);
+                s.position.set(...p);
+                lysoGrp.add(s);
+            });
+            registerExplodable(lysoGrp, new THREE.Vector3(1.35, -0.95, 0.75), new THREE.Vector3(0.9, -0.7, 0.7), 1.55);
+            cell.add(lysoGrp);
+
+            // Sepasang Sentriol tegak lurus (Pink/Magenta)
+            const centGrp = new THREE.Group();
+            const centMat = new THREE.MeshStandardMaterial({ color: 0xec4899, roughness: 0.3 });
+            const cA = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.48, 12), centMat);
+            const cB = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.48, 12), centMat);
+            cB.rotation.z = Math.PI / 2;
+            cB.position.set(0.28, -0.1, 0.16);
+            centGrp.add(cA, cB);
+            registerExplodable(centGrp, new THREE.Vector3(0.85, 1.25, 0.55), new THREE.Vector3(0.6, 1, 0.5), 1.5);
+            cell.add(centGrp);
+
+            return cell;
+        }
+
+        function createPlantCellModel() {
+            const cell = new THREE.Group();
+
+            // Dinding Sel Heksagonal Kokoh (Prisma Segi Enam)
+            const wallMat = new THREE.MeshStandardMaterial({
+                color: 0x16a34a,
+                roughness: 0.5,
+                transparent: true,
+                opacity: 0.38,
+                depthWrite: false,
+                side: THREE.DoubleSide
+            });
+            cellState.plantWallMat = wallMat;
+            const wall = new THREE.Mesh(new THREE.CylinderGeometry(2.68, 2.68, 3.65, 6), wallMat);
+            wall.rotation.x = Math.PI / 2;
+            cell.add(wall);
+
+            // Bingkai tepi heksagonal agar struktur dinding sel selalu tegas
+            const edges = new THREE.EdgesGeometry(new THREE.CylinderGeometry(2.68, 2.68, 3.65, 6));
+            const wallWire = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x15803d, transparent: true, opacity: 0.75 }));
+            wallWire.rotation.x = Math.PI / 2;
+            cell.add(wallWire);
+
+            // Vakuola Sentral Besar (Biru bening)
+            const vacGrp = new THREE.Group();
+            const vacMesh = new THREE.Mesh(
+                new THREE.SphereGeometry(1.18, 28, 28),
+                new THREE.MeshPhongMaterial({ color: 0x38bdf8, specular: 0xffffff, shininess: 90, transparent: true, opacity: 0.52 })
+            );
+            vacMesh.scale.set(1.15, 0.92, 0.85);
+            vacGrp.add(vacMesh);
+            registerExplodable(vacGrp, new THREE.Vector3(0.45, -0.35, 0.0), new THREE.Vector3(0.6, -0.4, 0.2), 1.3);
+            cell.add(vacGrp);
+
+            // Nukleus terdorong ke tepi oleh vakuola
+            const nuc = createNucleusMesh(0.76);
+            registerExplodable(nuc, new THREE.Vector3(-1.05, 0.85, -0.2), new THREE.Vector3(-0.8, 0.8, -0.2), 1.35);
+            cell.add(nuc);
+
+            // 4 Kloroplas Hijau Zamrud lengkap dengan tumpukan Grana/Tilakoid
+            const makeChloroplast = () => {
+                const ch = new THREE.Group();
+                const shell = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.42, 20, 16),
+                    new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.3, transparent: true, opacity: 0.75 })
+                );
+                shell.scale.set(1.45, 0.78, 0.85);
+                ch.add(shell);
+
+                const granaMat = new THREE.MeshStandardMaterial({ color: 0x065f46, roughness: 0.4 });
+                [-0.22, 0.02, 0.24].forEach(gx => {
+                    for (let k = 0; k < 3; k++) {
+                        const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.045, 12), granaMat);
+                        disc.position.set(gx, -0.06 + k * 0.065, 0);
+                        ch.add(disc);
+                    }
+                });
+                return ch;
+            };
+
+            const chloroSpecs = [
+                { pos: [-1.35, 0.85, 0.85], dir: [-1, 0.6, 0.8], rot: [0.2, 0.4, 0.3] },
+                { pos: [1.35, 1.15, 0.65], dir: [1, 0.8, 0.6], rot: [-0.3, -0.4, 0.2] },
+                { pos: [-1.25, -1.15, -0.55], dir: [-0.9, -0.8, -0.5], rot: [0.4, 0.3, -0.3] },
+                { pos: [1.45, -1.05, 0.75], dir: [1, -0.7, 0.6], rot: [0.1, -0.6, 0.4] }
+            ];
+            chloroSpecs.forEach(s => {
+                const c = makeChloroplast();
+                c.rotation.set(...s.rot);
+                registerExplodable(c, new THREE.Vector3(...s.pos), new THREE.Vector3(...s.dir), 1.55);
+                cell.add(c);
+            });
+
+            // Mitokondria Tumbuhan
+            const mito = createMitochondriaMesh();
+            mito.rotation.set(0.3, 0.5, -0.4);
+            registerExplodable(mito, new THREE.Vector3(-1.35, -0.65, 0.95), new THREE.Vector3(-1, -0.5, 0.8), 1.5);
+            cell.add(mito);
+
+            // Badan Golgi Tumbuhan
+            const golgi = createGolgiMesh();
+            registerExplodable(golgi, new THREE.Vector3(0.35, 1.35, -0.75), new THREE.Vector3(0.3, 1, -0.6), 1.45);
+            cell.add(golgi);
+
+            return cell;
+        }
+
+        function setCellMode(mode) {
+            cellState.mode = mode;
+            ['hewan', 'tumbuhan', 'bandingkan'].forEach(m => {
+                const btn = document.getElementById(`btn-sel-${m}`);
+                btn.className = (m === mode)
+                    ? 'px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-extrabold transition-all bg-indigo-600 text-white shadow-sm'
+                    : 'px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-extrabold transition-all text-slate-600 hover:bg-white';
+            });
+            clearActiveModule();
+            buildModuleSel();
+            rebuildPins();
+            resetCameraView();
+        }
+
+        function applyCellXRay() {
+            const ratio = cellState.xray;
+            if (cellState.animalMembraneMat) {
+                cellState.animalMembraneMat.opacity = Math.max(0.06, 0.48 - ratio * 0.40);
+            }
+            if (cellState.plantWallMat) {
+                cellState.plantWallMat.opacity = Math.max(0.08, 0.62 - ratio * 0.52);
+            }
+        }
+
+        function updateCellStatusBadge() {
+            if (currentModuleKey !== 'sel') return;
+            const dot = document.getElementById('status-dot');
+            const title = document.getElementById('status-title');
+            const sub = document.getElementById('status-sub');
+            dot.style.backgroundColor = '';
+            if (cellState.mode === 'hewan') {
+                dot.className = 'w-3 h-3 rounded-full bg-sky-500 shrink-0';
+                title.textContent = 'Mode: Sel Hewan (Eukariotik)';
+                sub.textContent = '— Tidak berdinding sel; memiliki Sentriol & Lisosom aktif.';
+            } else if (cellState.mode === 'tumbuhan') {
+                dot.className = 'w-3 h-3 rounded-full bg-emerald-500 shrink-0';
+                title.textContent = 'Mode: Sel Tumbuhan (Eukariotik)';
+                sub.textContent = '— Memiliki Dinding Sel kokoh, Kloroplas, & Vakuola Sentral besar.';
+            } else {
+                dot.className = 'w-3 h-3 rounded-full bg-indigo-500 shrink-0';
+                title.textContent = 'Bandingkan: Sel Hewan (Kiri) vs Sel Tumbuhan (Kanan)';
+                sub.textContent = '— Amati perbedaan bentuk, dinding sel, kloroplas, vakuola, dan sentriol.';
+            }
+        }
+
+        /**
+         * =====================================================================
+         * MODUL 2: STRUKTUR DNA (DOUBLE HELIX) + ANIMASI BUKA UNTAI / REPLIKASI
+         * =====================================================================
+         */
+        function buildModuleDNA() {
+            const root = new THREE.Group();
+            const helixGroup = new THREE.Group();
+            root.add(helixGroup);
+            dnaState.helixGroup = helixGroup;
+
+            const pairCount = dnaState.pairCount;
+            const pattern = ['AT', 'GC', 'TA', 'CG', 'GC', 'AT', 'CG', 'AT', 'TA', 'GC', 'AT', 'CG', 'GC', 'TA'];
+
+            const matBackbone1 = new THREE.MeshStandardMaterial({ color: 0x4f46e5, roughness: 0.25, metalness: 0.15 });
+            const matBackbone2 = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.25, metalness: 0.15 });
+            const matA = new THREE.MeshStandardMaterial({ color: 0xf43f5e, roughness: 0.3 });
+            const matT = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.3 });
+            const matG = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.3 });
+            const matC = new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.3 });
+            const matHBond = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x38bdf8, emissiveIntensity: 0.7 });
+
+            const nodeGeo = new THREE.SphereGeometry(0.24, 18, 18);
+            const baseGeo = new THREE.CylinderGeometry(0.11, 0.11, 1.0, 14);
+            baseGeo.rotateZ(Math.PI / 2);
+            const hDotGeo = new THREE.SphereGeometry(0.068, 10, 10);
+            const linkGeo = new THREE.CylinderGeometry(0.11, 0.11, 1.0, 12);
+
+            dnaState.pairs = [];
+            dnaState.backboneLinksLeft = [];
+            dnaState.backboneLinksRight = [];
+
+            for (let i = 0; i < pairCount; i++) {
+                const pairType = pattern[i % pattern.length];
+                const baseY = (i - (pairCount - 1) / 2) * 0.62;
+                const baseAngle = i * 0.56;
+
+                const leftNode = new THREE.Mesh(nodeGeo, matBackbone1);
+                const rightNode = new THREE.Mesh(nodeGeo, matBackbone2);
+                leftNode.castShadow = true;
+                rightNode.castShadow = true;
+                helixGroup.add(leftNode, rightNode);
+
+                const getBaseMat = (ch) => (ch === 'A' ? matA : ch === 'T' ? matT : ch === 'G' ? matG : matC);
+                const leftBase = new THREE.Mesh(baseGeo, getBaseMat(pairType[0]));
+                const rightBase = new THREE.Mesh(baseGeo, getBaseMat(pairType[1]));
+                leftBase.castShadow = true;
+                rightBase.castShadow = true;
+                helixGroup.add(leftBase, rightBase);
+
+                // 2 ikatan hidrogen untuk A-T, 3 untuk G-C
+                const bondCount = (pairType === 'AT' || pairType === 'TA') ? 2 : 3;
+                const hBonds = [];
+                for (let b = 0; b < bondCount; b++) {
+                    const dot = new THREE.Mesh(hDotGeo, matHBond);
+                    helixGroup.add(dot);
+                    hBonds.push(dot);
+                }
+
+                dnaState.pairs.push({ idx: i, type: pairType, leftNode, rightNode, leftBase, rightBase, hBonds, baseY, baseAngle });
+
+                if (i > 0) {
+                    const lLink = new THREE.Mesh(linkGeo, matBackbone1);
+                    const rLink = new THREE.Mesh(linkGeo, matBackbone2);
+                    helixGroup.add(lLink, rLink);
+                    dnaState.backboneLinksLeft.push(lLink);
+                    dnaState.backboneLinksRight.push(rLink);
+                }
+            }
+
+            activeModuleGroup = root;
+            scene.add(root);
+            updateDNAGeometry();
+        }
+
+        function updateDNAGeometry() {
+            const unzip = dnaState.unzip;
+            const baseRadius = 1.48;
+            const pairCount = dnaState.pairCount;
+            const upVec = new THREE.Vector3(0, 1, 0);
+
+            for (let i = 0; i < pairCount; i++) {
+                const p = dnaState.pairs[i];
+                const progressFromTop = i / (pairCount - 1);
+                const localOpen = Math.max(0, Math.min(1, (unzip * 1.45) - (1 - progressFromTop) * 0.55));
+
+                const effAngle = p.baseAngle * (1 - localOpen * 0.82);
+                const effRadius = baseRadius + localOpen * 1.55;
+
+                const lx = -Math.cos(effAngle) * effRadius;
+                const lz = -Math.sin(effAngle) * effRadius;
+                const rx = Math.cos(effAngle) * effRadius;
+                const rz = Math.sin(effAngle) * effRadius;
+
+                p.leftNode.position.set(lx, p.baseY, lz);
+                p.rightNode.position.set(rx, p.baseY, rz);
+
+                const dir = new THREE.Vector3(rx - lx, 0, rz - lz).normalize();
+                const baseLen = 1.12;
+
+                p.leftBase.position.copy(p.leftNode.position).addScaledVector(dir, baseLen * 0.52);
+                p.leftBase.scale.set(baseLen, 1, 1);
+                p.leftBase.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), dir);
+
+                p.rightBase.position.copy(p.rightNode.position).addScaledVector(dir, -baseLen * 0.52);
+                p.rightBase.scale.set(baseLen, 1, 1);
+                p.rightBase.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), dir);
+
+                const gapMid = new THREE.Vector3().addVectors(p.leftNode.position, p.rightNode.position).multiplyScalar(0.5);
+                const bondVisible = localOpen < 0.22;
+                p.hBonds.forEach((dot, bIdx) => {
+                    dot.visible = bondVisible;
+                    if (bondVisible) {
+                        const spread = (bIdx - (p.hBonds.length - 1) / 2) * 0.16;
+                        dot.position.set(gapMid.x, p.baseY + spread, gapMid.z);
+                    }
+                });
+
+                if (i > 0) {
+                    const prev = dnaState.pairs[i - 1];
+                    const alignLink = (mesh, posA, posB) => {
+                        const diff = new THREE.Vector3().subVectors(posB, posA);
+                        const len = diff.length();
+                        mesh.position.copy(posA).addScaledVector(diff, 0.5);
+                        mesh.scale.set(1, len, 1);
+                        mesh.quaternion.setFromUnitVectors(upVec, diff.normalize());
+                    };
+                    alignLink(dnaState.backboneLinksLeft[i - 1], prev.leftNode.position, p.leftNode.position);
+                    alignLink(dnaState.backboneLinksRight[i - 1], prev.rightNode.position, p.rightNode.position);
+                }
+            }
+        }
+
+        /**
+         * =====================================================================
+         * MODUL 3: PEMBELAHAN SEL (MITOSIS — 5 TAHAP KONTINU)
+         * =====================================================================
+         */
+        function buildModuleMitosis() {
+            const root = new THREE.Group();
+
+            const cellMat = new THREE.MeshPhongMaterial({
+                color: 0x38bdf8,
+                specular: 0xffffff,
+                shininess: 80,
+                transparent: true,
+                opacity: 0.24,
+                depthWrite: false
+            });
+            const cellGeo = new THREE.SphereGeometry(2.65, 42, 42);
+            const cellLeft = new THREE.Mesh(cellGeo, cellMat);
+            const cellRight = new THREE.Mesh(cellGeo, cellMat);
+            root.add(cellLeft, cellRight);
+            mitosisState.cellLeft = cellLeft;
+            mitosisState.cellRight = cellRight;
+
+            const nucMatCenter = new THREE.MeshStandardMaterial({ color: 0x7c3aed, transparent: true, opacity: 0.36, depthWrite: false });
+            const nucCenter = new THREE.Mesh(new THREE.SphereGeometry(1.42, 32, 32), nucMatCenter);
+            root.add(nucCenter);
+            mitosisState.nucCenter = nucCenter;
+
+            const nucMatD = new THREE.MeshStandardMaterial({ color: 0x7c3aed, transparent: true, opacity: 0, depthWrite: false });
+            const nucLeft = new THREE.Mesh(new THREE.SphereGeometry(1.08, 28, 28), nucMatD);
+            const nucRight = new THREE.Mesh(new THREE.SphereGeometry(1.08, 28, 28), nucMatD);
+            nucLeft.position.x = -2.25;
+            nucRight.position.x = 2.25;
+            root.add(nucLeft, nucRight);
+            mitosisState.nucLeft = nucLeft;
+            mitosisState.nucRight = nucRight;
+
+            const chromatinGroup = new THREE.Group();
+            const chromMat = new THREE.MeshStandardMaterial({ color: 0xec4899, roughness: 0.4, transparent: true, opacity: 0.85 });
+            for (let i = 0; i < 4; i++) {
+                const pts = [];
+                for (let s = 0; s < 7; s++) {
+                    const a = s * 1.1 + i * 1.5;
+                    pts.push(new THREE.Vector3(Math.cos(a) * 0.72, (s - 3) * 0.24, Math.sin(a * 1.3) * 0.72));
+                }
+                chromatinGroup.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 28, 0.04, 8, false), chromMat));
+            }
+            root.add(chromatinGroup);
+            mitosisState.chromatinGroup = chromatinGroup;
+
+            const makeCentriolePair = () => {
+                const g = new THREE.Group();
+                const m = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.3 });
+                const c1 = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.42, 12), m);
+                const c2 = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.42, 12), m);
+                c2.rotation.z = Math.PI / 2;
+                c2.position.set(0.18, -0.08, 0.12);
+                g.add(c1, c2);
+                return g;
+            };
+            const centL = makeCentriolePair();
+            const centR = makeCentriolePair();
+            root.add(centL, centR);
+            mitosisState.centrioleLeft = centL;
+            mitosisState.centrioleRight = centR;
+
+            const eqRing = new THREE.Mesh(
+                new THREE.TorusGeometry(2.55, 0.035, 12, 64),
+                new THREE.MeshBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0.45 })
+            );
+            eqRing.rotation.y = Math.PI / 2;
+            root.add(eqRing);
+            mitosisState.equatorRing = eqRing;
+
+            const chromColors = [0xec4899, 0x0ea5e9, 0x10b981, 0xf97316];
+            const makeChromatid = (colorHex, side) => {
+                const g = new THREE.Group();
+                const mat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.3 });
+                const curve = new THREE.CatmullRomCurve3([
+                    new THREE.Vector3(side * 0.24, 0.48, 0),
+                    new THREE.Vector3(side * 0.06, 0, 0),
+                    new THREE.Vector3(side * 0.24, -0.48, 0)
+                ]);
+                const body = new THREE.Mesh(new THREE.TubeGeometry(curve, 16, 0.095, 10, false), mat);
+                const centromere = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 12), new THREE.MeshStandardMaterial({ color: 0xffffff }));
+                centromere.position.set(side * 0.06, 0, 0);
+                g.add(body, centromere);
+                return g;
+            };
+
+            mitosisState.chromosomes = [];
+            mitosisState.spindleLines = [];
+            const spindleMat = new THREE.LineBasicMaterial({ color: 0x0284c7, transparent: true, opacity: 0.65 });
+
+            for (let i = 0; i < 4; i++) {
+                const yMeta = (i - 1.5) * 0.92;
+                const profasePos = new THREE.Vector3(
+                    (i % 2 === 0 ? -0.55 : 0.55),
+                    (i < 2 ? 0.55 : -0.55),
+                    (i % 2 === 0 ? 0.35 : -0.35)
+                );
+                const leftChrom = makeChromatid(chromColors[i], -1);
+                const rightChrom = makeChromatid(chromColors[i], 1);
+                root.add(leftChrom, rightChrom);
+                mitosisState.chromosomes.push({ leftChrom, rightChrom, yMeta, profasePos });
+
+                const makeSpindle = () => {
+                    const geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+                    const line = new THREE.Line(geo, spindleMat);
+                    root.add(line);
+                    return line;
+                };
+                mitosisState.spindleLines.push({ leftLine: makeSpindle(), rightLine: makeSpindle() });
+            }
+
+            activeModuleGroup = root;
+            scene.add(root);
+            updateMitosisVisuals();
+        }
+
+        function updateMitosisVisuals() {
+            if (currentModuleKey !== 'mitosis' || !mitosisState.cellLeft) return;
+            const p = mitosisState.phase;
+            const clamp01 = (v) => Math.max(0, Math.min(1, v));
+
+            const splitT = clamp01(p - 3.0);
+            const cellSep = splitT * 2.15;
+            const cellScale = 1.0 - splitT * 0.16;
+            mitosisState.cellLeft.position.x = -cellSep;
+            mitosisState.cellRight.position.x = cellSep;
+            mitosisState.cellLeft.scale.setScalar(cellScale);
+            mitosisState.cellRight.scale.setScalar(cellScale);
+
+            const nucCenterOp = (1 - clamp01((p - 0.4) / 1.0)) * 0.36;
+            mitosisState.nucCenter.material.opacity = nucCenterOp;
+            mitosisState.nucCenter.visible = nucCenterOp > 0.01;
+
+            const chromOp = 1 - clamp01(p / 0.85);
+            mitosisState.chromatinGroup.visible = chromOp > 0.02;
+            mitosisState.chromatinGroup.scale.setScalar(0.85 + chromOp * 0.15);
+
+            const nucDaughterOp = clamp01((p - 3.1) / 0.9) * 0.36;
+            mitosisState.nucLeft.material.opacity = nucDaughterOp;
+            mitosisState.nucRight.material.opacity = nucDaughterOp;
+            mitosisState.nucLeft.visible = nucDaughterOp > 0.01;
+            mitosisState.nucRight.visible = nucDaughterOp > 0.01;
+
+            const poleT = clamp01(p / 1.4);
+            const poleX = THREE.MathUtils.lerp(0.45, 2.35 + splitT * 0.65, poleT);
+            const poleY = THREE.MathUtils.lerp(1.55, 0, poleT);
+            mitosisState.centrioleLeft.position.set(-poleX, poleY, 0);
+            mitosisState.centrioleRight.position.set(poleX, poleY, 0);
+
+            const eqVis = p > 1.3 && p < 3.95;
+            mitosisState.equatorRing.visible = eqVis;
+            if (eqVis) {
+                const pinchScale = p > 3.0 ? Math.max(0.25, 1 - (p - 3.0) * 0.72) : 1.0;
+                mitosisState.equatorRing.scale.set(1, pinchScale, pinchScale);
+            }
+
+            const condenseT = clamp01((p - 0.15) / 0.75);
+            const alignT = clamp01((p - 1.0) / 1.0);
+            const pullT = clamp01((p - 2.0) / 1.0);
+            const spindleVis = p > 1.15 && p < 3.65;
+
+            mitosisState.chromosomes.forEach((c, idx) => {
+                const visible = condenseT > 0.05;
+                c.leftChrom.visible = visible;
+                c.rightChrom.visible = visible;
+
+                const basePos = new THREE.Vector3().lerpVectors(c.profasePos, new THREE.Vector3(0, c.yMeta, 0), alignT);
+                const sepX = pullT * (1.85 + splitT * 0.35);
+
+                c.leftChrom.position.set(basePos.x - sepX, basePos.y * (1 - splitT * 0.42), basePos.z);
+                c.rightChrom.position.set(basePos.x + sepX, basePos.y * (1 - splitT * 0.42), basePos.z);
+
+                const s = 0.25 + condenseT * 0.75;
+                c.leftChrom.scale.setScalar(s);
+                c.rightChrom.scale.setScalar(s);
+
+                const sp = mitosisState.spindleLines[idx];
+                sp.leftLine.visible = spindleVis;
+                sp.rightLine.visible = spindleVis;
+                if (spindleVis) {
+                    sp.leftLine.geometry.setFromPoints([mitosisState.centrioleLeft.position, c.leftChrom.position]);
+                    sp.rightLine.geometry.setFromPoints([mitosisState.centrioleRight.position, c.rightChrom.position]);
+                }
+            });
+
+            // Perbarui Badge Status, Persentase Slider, & Tombol Fase Aktif
+            const phaseIdx = Math.min(4, Math.round(p));
+            const info = MITOSIS_PHASES[phaseIdx];
+            const pct = Math.round((p / 4) * 100);
+            document.getElementById('val-mitosis').textContent = `${pct}%`;
+            document.getElementById('status-dot').style.backgroundColor = info.color;
+            document.getElementById('status-title').textContent = `Fase Mitosis: ${info.name}`;
+            document.getElementById('status-sub').textContent = `— ${info.short}`;
+
+            document.querySelectorAll('.phase-btn').forEach((btn, i) => {
+                btn.className = (i === phaseIdx)
+                    ? 'phase-btn px-2 py-1 rounded-lg text-[11px] font-extrabold transition-all bg-violet-600 text-white shadow-sm'
+                    : 'phase-btn px-2 py-1 rounded-lg text-[11px] font-extrabold transition-all text-slate-600 hover:bg-white';
+            });
+        }
+
+        function setMitosisPhase(idx) {
+            mitosisState.autoCycle = false;
+            document.getElementById('btn-mitosis-auto').textContent = '↻ Putar Siklus: OFF';
+            mitosisState.phase = idx;
+            document.getElementById('slider-mitosis').value = idx * 25;
+            updateMitosisVisuals();
+        }
+
+        function toggleMitosisAuto() {
+            mitosisState.autoCycle = !mitosisState.autoCycle;
+            const btn = document.getElementById('btn-mitosis-auto');
+            btn.textContent = mitosisState.autoCycle ? '↻ Putar Siklus: ON' : '↻ Putar Siklus: OFF';
+            btn.className = mitosisState.autoCycle
+                ? 'px-3 py-1.5 rounded-xl bg-violet-600 text-white text-[11px] sm:text-xs font-extrabold shadow-sm active:scale-95 transition-all'
+                : 'px-3 py-1.5 rounded-xl bg-violet-100 hover:bg-violet-200 text-violet-800 text-[11px] sm:text-xs font-extrabold active:scale-95 transition-all';
+        }
+
+        /**
+         * =====================================================================
+         * MODAL INTEGRASI AL-QUR'AN (TADABBUR SAINS)
+         * =====================================================================
+         */
+        function syncQuranContentForModule(key) {
+            const data = QURAN_INTEGRATION[key];
+            if (!data) return;
+            document.getElementById('pill-surah-name').textContent = data.surah;
+            document.getElementById('quran-modal-theme').textContent = data.themeTitle;
+            document.getElementById('quran-surah-badge').textContent = `✦ ${data.surah}`;
+            document.getElementById('quran-arabic').textContent = data.arabic;
+            document.getElementById('quran-translation').textContent = data.translation;
+            document.getElementById('quran-reflection').textContent = data.reflection;
+        }
+
+        function openQuranModal() {
+            syncQuranContentForModule(currentModuleKey);
+            const modal = document.getElementById('quran-modal');
+            const card = document.getElementById('quran-modal-card');
+            modal.classList.remove('opacity-0', 'pointer-events-none');
+            modal.classList.add('opacity-100', 'pointer-events-auto');
+            card.classList.remove('scale-95');
+            card.classList.add('scale-100');
+        }
+
+        function closeQuranModal() {
+            const modal = document.getElementById('quran-modal');
+            const card = document.getElementById('quran-modal-card');
+            modal.classList.add('opacity-0', 'pointer-events-none');
+            modal.classList.remove('opacity-100', 'pointer-events-auto');
+            card.classList.add('scale-95');
+            card.classList.remove('scale-100');
+        }
+
+        function handleQuranBackdropClick(e) {
+            if (e.target.id === 'quran-modal') {
+                closeQuranModal();
+            }
+        }
+
+        /**
+         * =====================================================================
+         * PERPINDAHAN MODUL, PIN INTERAKTIF, & INFO CARD
+         * =====================================================================
+         */
+        function getActivePinsList() {
+            if (currentModuleKey === 'sel') {
+                const list = [];
+                if (cellState.mode === 'hewan' || cellState.mode === 'bandingkan') {
+                    list.push(CELL_PINS.membran_sel, CELL_PINS.sentriol, CELL_PINS.lisosom, CELL_PINS.re);
+                }
+                if (cellState.mode === 'tumbuhan' || cellState.mode === 'bandingkan') {
+                    list.push(CELL_PINS.dinding_sel, CELL_PINS.kloroplas, CELL_PINS.vakuola, CELL_PINS.golgi);
+                }
+                list.push(CELL_PINS.nukleus, CELL_PINS.mitokondria);
+                return list;
+            }
+            if (currentModuleKey === 'dna') return DNA_PINS;
+            return MITOSIS_PINS;
+        }
+
+        function getPinWorldPosition(item) {
+            const v = new THREE.Vector3();
+
+            if (currentModuleKey === 'sel') {
+                const offset = cellState.mode === 'bandingkan' ? 3.55 : 0;
+                v.copy(item.localPos);
+                if (item.cell === 'animal') v.x -= offset;
+                else if (item.cell === 'plant') v.x += offset;
+                else {
+                    if (cellState.mode === 'hewan' || cellState.mode === 'bandingkan') v.x -= offset;
+                    else v.x += offset;
+                }
+                return v;
+            }
+
+            if (currentModuleKey === 'dna' && dnaState.pairs.length > 0) {
+                const pair = dnaState.pairs[item.pairIndex] || dnaState.pairs[0];
+                if (item.role === 'backbone') {
+                    const node = item.side < 0 ? pair.leftNode : pair.rightNode;
+                    node.getWorldPosition(v);
+                } else if (item.role === 'hbond') {
+                    const a = new THREE.Vector3(), b = new THREE.Vector3();
+                    pair.leftNode.getWorldPosition(a);
+                    pair.rightNode.getWorldPosition(b);
+                    v.addVectors(a, b).multiplyScalar(0.5);
+                } else {
+                    pair.leftBase.getWorldPosition(v);
+                }
+                return v;
+            }
+
+            if (currentModuleKey === 'mitosis') {
+                if (item.id === 'kromosom' && mitosisState.chromosomes[0]) {
+                    return mitosisState.chromosomes[0].leftChrom.position.clone().add(new THREE.Vector3(0, 0.55, 0));
+                }
+                if (item.id === 'spindel' && mitosisState.centrioleLeft) {
+                    return new THREE.Vector3(mitosisState.centrioleLeft.position.x * 0.55, 0.85, 0);
+                }
+                if (item.id === 'sentriol_kutub' && mitosisState.centrioleLeft) {
+                    return mitosisState.centrioleLeft.position.clone().add(new THREE.Vector3(0, 0.5, 0));
+                }
+                if (item.id === 'ekuator') return new THREE.Vector3(0, -2.05, 0);
+                if (item.id === 'membran_inti') {
+                    return mitosisState.phase > 3.1 ? new THREE.Vector3(2.25, 1.15, 0) : new THREE.Vector3(0.95, 1.15, 0.45);
+                }
+            }
+            return v;
+        }
+
+        function switchModule(key) {
+            currentModuleKey = key;
+            if (quizMode) toggleQuizMode();
+            closeInfoCard();
+            closeQuranModal();
+
+            clearActiveModule();
+            if (key === 'sel') buildModuleSel();
+            else if (key === 'dna') buildModuleDNA();
+            else if (key === 'mitosis') buildModuleMitosis();
+
+            // Perbarui Tab Aktif
+            document.querySelectorAll('.module-tab').forEach(btn => {
+                btn.classList.remove('bg-gradient-to-r', 'from-indigo-600', 'to-blue-600', 'text-white', 'shadow-md');
+                btn.classList.add('text-slate-600', 'hover:bg-slate-100');
+            });
+            const activeTab = document.getElementById(`tab-${key}`);
+            if (activeTab) {
+                activeTab.classList.add('bg-gradient-to-r', 'from-indigo-600', 'to-blue-600', 'text-white', 'shadow-md');
+                activeTab.classList.remove('text-slate-600', 'hover:bg-slate-100');
+            }
+
+            // Sinkronkan konten Tadabbur Al-Qur'an & kontrol khusus modul
+            syncQuranContentForModule(key);
+            ['sel', 'dna', 'mitosis'].forEach(k => {
+                document.getElementById(`ctrl-${k}`).classList.toggle('hidden', k !== key);
+            });
+            document.getElementById('dna-legend').classList.toggle('hidden', key !== 'dna');
+            document.getElementById('live-status-badge').classList.toggle('hidden', key === 'dna');
+
+            rebuildPins();
+            resetCameraView();
+        }
+
+        function rebuildPins() {
+            const layer = document.getElementById('pins-layer');
+            layer.innerHTML = '';
+            pinElements = {};
+
+            const pins = getActivePinsList();
+            pins.forEach((item, idx) => {
+                const pin = document.createElement('div');
+                pin.className = 'pin-marker';
+                pin.dataset.id = item.id;
+                pin.innerHTML = `
+                    <div class="pin-tooltip">${item.name}</div>
+                    <div class="pin-dot" style="background: ${item.color};">
+                        <span class="pin-num">${idx + 1}</span>
+                    </div>
+                `;
+                pin.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    if (quizMode) checkQuizAnswer(item);
+                    else selectPin(item, idx + 1);
+                });
+                layer.appendChild(pin);
+                pinElements[item.id] = pin;
+            });
+            updatePinDisplayMode();
+        }
+
+        function selectPin(item, displayNum) {
+            Object.keys(pinElements).forEach(k => pinElements[k].classList.toggle('active', k === item.id));
+
+            const targetPos = getPinWorldPosition(item);
+            cameraAnim.startPos.copy(camera.position);
+            cameraAnim.startTarget.copy(controls.target);
+            cameraAnim.endTarget.copy(targetPos);
+            cameraAnim.endPos.copy(targetPos).add(item.camOffset || new THREE.Vector3(2.2, 1.4, 4.6));
+            cameraAnim.progress = 0;
+            cameraAnim.active = true;
+
+            const badge = document.getElementById('info-badge');
+            badge.textContent = displayNum || item.number;
+            badge.style.background = item.color;
+            document.getElementById('info-category').textContent = item.category;
+            document.getElementById('info-title').textContent = item.name;
+            document.getElementById('info-desc').textContent = item.desc;
+            document.getElementById('info-fact').textContent = item.fact;
+
+            const card = document.getElementById('info-card');
+            card.classList.remove('opacity-0', 'translate-y-6', 'pointer-events-none');
+            card.classList.add('opacity-100', 'translate-y-0', 'pointer-events-auto');
+        }
+
+        function closeInfoCard() {
+            Object.keys(pinElements).forEach(k => pinElements[k].classList.remove('active'));
+            const card = document.getElementById('info-card');
+            card.classList.add('opacity-0', 'translate-y-6', 'pointer-events-none');
+            card.classList.remove('opacity-100', 'translate-y-0', 'pointer-events-auto');
+        }
+
+        function resetCameraView() {
+            closeInfoCard();
+            let pos = new THREE.Vector3(0, 2.8, 12.2);
+            let target = new THREE.Vector3(0, 0, 0);
+
+            if (currentModuleKey === 'sel') {
+                pos = (cellState.mode === 'bandingkan')
+                    ? new THREE.Vector3(0, 2.8, 13.4)
+                    : new THREE.Vector3(0, 2.2, 8.8);
+            } else if (currentModuleKey === 'dna') {
+                pos = new THREE.Vector3(0, 0.4, 12.6);
+            } else if (currentModuleKey === 'mitosis') {
+                pos = new THREE.Vector3(0, 1.8, 11.4);
+            }
+
+            cameraAnim.startPos.copy(camera.position);
+            cameraAnim.startTarget.copy(controls.target);
+            cameraAnim.endPos.copy(pos);
+            cameraAnim.endTarget.copy(target);
+            cameraAnim.progress = 0;
+            cameraAnim.active = true;
+        }
+
+        /**
+         * =====================================================================
+         * KONTROL GLOBAL, FULLSCREEN, & MODE KUIS CEPAT + KONFETI KANVAS
+         * =====================================================================
+         */
+        function toggleAnimation() {
+            isPlaying = !isPlaying;
+            document.getElementById('label-play-pause').textContent = isPlaying ? '⏸ Jeda' : '▶ Putar';
+        }
+
+        function togglePins() {
+            showPins = !showPins;
+            document.getElementById('label-pins').textContent = showPins ? 'Pin: ON' : 'Pin: OFF';
+            updatePinDisplayMode();
+        }
+
+        function updatePinDisplayMode() {
+            const pins = getActivePinsList();
+            pins.forEach((item, idx) => {
+                const el = pinElements[item.id];
+                if (!el) return;
+                const numSpan = el.querySelector('.pin-num');
+                const tooltip = el.querySelector('.pin-tooltip');
+                if (quizMode) {
+                    numSpan.textContent = '?';
+                    tooltip.style.display = 'none';
+                    el.style.display = 'block';
+                } else {
+                    numSpan.textContent = idx + 1;
+                    tooltip.style.display = '';
+                    el.style.display = showPins ? 'block' : 'none';
+                }
+            });
+        }
+
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(() => {
+                    showToast('Mode layar penuh tidak diizinkan pada jendela pratinjau ini.');
+                });
+            } else {
+                document.exitFullscreen();
+            }
+        }
+
+        function showToast(msg) {
+            const box = document.getElementById('toast-box');
+            box.textContent = msg;
+            box.classList.remove('opacity-0');
+            setTimeout(() => box.classList.add('opacity-0'), 2500);
+        }
+
+        function toggleQuizMode() {
+            quizMode = !quizMode;
+            const panel = document.getElementById('quiz-panel');
+            const badge = document.getElementById('live-status-badge');
+            const labelD = document.getElementById('quiz-label-desktop');
+            const labelM = document.getElementById('quiz-label-mobile');
+
+            if (quizMode) {
+                closeInfoCard();
+                closeQuranModal();
+                resetCameraView();
+                badge.classList.add('opacity-0', 'pointer-events-none');
+                if (labelD) labelD.textContent = 'Keluar Kuis';
+                if (labelM) labelM.textContent = 'Tutup';
+
+                quizQuestions = [...getActivePinsList()].sort(() => Math.random() - 0.5).slice(0, 6);
+                currentQuizIndex = 0;
+                quizScore = 0;
+
+                panel.classList.remove('opacity-0', '-translate-y-4', 'pointer-events-none');
+                panel.classList.add('opacity-100', 'translate-y-0', 'pointer-events-auto');
+                showQuizQuestion();
+            } else {
+                badge.classList.remove('opacity-0');
+                if (labelD) labelD.textContent = 'Mode Kuis';
+                if (labelM) labelM.textContent = 'Kuis';
+
+                panel.classList.add('opacity-0', '-translate-y-4', 'pointer-events-none');
+                panel.classList.remove('opacity-100', 'translate-y-0', 'pointer-events-auto');
+            }
+            updatePinDisplayMode();
+        }
+
+        function showQuizQuestion() {
+            quizAnswered = false;
+            const q = quizQuestions[currentQuizIndex];
+            document.getElementById('quiz-progress').textContent = `Soal ${currentQuizIndex + 1} / ${quizQuestions.length}`;
+            document.getElementById('quiz-score').textContent = quizScore;
+            document.getElementById('quiz-question').textContent = q.quiz;
+            document.getElementById('quiz-feedback').classList.add('hidden');
+            document.getElementById('btn-next-quiz').classList.add('hidden');
+        }
+
+        function checkQuizAnswer(clickedItem) {
+            if (quizAnswered) return;
+            const currentQ = quizQuestions[currentQuizIndex];
+            const feedback = document.getElementById('quiz-feedback');
+            const nextBtn = document.getElementById('btn-next-quiz');
+
+            feedback.classList.remove('hidden', 'bg-emerald-100', 'text-emerald-800', 'bg-rose-100', 'text-rose-800', 'animate-shake');
+
+            if (clickedItem.id === currentQ.id) {
+                quizAnswered = true;
+                quizScore += 20;
+                document.getElementById('quiz-score').textContent = quizScore;
+                feedback.classList.add('bg-emerald-100', 'text-emerald-800');
+                feedback.innerHTML = `🎉 <strong>Benar sekali!</strong> Itu adalah <strong>${currentQ.name}</strong>.`;
+                nextBtn.textContent = (currentQuizIndex === quizQuestions.length - 1) ? 'Lihat Hasil Akhir' : 'Soal Berikutnya →';
+                nextBtn.classList.remove('hidden');
+                launchConfetti();
+            } else {
+                feedback.classList.add('bg-rose-100', 'text-rose-800', 'animate-shake');
+                feedback.innerHTML = `😊 <strong>Kurang tepat!</strong> Yang kamu klik adalah <strong>${clickedItem.name}</strong>. Coba cari lagi!`;
+            }
+        }
+
+        function nextQuizQuestion() {
+            currentQuizIndex++;
+            if (currentQuizIndex >= quizQuestions.length) {
+                document.getElementById('quiz-progress').textContent = 'Kuis Selesai!';
+                document.getElementById('quiz-question').textContent = `Luar biasa! Total skor akhir adalah ${quizScore} dari ${quizQuestions.length * 20} poin! 🌟`;
+                const feedback = document.getElementById('quiz-feedback');
+                feedback.classList.remove('hidden', 'bg-rose-100', 'text-rose-800');
+                feedback.classList.add('bg-emerald-100', 'text-emerald-800');
+                feedback.textContent = 'Klik "Ulangi Kuis" untuk bermain lagi atau buka Tadabbur Al-Qur\'an bersama kelas.';
+
+                const nextBtn = document.getElementById('btn-next-quiz');
+                nextBtn.textContent = 'Ulangi Kuis ↻';
+                nextBtn.classList.remove('hidden');
+                currentQuizIndex = -1;
+                quizScore = 0;
+                quizQuestions = [...getActivePinsList()].sort(() => Math.random() - 0.5).slice(0, 6);
+                launchConfetti();
+            } else {
+                showQuizQuestion();
+            }
+        }
+
+        /**
+         * Sistem Konfeti Kanvas 2D
+         */
+        function initConfettiCanvas() {
+            const c = document.getElementById('confetti-canvas');
+            c.width = window.innerWidth;
+            c.height = window.innerHeight;
+            confettiCtx = c.getContext('2d');
+        }
+
+        function launchConfetti() {
+            const colors = ['#059669', '#d97706', '#4f46e5', '#0ea5e9', '#ec4899', '#ef4444'];
+            const originX = window.innerWidth / 2;
+            const originY = 140;
+            for (let i = 0; i < 65; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = 3 + Math.random() * 8;
+                confettiParticles.push({
+                    x: originX,
+                    y: originY,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed - 3,
+                    size: 6 + Math.random() * 5,
+                    color: colors[i % colors.length],
+                    rot: Math.random() * Math.PI * 2,
+                    vRot: (Math.random() - 0.5) * 0.25,
+                    life: 1.0
+                });
+            }
+        }
+
+        function updateConfetti() {
+            if (!confettiCtx) return;
+            const c = confettiCtx.canvas;
+            confettiCtx.clearRect(0, 0, c.width, c.height);
+            for (let i = confettiParticles.length - 1; i >= 0; i--) {
+                const p = confettiParticles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.24;
+                p.rot += p.vRot;
+                p.life -= 0.016;
+                if (p.life <= 0) {
+                    confettiParticles.splice(i, 1);
+                    continue;
+                }
+                confettiCtx.save();
+                confettiCtx.globalAlpha = p.life;
+                confettiCtx.translate(p.x, p.y);
+                confettiCtx.rotate(p.rot);
+                confettiCtx.fillStyle = p.color;
+                confettiCtx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.65);
+                confettiCtx.restore();
+            }
+        }
+
+        /**
+         * =====================================================================
+         * EVENT LISTENERS & PROYEKSI PIN 2D
+         * =====================================================================
+         */
+        function setupEventListeners() {
+            const handleResize = () => {
+                const c = document.getElementById('canvas-container');
+                if (!c) return;
+                camera.aspect = c.clientWidth / c.clientHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(c.clientWidth, c.clientHeight);
+                const cf = document.getElementById('confetti-canvas');
+                cf.width = window.innerWidth;
+                cf.height = window.innerHeight;
+            };
+            window.addEventListener('resize', handleResize);
+            document.addEventListener('fullscreenchange', () => setTimeout(handleResize, 120));
+
+            // Tutup modal dengan tombol Escape
+            window.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') closeQuranModal();
+            });
+
+            renderer.domElement.addEventListener('pointerdown', () => {
+                cameraAnim.active = false;
+            });
+
+            // Sliders Modul 1: Sel
+            document.getElementById('slider-cell-explode').addEventListener('input', (e) => {
+                const v = parseInt(e.target.value, 10);
+                cellState.targetExplode = v / 100;
+                document.getElementById('val-cell-explode').textContent = `${v}%`;
+            });
+            document.getElementById('slider-cell-xray').addEventListener('input', (e) => {
+                const v = parseInt(e.target.value, 10);
+                cellState.xray = v / 100;
+                document.getElementById('val-cell-xray').textContent = `${v}%`;
+                applyCellXRay();
+            });
+
+            // Sliders Modul 2: DNA
+            document.getElementById('slider-dna-speed').addEventListener('input', (e) => {
+                dnaState.speed = parseFloat(e.target.value);
+                document.getElementById('val-dna-speed').textContent = `${dnaState.speed.toFixed(1)}x`;
+            });
+            document.getElementById('slider-dna-unzip').addEventListener('input', (e) => {
+                const v = parseInt(e.target.value, 10);
+                dnaState.targetUnzip = v / 100;
+                document.getElementById('val-dna-unzip').textContent = `${v}%`;
+            });
+
+            // Slider Modul 3: Mitosis (0% .. 100% -> 0.0 .. 4.0)
+            document.getElementById('slider-mitosis').addEventListener('input', (e) => {
+                mitosisState.autoCycle = false;
+                document.getElementById('btn-mitosis-auto').textContent = '↻ Putar Siklus: OFF';
+                const pct = parseFloat(e.target.value);
+                mitosisState.phase = (pct / 100) * 4.0;
+                updateMitosisVisuals();
+            });
+        }
+
+        function updatePinsScreenPositions() {
+            const w = window.innerWidth;
+            const h = window.innerHeight;
+            const v = new THREE.Vector3();
+
+            getActivePinsList().forEach(item => {
+                const el = pinElements[item.id];
+                if (!el) return;
+                if (!quizMode && !showPins) return;
+
+                v.copy(getPinWorldPosition(item));
+                v.project(camera);
+
+                if (v.z > 1) {
+                    el.style.opacity = '0';
+                    el.style.pointerEvents = 'none';
+                    return;
+                }
+
+                const x = Math.min(w - 22, Math.max(22, (v.x * 0.5 + 0.5) * w));
+                const y = Math.min(h - 22, Math.max(22, (-v.y * 0.5 + 0.5) * h));
+                el.style.left = `${x}px`;
+                el.style.top = `${y}px`;
+                el.style.opacity = '1';
+                el.style.pointerEvents = 'auto';
+            });
+        }
+
+        /**
+         * =====================================================================
+         * LOOP ANIMASI UTAMA (60 FPS)
+         * =====================================================================
+         */
+        function animate() {
+            requestAnimationFrame(animate);
+            const delta = Math.min(clock.getDelta(), 0.05);
+            if (isPlaying) animTime += delta;
+
+            // --- ANIMASI MODUL 1: SEL HEWAN VS TUMBUHAN ---
+            if (currentModuleKey === 'sel') {
+                cellState.explode += (cellState.targetExplode - cellState.explode) * 0.1;
+                cellState.explodables.forEach((ex, idx) => {
+                    const floatY = isPlaying ? Math.sin(animTime * 1.4 + idx) * 0.04 : 0;
+                    ex.group.position.copy(ex.basePos)
+                        .addScaledVector(ex.dir, ex.dist * cellState.explode);
+                    ex.group.position.y += floatY;
+                });
+                if (isPlaying) {
+                    if (cellState.animalGroup) cellState.animalGroup.rotation.y += delta * 0.18;
+                    if (cellState.plantGroup) cellState.plantGroup.rotation.y += delta * 0.18;
+                }
+            }
+
+            // --- ANIMASI MODUL 2: STRUKTUR DNA ---
+            if (currentModuleKey === 'dna' && dnaState.helixGroup) {
+                const prevUnzip = dnaState.unzip;
+                dnaState.unzip += (dnaState.targetUnzip - dnaState.unzip) * 0.1;
+                if (Math.abs(dnaState.unzip - prevUnzip) > 0.0005) {
+                    updateDNAGeometry();
+                }
+                if (isPlaying) {
+                    dnaState.helixGroup.rotation.y += delta * 0.55 * dnaState.speed;
+                }
+            }
+
+            // --- ANIMASI MODUL 3: PEMBELAHAN MITOSIS ---
+            if (currentModuleKey === 'mitosis') {
+                if (isPlaying && mitosisState.autoCycle) {
+                    mitosisState.phase = (mitosisState.phase + delta * 0.35) % 4.02;
+                    document.getElementById('slider-mitosis').value = Math.min(100, (mitosisState.phase / 4) * 100).toFixed(1);
+                    updateMitosisVisuals();
+                }
+                if (isPlaying && mitosisState.chromatinGroup && mitosisState.chromatinGroup.visible) {
+                    mitosisState.chromatinGroup.rotation.y += delta * 0.35;
+                }
+            }
+
+            // Transisi Kamera Halus
+            if (cameraAnim.active) {
+                cameraAnim.progress += 0.05;
+                const ease = 1 - Math.pow(1 - Math.min(cameraAnim.progress, 1), 3);
+                camera.position.lerpVectors(cameraAnim.startPos, cameraAnim.endPos, ease);
+                controls.target.lerpVectors(cameraAnim.startTarget, cameraAnim.endTarget, ease);
+                if (cameraAnim.progress >= 1) cameraAnim.active = false;
+            }
+
+            controls.update();
+            renderer.render(scene, camera);
+            updatePinsScreenPositions();
+            updateConfetti();
+        }
+    </script>
+    <script src="assets/lab-shared-smp.js"></script>
+</body>
+</html>

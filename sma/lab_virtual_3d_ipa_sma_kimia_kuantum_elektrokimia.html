@@ -1,0 +1,2033 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Lab Virtual 3D IPA SMA — Seri 2: Kimia Kuantum &amp; Elektrokimia (Integrasi Al-Qur'an)</title>
+    <meta name="description" content="Lab Virtual 3D Interaktif Kimia SMA/MA: Orbital Atom (s, p, d), Geometri VSEPR & Hibridisasi (sp–sp3d2), dan Sel Volta Zn-Cu dengan integrasi nilai Al-Qur'an.">
+    <meta name="theme-color" content="#2563eb">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <style>
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: radial-gradient(circle at 50% 35%, #162447 0%, #0b1224 62%, #060a16 100%);
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+        #pins-layer {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 15;
+            overflow: hidden;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 255, 255, 0.72);
+            box-shadow: 0 10px 30px -8px rgba(15, 23, 42, 0.35);
+        }
+        .glass-dark {
+            background: rgba(15, 23, 42, 0.84);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(148, 163, 184, 0.25);
+            box-shadow: 0 12px 32px -8px rgba(2, 6, 23, 0.55);
+        }
+        .font-amiri {
+            font-family: 'Amiri', serif;
+        }
+        .pin-marker {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            pointer-events: auto;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            z-index: 20;
+            transition: opacity 0.2s ease;
+        }
+        .pin-dot {
+            width: 30px;
+            height: 30px;
+            border-radius: 9999px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 800;
+            color: #ffffff;
+            background: linear-gradient(135deg, #2563eb, #06b6d4);
+            border: 2.5px solid #ffffff;
+            box-shadow: 0 6px 16px rgba(37, 99, 235, 0.5);
+        }
+        .pin-marker.quiz-pin .pin-dot {
+            background: linear-gradient(135deg, #f59e0b, #ea580c);
+            box-shadow: 0 6px 16px rgba(245, 158, 11, 0.55);
+        }
+        .pin-marker.correct-pin .pin-dot {
+            background: linear-gradient(135deg, #10b981, #059669);
+            box-shadow: 0 6px 16px rgba(16, 185, 129, 0.55);
+        }
+        .pin-label {
+            background: rgba(15, 23, 42, 0.86);
+            color: #f8fafc;
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            padding: 3px 9px;
+            border-radius: 9999px;
+            font-size: 11px;
+            font-weight: 700;
+            white-space: nowrap;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+            backdrop-filter: blur(8px);
+        }
+        .sub-pill {
+            transition: all 0.18s ease;
+        }
+        .sub-pill.active-pill {
+            background: linear-gradient(135deg, #2563eb, #0ea5e9);
+            color: #ffffff;
+            border-color: rgba(255, 255, 255, 0.5);
+            box-shadow: 0 4px 14px rgba(37, 99, 235, 0.45);
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+    <link rel="stylesheet" href="assets/lab-ui-sma.css">
+</head>
+<body class="text-slate-800 antialiased">
+
+    <!-- 3D Viewport & Projected Pins -->
+    <div id="canvas-container"></div>
+    <div id="pins-layer"></div>
+
+    <!-- Floating Header -->
+    <header class="fixed top-2.5 sm:top-3.5 left-2.5 sm:left-4 right-2.5 sm:right-4 z-30 pointer-events-none">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+            <!-- Brand Card -->
+            <div class="glass-card pointer-events-auto rounded-2xl px-3 py-2 flex items-center gap-2.5">
+                <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-blue-600 to-cyan-500 text-white flex items-center justify-center shadow-md shrink-0 text-base sm:text-lg">
+                    ⚛️
+                </div>
+                <div class="leading-tight">
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded-md bg-blue-100 text-blue-700">Kimia SMA/MA</span>
+                        <span class="hidden sm:inline text-[10px] font-bold text-slate-500">Seri 2 • Kelas X–XII</span>
+                    </div>
+                    <h1 class="text-xs sm:text-sm font-extrabold text-slate-900 tracking-tight">Kimia Kuantum &amp; Elektrokimia</h1>
+                </div>
+            </div>
+
+            <!-- Module Tabs -->
+            <nav class="glass-card pointer-events-auto rounded-2xl p-1 flex items-center gap-1 overflow-x-auto no-scrollbar max-w-full">
+                <button id="tab-orbital" type="button" onclick="switchModule('orbital')" class="module-tab px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-extrabold transition-all whitespace-nowrap flex items-center gap-1.5 bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-md">
+                    <span>🌀</span><span>Orbital Atom</span>
+                </button>
+                <button id="tab-vsepr" type="button" onclick="switchModule('vsepr')" class="module-tab px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-extrabold transition-all whitespace-nowrap flex items-center gap-1.5 text-slate-700 hover:bg-slate-200/70">
+                    <span>🧬</span><span>VSEPR &amp; Hibridisasi</span>
+                </button>
+                <button id="tab-volta" type="button" onclick="switchModule('volta')" class="module-tab px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-extrabold transition-all whitespace-nowrap flex items-center gap-1.5 text-slate-700 hover:bg-slate-200/70">
+                    <span>⚡</span><span>Sel Volta Zn–Cu</span>
+                </button>
+            </nav>
+
+            <!-- Desktop Actions -->
+            <div class="hidden lg:flex items-center gap-2 pointer-events-auto">
+                <button id="btn-quran-header" type="button" onclick="openQuranModal()" title="Tadabbur Al-Qur'an" class="bg-emerald-600 hover:bg-emerald-500 text-white shadow-md active:scale-95 transition-all rounded-2xl px-3.5 py-2.5 text-xs font-extrabold flex items-center gap-1.5">
+                    <span>📖</span><span>Ayat &amp; Tadabbur</span>
+                </button>
+                <button id="btn-quiz-desktop" type="button" onclick="toggleQuizMode()" title="Mode Kuis Interaktif (Tombol K)" class="bg-amber-500 hover:bg-amber-400 text-white shadow-md active:scale-95 transition-all rounded-2xl px-3.5 py-2.5 text-xs font-extrabold flex items-center gap-1.5">
+                    <span>🎯</span><span>Mode Kuis</span>
+                </button>
+                <button type="button" onclick="toggleFullscreen()" title="Layar Penuh (Tombol F)" class="bg-white/85 backdrop-blur-md shadow-sm hover:brightness-105 active:scale-95 transition-all rounded-2xl p-2.5 text-slate-700 flex items-center justify-center">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.3">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Live Status Badge -->
+    <div id="live-status-badge" class="fixed left-3 sm:left-5 top-20 z-20 pointer-events-auto transition-all duration-300">
+        <div class="glass-dark text-white rounded-2xl px-3.5 py-2.5 flex items-center gap-2.5 max-w-[92vw] sm:max-w-md">
+            <span id="status-dot" class="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-pulse shrink-0"></span>
+            <div class="leading-tight">
+                <div id="status-kicker" class="text-[10px] font-bold uppercase tracking-wider text-cyan-300">Bilangan Kuantum</div>
+                <div id="status-value" class="text-xs sm:text-sm font-extrabold text-white">Orbital 1s • (n=1, l=0, m=0)</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quran Pill Banner -->
+    <button id="quran-pill-banner" type="button" onclick="openQuranModal()" class="fixed right-3 sm:right-5 top-20 z-20 glass-dark hover:border-emerald-400/70 text-white rounded-2xl px-3.5 py-2 flex items-center gap-2 transition-all duration-300 active:scale-95 group max-w-[230px] sm:max-w-xs text-left">
+        <span class="w-7 h-7 rounded-xl bg-emerald-500/25 border border-emerald-400/40 flex items-center justify-center text-sm shrink-0">📖</span>
+        <div class="leading-tight overflow-hidden">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-300">Integrasi Al-Qur'an</div>
+            <div id="quran-pill-ref" class="text-xs font-extrabold text-white truncate">QS. Saba' [34]: 3</div>
+        </div>
+    </button>
+
+    <!-- Quiz Panel -->
+    <aside id="quiz-panel" class="fixed top-20 right-5 z-40 w-[92vw] sm:w-96 glass-card rounded-3xl p-4 sm:p-5 opacity-0 pointer-events-none transition-all duration-300">
+        <div class="flex items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-2">
+                <span class="w-7 h-7 rounded-xl bg-amber-500 text-white flex items-center justify-center text-sm font-extrabold shadow-sm">?</span>
+                <div>
+                    <div id="quiz-progress" class="text-[11px] font-extrabold uppercase tracking-wider text-amber-600">Soal 1 / 5</div>
+                    <div class="text-[10px] font-semibold text-slate-500">Klik pin (?) pada objek 3D</div>
+                </div>
+            </div>
+            <div class="flex items-center gap-1.5">
+                <span id="quiz-score" class="px-2.5 py-1 rounded-xl bg-blue-600 text-white text-xs font-extrabold">Skor: 0</span>
+                <button type="button" onclick="toggleQuizMode(false)" class="w-7 h-7 rounded-xl bg-slate-200/80 hover:bg-slate-300 text-slate-700 font-bold text-xs flex items-center justify-center">✕</button>
+            </div>
+        </div>
+        <p id="quiz-question" class="text-sm font-bold text-slate-800 leading-snug mb-3">Klik pin yang menunjukkan bagian yang ditanyakan!</p>
+        <div id="quiz-feedback" class="hidden rounded-2xl p-3 text-xs font-semibold mb-3 border"></div>
+        <div class="flex items-center justify-between gap-2">
+            <button id="btn-next-quiz" type="button" onclick="nextQuizQuestion()" class="hidden w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 hover:brightness-110 text-white text-xs font-extrabold shadow-md transition-all active:scale-95">
+                Lanjut Soal Berikutnya →
+            </button>
+        </div>
+    </aside>
+
+    <!-- Info Card -->
+    <aside id="info-card" class="fixed left-3 sm:left-5 bottom-24 sm:bottom-24 z-30 w-[calc(100vw-1.5rem)] sm:w-96 glass-card rounded-3xl p-4 sm:p-5 opacity-0 pointer-events-none translate-y-3 transition-all duration-300">
+        <div class="flex items-start justify-between gap-2 mb-2">
+            <div class="flex flex-wrap items-center gap-1.5">
+                <span id="info-badge" class="px-2.5 py-0.5 rounded-full bg-blue-600 text-white text-[10px] font-extrabold uppercase tracking-wider">Pin 1</span>
+                <span id="info-nickname" class="px-2 py-0.5 rounded-full bg-cyan-100 text-cyan-800 text-[10px] font-extrabold">Konsep Kunci</span>
+            </div>
+            <button type="button" onclick="closeInfoCard()" class="w-7 h-7 rounded-xl bg-slate-200/80 hover:bg-slate-300 text-slate-700 font-bold text-xs flex items-center justify-center shrink-0">✕</button>
+        </div>
+        <h3 id="info-title" class="text-base font-extrabold text-slate-900 mb-1.5">Judul Bagian</h3>
+        <p id="info-desc" class="text-xs sm:text-sm text-slate-700 leading-relaxed mb-3">Deskripsi ilmiah mendalam.</p>
+        <div class="rounded-2xl bg-blue-50/90 border border-blue-200/80 p-3">
+            <div class="text-[10px] font-extrabold uppercase tracking-wider text-blue-700 mb-0.5">💡 Fakta Kimia &amp; Rumus</div>
+            <p id="info-fact" class="text-xs text-slate-700 font-medium leading-relaxed"></p>
+        </div>
+    </aside>
+
+    <!-- Quran Tadabbur Modal -->
+    <div id="quran-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 backdrop-blur-md p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-emerald-100 relative max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between gap-3 mb-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center text-lg shadow-md">📖</div>
+                    <div>
+                        <div class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-600">Integrasi Al-Qur'an &amp; Sains</div>
+                        <span id="quran-surah-badge" class="text-sm font-extrabold text-slate-900">QS. Saba' [34]: 3</span>
+                    </div>
+                </div>
+                <button type="button" onclick="closeQuranModal()" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-sm flex items-center justify-center">✕</button>
+            </div>
+            <div class="rounded-2xl bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-200/70 p-4 sm:p-5 mb-4">
+                <p id="quran-arabic" dir="rtl" class="font-amiri text-2xl sm:text-[26px] leading-[2.1] text-right text-slate-900 font-bold"></p>
+            </div>
+            <div class="mb-4">
+                <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">Terjemahan</div>
+                <p id="quran-translation" class="text-xs sm:text-sm text-slate-700 italic leading-relaxed"></p>
+            </div>
+            <div class="rounded-2xl bg-blue-50/80 border border-blue-200/70 p-4">
+                <div class="text-[11px] font-extrabold uppercase tracking-wider text-blue-700 mb-1">✨ Tadabbur Ilmiah Kimia</div>
+                <p id="quran-tadabbur" class="text-xs sm:text-sm text-slate-700 leading-relaxed"></p>
+            </div>
+            <div class="mt-4 flex justify-end">
+                <button type="button" onclick="closeQuranModal()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold shadow-sm transition-all">Tutup &amp; Lanjut Eksplorasi</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="lab-toast" class="fixed bottom-24 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-2xl bg-slate-900/90 text-white text-xs font-bold shadow-xl border border-white/15 opacity-0 pointer-events-none transition-all duration-300"></div>
+
+    <!-- Bottom Footer Control Bar -->
+    <footer class="fixed bottom-2.5 sm:bottom-4 left-2.5 sm:left-4 right-2.5 sm:right-4 z-30 pointer-events-none">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+            <!-- Module-Specific Controls -->
+            <div id="module-controls" class="glass-dark pointer-events-auto rounded-2xl px-2.5 py-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full">
+                <!-- Populated dynamically per module -->
+            </div>
+
+            <!-- Global Playback & Utility Controls -->
+            <div class="glass-card pointer-events-auto rounded-2xl p-1.5 flex items-center gap-1.5 shrink-0">
+                <button id="btn-play-pause" type="button" onclick="toggleAnimation()" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold flex items-center gap-1.5 transition-all active:scale-95">
+                    <span id="play-icon">⏸</span><span id="play-label">Jeda</span>
+                </button>
+                <button id="btn-toggle-pins" type="button" onclick="togglePins()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold flex items-center gap-1 transition-all active:scale-95">
+                    <span>📍</span><span id="pins-label">Pin: ON</span>
+                </button>
+                <button type="button" onclick="resetCameraView()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold flex items-center gap-1 transition-all active:scale-95">
+                    <span>🔄</span><span class="hidden sm:inline">Reset</span>
+                </button>
+                <button type="button" onclick="toggleQuizMode()" class="lg:hidden px-2.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-white text-xs font-extrabold flex items-center gap-1 transition-all active:scale-95">
+                    <span>🎯</span><span>Kuis</span>
+                </button>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+    (function () {
+        'use strict';
+
+        // =====================================================================
+        // MODULE DATA & EDUCATIONAL CONTENT
+        // =====================================================================
+        const ORBITAL_PRESETS = {
+            '1s': {
+                label: '1s (1,0,0)',
+                name: 'Orbital 1s',
+                quantum: 'n=1, l=0, m=0',
+                shape: 'Simetri Bola (Sferis)',
+                nodes: '0 bidang nodal',
+                desc: 'Orbital dengan energi terendah, berbentuk bola simetris di sekitar inti atom.'
+            },
+            '2px': {
+                label: '2px (2,1,+1)',
+                name: 'Orbital 2px',
+                quantum: 'n=2, l=1, m=+1',
+                shape: 'Dumbbell Sumbu X',
+                nodes: '1 bidang nodal (bidang YZ)',
+                desc: 'Dua lobus simetris berlawanan fase (+ψ dan −ψ) di sepanjang sumbu X.'
+            },
+            '2py': {
+                label: '2py (2,1,-1)',
+                name: 'Orbital 2py',
+                quantum: 'n=2, l=1, m=-1',
+                shape: 'Dumbbell Sumbu Y',
+                nodes: '1 bidang nodal (bidang XZ)',
+                desc: 'Dua lobus simetris berlawanan fase di sepanjang sumbu Y.'
+            },
+            '2pz': {
+                label: '2pz (2,1,0)',
+                name: 'Orbital 2pz',
+                quantum: 'n=2, l=1, m=0',
+                shape: 'Dumbbell Sumbu Z',
+                nodes: '1 bidang nodal (bidang XY)',
+                desc: 'Dua lobus simetris berlawanan fase di sepanjang sumbu Z vertikal.'
+            },
+            '3dz2': {
+                label: '3dz² (3,2,0)',
+                name: 'Orbital 3dz²',
+                quantum: 'n=3, l=2, m=0',
+                shape: 'Dumbbell Z + Cincin Torus',
+                nodes: '2 permukaan kerucut nodal',
+                desc: 'Dua lobus utama pada sumbu Z dikelilingi cincin elektron (torus) pada bidang XY.'
+            },
+            '3dxy': {
+                label: '3dxy (3,2,-2)',
+                name: 'Orbital 3dxy',
+                quantum: 'n=3, l=2, m=-2',
+                shape: 'Daun Semanggi (4 Lobus)',
+                nodes: '2 bidang nodal (XZ dan YZ)',
+                desc: 'Empat lobus berfase selang-seling di antara sumbu X dan Y pada bidang XY.'
+            }
+        };
+
+        const VSEPR_PRESETS = {
+            'BeCl2': {
+                formula: 'BeCl₂',
+                name: 'Berilium Klorida',
+                geometry: 'Linear',
+                hybrid: 'sp',
+                angle: '180°',
+                type: 'AX₂',
+                center: { symbol: 'Be', color: 0x10b981, radius: 0.56 },
+                ligand: { symbol: 'Cl', color: 0x38bdf8, radius: 0.44 },
+                bondLen: 2.35,
+                vectors: [
+                    [1, 0, 0],
+                    [-1, 0, 0]
+                ],
+                anglePair: [0, 1],
+                edges: []
+            },
+            'BF3': {
+                formula: 'BF₃',
+                name: 'Boron Trifluorida',
+                geometry: 'Trigonal Planar',
+                hybrid: 'sp²',
+                angle: '120°',
+                type: 'AX₃',
+                center: { symbol: 'B', color: 0xf43f5e, radius: 0.56 },
+                ligand: { symbol: 'F', color: 0x22c55e, radius: 0.42 },
+                bondLen: 2.25,
+                vectors: [
+                    [0, 1, 0],
+                    [Math.sin(2 * Math.PI / 3), Math.cos(2 * Math.PI / 3), 0],
+                    [Math.sin(4 * Math.PI / 3), Math.cos(4 * Math.PI / 3), 0]
+                ],
+                anglePair: [0, 1],
+                edges: [[0, 1], [1, 2], [2, 0]]
+            },
+            'CH4': {
+                formula: 'CH₄',
+                name: 'Metana',
+                geometry: 'Tetrahedral',
+                hybrid: 'sp³',
+                angle: '109,5°',
+                type: 'AX₄',
+                center: { symbol: 'C', color: 0x475569, radius: 0.58 },
+                ligand: { symbol: 'H', color: 0xf8fafc, radius: 0.36 },
+                bondLen: 2.2,
+                vectors: [
+                    [1, 1, 1],
+                    [1, -1, -1],
+                    [-1, 1, -1],
+                    [-1, -1, 1]
+                ],
+                anglePair: [0, 1],
+                edges: [[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3]]
+            },
+            'PCl5': {
+                formula: 'PCl₅',
+                name: 'Fosfor Pentaklorida',
+                geometry: 'Trigonal Bipiramida',
+                hybrid: 'sp³d',
+                angle: '90° / 120°',
+                type: 'AX₅',
+                center: { symbol: 'P', color: 0xf97316, radius: 0.6 },
+                ligand: { symbol: 'Cl', color: 0x22d3ee, radius: 0.42 },
+                bondLen: 2.35,
+                vectors: [
+                    [0, 1, 0],
+                    [0, -1, 0],
+                    [1, 0, 0],
+                    [-0.5, 0, Math.sqrt(3) / 2],
+                    [-0.5, 0, -Math.sqrt(3) / 2]
+                ],
+                anglePair: [0, 2],
+                edges: [
+                    [2, 3], [3, 4], [4, 2],
+                    [0, 2], [0, 3], [0, 4],
+                    [1, 2], [1, 3], [1, 4]
+                ]
+            },
+            'SF6': {
+                formula: 'SF₆',
+                name: 'Belerang Heksafluorida',
+                geometry: 'Oktahedral',
+                hybrid: 'sp³d²',
+                angle: '90°',
+                type: 'AX₆',
+                center: { symbol: 'S', color: 0xeab308, radius: 0.62 },
+                ligand: { symbol: 'F', color: 0x34d399, radius: 0.41 },
+                bondLen: 2.3,
+                vectors: [
+                    [0, 1, 0],
+                    [0, -1, 0],
+                    [1, 0, 0],
+                    [-1, 0, 0],
+                    [0, 0, 1],
+                    [0, 0, -1]
+                ],
+                anglePair: [0, 2],
+                edges: [
+                    [2, 4], [4, 3], [3, 5], [5, 2],
+                    [0, 2], [0, 3], [0, 4], [0, 5],
+                    [1, 2], [1, 3], [1, 4], [1, 5]
+                ]
+            }
+        };
+
+        const MODULE_CONTENT = {
+            orbital: {
+                title: 'Orbital Atom (s, p, d)',
+                cameraPos: [5.8, 4.4, 6.2],
+                target: [0, 0, 0],
+                quran: {
+                    ref: "QS. Saba' [34]: 3",
+                    arabic: "لَا يَعْزُبُ عَنْهُ مِثْقَالُ ذَرَّةٍ فِي السَّمَاوَاتِ وَلَا فِي الْأَرْضِ وَلَا أَصْغَرُ مِنْ ذَٰلِكَ وَلَا أَكْبَرُ إِلَّا فِي كِتَابٍ مُبِينٍ",
+                    translation: "\"Tidak ada yang tersembunyi dari-Nya sekalipun seberat zarrah (atom) di langit maupun di bumi, tidak pula yang lebih kecil daripada itu dan tidak pula yang lebih besar, melainkan semuanya tercatat dalam Kitab yang nyata (Lauh Mahfuzh).\" (QS. Saba' [34]: 3)",
+                    tadabbur: "Dalam mekanika kuantum, elektron tidak mengorbit pada lintasan pasti, melainkan berada dalam awan probabilitas |ψ|² yang jauh lebih kecil daripada atom (zarrah). Keteraturan bilangan kuantum (n, l, m) menunjukkan ilmu Allah meliputi hingga partikel subatomik terkecil."
+                },
+                pins: [
+                    {
+                        id: 'nuc',
+                        badge: 'Pin 1 • Nukleus',
+                        nickname: 'Pusat Massa Atom',
+                        title: 'Inti Atom (Proton & Neutron)',
+                        pos: [0, 0.35, 0],
+                        desc: 'Inti atom bermuatan positif terletak di titik asal (0,0,0) koordinat Kartesius. Gaya tarik elektrostatik inti menahan awan elektron tetap berada di sekitar atom.',
+                        fact: 'Diameter inti atom sekitar 10⁻¹⁵ m, atau 100.000 kali lebih kecil daripada diameter awan orbital atom (~10⁻¹⁰ m).',
+                        quizPrompt: 'Manakah bagian pusat bermuatan positif yang berada di titik asal (0,0,0) tempat gaya tarik elektrostatik berasal?'
+                    },
+                    {
+                        id: 'pos-lobe',
+                        badge: 'Pin 2 • Fase +ψ',
+                        nickname: 'Lobus Positif (Cyan)',
+                        title: 'Lobus Fungsi Gelombang Positif (+ψ)',
+                        pos: [1.55, 0.55, 0.3],
+                        desc: 'Lobus berwarna cyan merepresentasikan daerah ruang dengan nilai fungsi gelombang positif (+ψ) dan peluang menemukan elektron sebesar ~90%.',
+                        fact: 'Tanda (+ψ) dan (−ψ) bukan muatan listrik, melainkan fase gelombang yang menentukan ikatan kovalen konstruktif saat dua orbital bertumpang tindih.',
+                        quizPrompt: 'Manakah lobus berwarna cyan yang menunjukkan daerah ruang dengan fase fungsi gelombang positif (+ψ)?'
+                    },
+                    {
+                        id: 'neg-lobe',
+                        badge: 'Pin 3 • Fase −ψ',
+                        nickname: 'Lobus Negatif / Nodal',
+                        title: 'Lobus Fase Negatif (−ψ) & Bidang Nodal',
+                        pos: [-1.55, -0.35, 0.3],
+                        desc: 'Pada orbital p dan d, terdapat lobus berfase negatif (−ψ, magenta/amber) yang dipisahkan dari lobus positif oleh bidang nodal tempat probabilitas elektron bernilai nol.',
+                        fact: 'Jumlah bidang nodal sudut sama dengan bilangan kuantum azimut l (s: 0, p: 1, d: 2).',
+                        quizPrompt: 'Manakah bagian yang menggambarkan lobus berfase negatif (−ψ) yang dipisahkan oleh bidang nodal?'
+                    },
+                    {
+                        id: 'cloud',
+                        badge: 'Pin 4 • Awan |ψ|²',
+                        nickname: 'Distribusi Probabilitas',
+                        title: 'Awan Probabilitas Elektron (|ψ|²)',
+                        pos: [0.3, 1.95, 1.2],
+                        desc: 'Titik-titik bercahaya menggambarkan kerapatan probabilitas |ψ|² dari persamaan Schrödinger. Semakin rapat titik, semakin besar peluang menemukan elektron di lokasi tersebut.',
+                        fact: 'Prinsip Ketidakpastian Heisenberg menyatakan posisi dan momentum elektron tidak dapat ditentukan bersamaan secara eksak.',
+                        quizPrompt: 'Manakah representasi titik-titik bercahaya yang menunjukkan kerapatan probabilitas |ψ|² menemukan elektron?'
+                    },
+                    {
+                        id: 'axes',
+                        badge: 'Pin 5 • Kuantum',
+                        nickname: 'Orientasi Ruang (n, l, m)',
+                        title: 'Bilangan Kuantum (n, l, m) & Sumbu 3D',
+                        pos: [0.15, 2.75, 0],
+                        desc: 'Bilangan kuantum utama (n) menentukan tingkat energi & ukuran, azimut (l) menentukan bentuk (s, p, d), dan magnetik (m) menentukan orientasi ruang terhadap sumbu X, Y, Z.',
+                        fact: 'Subkulit s (l=0) punya 1 orbital, subkulit p (l=1) punya 3 orbital (px, py, pz), dan subkulit d (l=2) punya 5 orbital.',
+                        quizPrompt: 'Manakah penunjuk orientasi ruang 3D yang ditentukan oleh bilangan kuantum magnetik (m)?'
+                    }
+                ]
+            },
+            vsepr: {
+                title: 'Geometri VSEPR & Hibridisasi',
+                cameraPos: [5.4, 3.8, 5.8],
+                target: [0, 0, 0],
+                quran: {
+                    ref: "QS. Al-Mulk [67]: 3",
+                    arabic: "مَا تَرَىٰ فِي خَلْقِ الرَّحْمَٰنِ مِنْ تَفَاوُتٍ ۖ فَارْجِعِ الْبَصَرَ هَلْ تَرَىٰ مِنْ فُطُورٍ",
+                    translation: "\"Kamu sekali-kali tidak melihat pada ciptaan Tuhan Yang Maha Pemurah sesuatu yang tidak seimbang. Maka lihatlah berulang-ulang, adakah kamu lihat sesuatu yang tidak seimbang?\" (QS. Al-Mulk [67]: 3)",
+                    tadabbur: "Teori VSEPR memperlihatkan bahwa pasangan elektron otomatis mengatur diri pada sudut ikatan paling simetris dan stabil (180°, 120°, 109,5°, 90°). Presisi geometri molekuler ini mencerminkan kesempurnaan keseimbangan ciptaan Allah tanpa celah sedikit pun."
+                },
+                pins: [
+                    {
+                        id: 'center-atom',
+                        badge: 'Pin 1 • Atom Pusat',
+                        nickname: 'Pusat Hibridisasi',
+                        title: 'Atom Pusat & Orbital Hibrida',
+                        pos: [0, 0.55, 0],
+                        desc: 'Atom pusat mengalami pencampuran (hibridisasi) orbital atom s, p, dan d membentuk orbital hibrida (sp, sp², sp³, sp³d, sp³d²) dengan energi setara dan arah ruang tertentu.',
+                        fact: 'Jumlah domain elektron di sekitar atom pusat langsung menentukan jenis hibridisasi: 2→sp, 3→sp², 4→sp³, 5→sp³d, 6→sp³d².',
+                        quizPrompt: 'Manakah atom pusat tempat terjadinya pencampuran orbital hibrida (sp hingga sp³d²)?'
+                    },
+                    {
+                        id: 'ligand',
+                        badge: 'Pin 2 • Atom Ligan',
+                        nickname: 'Domain Ikatan',
+                        title: 'Atom Terikat (Ligan / PEI)',
+                        pos: [1.75, 0.9, 0.8],
+                        desc: 'Atom-atom terminal yang berikatan kovalen dengan atom pusat membentuk Pasangan Elektron Ikatan (PEI). Setiap domain saling tolak-menolak agar jaraknya maksimal.',
+                        fact: 'Pada tipe molekul AXₙ tanpa pasangan elektron bebas (PEB), geometri molekul identik dengan geometri domain elektronnya.',
+                        quizPrompt: 'Manakah atom terminal yang terikat pada atom pusat membentuk Pasangan Elektron Ikatan (PEI)?'
+                    },
+                    {
+                        id: 'bond',
+                        badge: 'Pin 3 • Ikatan σ',
+                        nickname: 'Tumpang Tindih Orbital',
+                        title: 'Ikatan Kovalen Sigma (σ)',
+                        pos: [0.95, 0.45, 0.4],
+                        desc: 'Silinder ikatan menunjukkan ikatan kovalen sigma (σ) yang terbentuk dari tumpang tindih ujung-ke-ujung antara orbital hibrida atom pusat dan orbital atom ligan.',
+                        fact: 'Ikatan sigma memiliki simetri silinder sepanjang sumbu inti sehingga memungkinkan rotasi bebas pada ikatan tunggal.',
+                        quizPrompt: 'Manakah silinder yang merepresentasikan ikatan kovalen sigma (σ) hasil tumpang tindih orbital?'
+                    },
+                    {
+                        id: 'angle',
+                        badge: 'Pin 4 • Sudut VSEPR',
+                        nickname: 'Tolakan Minimum',
+                        title: 'Sudut Ikatan & Teori VSEPR',
+                        pos: [0.85, 1.35, -0.35],
+                        desc: 'Busur bercahaya menunjukkan sudut ikatan ideal hasil tolakan minimum antarpasangan elektron kulit valensi (Valence Shell Electron Pair Repulsion).',
+                        fact: 'Sudut ideal: Linear 180°, Trigonal Planar 120°, Tetrahedral 109,5°, Trigonal Bipiramida 90°/120°, Oktahedral 90°.',
+                        quizPrompt: 'Manakah indikator busur bercahaya yang menunjukkan besar sudut ikatan ideal menurut teori VSEPR?'
+                    },
+                    {
+                        id: 'poly',
+                        badge: 'Pin 5 • Kerangka 3D',
+                        nickname: 'Simetri Polihedron',
+                        title: 'Geometri Ruang 3D Molekul',
+                        pos: [-1.45, -1.05, 0.9],
+                        desc: 'Garis kerangka tipis memperlihatkan bangun ruang 3D (segitiga, tetrahedron, bipiramida, atau oktahedron) yang dibentuk oleh posisi simetris atom-atom luar.',
+                        fact: 'Bentuk 3D molekul menentukan kepolaran (momen dipol), titik didih, kelarutan, dan sifat reaktivitas senyawa.',
+                        quizPrompt: 'Manakah area kerangka bangun ruang 3D yang menegaskan bentuk simetri molekul?'
+                    }
+                ]
+            },
+            volta: {
+                title: 'Sel Volta / Galvani (Zn–Cu)',
+                cameraPos: [0.4, 3.8, 8.6],
+                target: [0, 0.6, 0],
+                quran: {
+                    ref: "QS. Al-Hadid [57]: 25",
+                    arabic: "وَأَنْزَلْنَا الْحَدِيدَ فِيهِ بَأْسٌ شَدِيدٌ وَمَنَافِعُ لِلنَّاسِ",
+                    translation: "\"Dan Kami turunkan besi yang padanya terdapat kekuatan yang hebat dan berbagai manfaat bagi manusia...\" (QS. Al-Hadid [57]: 25)",
+                    tadabbur: "Logam-logam seperti seng (Zn), tembaga (Cu), dan besi (Fe) memiliki potensial reduksi standar (E°) yang berbeda-beda. Perbedaan sifat elektrokimia logam inilah yang dimanfaatkan manusia untuk menghasilkan energi listrik pada baterai dan sel Volta."
+                },
+                pins: [
+                    {
+                        id: 'anoda',
+                        badge: 'Pin 1 • Anoda (−)',
+                        nickname: 'Oksidasi Zn',
+                        title: 'Anoda Seng (Zn) — Reaksi Oksidasi',
+                        pos: [-2.35, 0.65, 0.2],
+                        desc: 'Elektroda Zn bertindak sebagai Anoda (kutub negatif) karena E° Zn lebih kecil (−0,76 V). Logam Zn melepaskan elektron dan larut menjadi ion Zn²⁺.',
+                        fact: 'Setengah reaksi oksidasi: Zn(s) → Zn²⁺(aq) + 2e⁻ (E° = −0,76 V). Massa pelat Zn perlahan berkurang.',
+                        quizPrompt: 'Manakah elektroda kutub negatif tempat terjadinya reaksi oksidasi (Zn → Zn²⁺ + 2e⁻)?'
+                    },
+                    {
+                        id: 'katoda',
+                        badge: 'Pin 2 • Katoda (+)',
+                        nickname: 'Reduksi Cu',
+                        title: 'Katoda Tembaga (Cu) — Reaksi Reduksi',
+                        pos: [2.35, 0.65, 0.2],
+                        desc: 'Elektroda Cu bertindak sebagai Katoda (kutub positif) karena E° Cu lebih besar (+0,34 V). Ion Cu²⁺ dari larutan CuSO₄ menangkap elektron dan mengendap sebagai logam Cu.',
+                        fact: 'Setengah reaksi reduksi: Cu²⁺(aq) + 2e⁻ → Cu(s) (E° = +0,34 V). Massa pelat Cu perlahan bertambah.',
+                        quizPrompt: 'Manakah elektroda kutub positif tempat ion Cu²⁺ mengalami reduksi dan mengendap?'
+                    },
+                    {
+                        id: 'bridge',
+                        badge: 'Pin 3 • KCl (aq)',
+                        nickname: 'Netralitas Muatan',
+                        title: 'Jembatan Garam (KCl)',
+                        pos: [0, 1.85, 0.15],
+                        desc: 'Tabung U berisi gel elektrolit KCl yang menghubungkan kedua gelas kimia. Ion Cl⁻ bergerak ke larutan ZnSO₄ dan ion K⁺ bergerak ke larutan CuSO₄.',
+                        fact: 'Tanpa jembatan garam, penumpukan muatan listrik akan segera menghentikan aliran elektron dan tegangan turun ke 0 V.',
+                        quizPrompt: 'Manakah tabung kaca berbentuk U berisi KCl yang menjaga kenetralan muatan ion di kedua larutan?'
+                    },
+                    {
+                        id: 'wire',
+                        badge: 'Pin 4 • Aliran e⁻',
+                        nickname: 'Sirkuit Luar',
+                        title: 'Aliran Elektron (Zn → Cu)',
+                        pos: [-1.45, 2.75, 0],
+                        desc: 'Elektron (partikel cyan bercahaya) mengalir spontan melalui kawat luar dari Anoda Zn menuju Katoda Cu karena beda potensial listrik.',
+                        fact: 'Arah arus listrik konvensional berlawanan dengan arah aliran elektron (arus dari Cu ke Zn, elektron dari Zn ke Cu).',
+                        quizPrompt: 'Manakah jalur kawat luar tempat elektron bercahaya mengalir dari Anoda Zn menuju Katoda Cu?'
+                    },
+                    {
+                        id: 'voltmeter',
+                        badge: 'Pin 5 • +1,10 V',
+                        nickname: 'Potensial Sel',
+                        title: 'Voltmeter & Potensial Sel Standar (E°sel)',
+                        pos: [0, 3.15, 0.3],
+                        desc: 'Voltmeter mengukur beda potensial (GGL) sel Volta pada kondisi standar (25°C, konsentrasi 1 M) sebesar +1,10 Volt ketika saklar ditutup.',
+                        fact: 'Rumus: E°sel = E°katoda − E°anoda = (+0,34 V) − (−0,76 V) = +1,10 V (reaksi spontan karena E°sel > 0).',
+                        quizPrompt: 'Manakah alat ukur yang menampilkan potensial sel standar E°sel = +1,10 V?'
+                    }
+                ]
+            }
+        };
+
+        // =====================================================================
+        // GLOBAL STATE
+        // =====================================================================
+        window.currentModuleKey = 'orbital';
+        let currentOrbitalKey = '1s';
+        let currentVseprKey = 'CH4';
+        let voltaCircuitOn = true;
+        let isPlaying = true;
+        let showPins = true;
+        let quizMode = false;
+        let quizQuestions = [];
+        let quizIndex = 0;
+        let quizScore = 0;
+        let quizAnswered = false;
+        let activePinId = null;
+
+        // Three.js core
+        let scene, camera, renderer, controls;
+        let activeGroup = null;
+        let clock = new THREE.Clock();
+        let simTime = 0;
+
+        // Dynamic animation references
+        let orbitalCloudPoints = null;
+        let orbitalNucleusGlow = null;
+        let orbitalLobeGroup = null;
+        let vseprRootGroup = null;
+        let voltaElectrons = [];
+        let voltaWireCurve = null;
+        let voltaIons = [];
+        let voltaSwitchArm = null;
+        let voltaScreenMat = null;
+        let voltaScreenCanvas = null;
+        let voltaScreenCtx = null;
+        let voltaScreenTex = null;
+
+        // Projected pin DOM cache
+        let pinElements = [];
+
+        // Camera smooth transition state
+        let camAnim = null;
+
+        // =====================================================================
+        // GPU CLEANUP HELPER
+        // =====================================================================
+        function disposeObject3D(obj) {
+            if (!obj) return;
+            obj.traverse((child) => {
+                if (child.geometry) {
+                    child.geometry.dispose();
+                }
+                if (child.material) {
+                    const mats = Array.isArray(child.material) ? child.material : [child.material];
+                    mats.forEach((m) => {
+                        if (m.map) m.map.dispose();
+                        if (m.emissiveMap) m.emissiveMap.dispose();
+                        if (m.alphaMap) m.alphaMap.dispose();
+                        m.dispose();
+                    });
+                }
+            });
+        }
+
+        // =====================================================================
+        // TEXTURE & SPRITE HELPERS
+        // =====================================================================
+        function createGlowDotTexture() {
+            const c = document.createElement('canvas');
+            c.width = 64;
+            c.height = 64;
+            const ctx = c.getContext('2d');
+            const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+            g.addColorStop(0, 'rgba(255,255,255,1)');
+            g.addColorStop(0.35, 'rgba(255,255,255,0.85)');
+            g.addColorStop(0.7, 'rgba(255,255,255,0.22)');
+            g.addColorStop(1, 'rgba(255,255,255,0)');
+            ctx.fillStyle = g;
+            ctx.fillRect(0, 0, 64, 64);
+            return new THREE.CanvasTexture(c);
+        }
+
+        function createTextSprite(text, opts) {
+            const o = Object.assign({
+                fontSize: 42,
+                color: '#ffffff',
+                bg: 'rgba(15, 23, 42, 0.78)',
+                border: 'rgba(255, 255, 255, 0.35)',
+                scale: [1.1, 0.55]
+            }, opts || {});
+            const c = document.createElement('canvas');
+            c.width = 256;
+            c.height = 128;
+            const ctx = c.getContext('2d');
+            ctx.clearRect(0, 0, 256, 128);
+            if (o.bg) {
+                ctx.fillStyle = o.bg;
+                ctx.strokeStyle = o.border;
+                ctx.lineWidth = 4;
+                roundRect(ctx, 16, 22, 224, 84, 24);
+                ctx.fill();
+                ctx.stroke();
+            }
+            ctx.fillStyle = o.color;
+            ctx.font = `800 ${o.fontSize}px "Plus Jakarta Sans", sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(text, 128, 66);
+            const tex = new THREE.CanvasTexture(c);
+            const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+            const sprite = new THREE.Sprite(mat);
+            sprite.scale.set(o.scale[0], o.scale[1], 1);
+            return sprite;
+        }
+
+        function roundRect(ctx, x, y, w, h, r) {
+            ctx.beginPath();
+            ctx.moveTo(x + r, y);
+            ctx.lineTo(x + w - r, y);
+            ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+            ctx.lineTo(x + w, y + h - r);
+            ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+            ctx.lineTo(x + r, y + h);
+            ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+            ctx.lineTo(x, y + r);
+            ctx.quadraticCurveTo(x, y, x + r, y);
+            ctx.closePath();
+        }
+
+        function updateVoltmeterCanvas(isOn) {
+            if (!voltaScreenCtx || !voltaScreenTex) return;
+            const ctx = voltaScreenCtx;
+            ctx.clearRect(0, 0, 256, 160);
+            ctx.fillStyle = '#07131f';
+            ctx.fillRect(0, 0, 256, 160);
+
+            // Meter dial arc
+            ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+            ctx.lineWidth = 6;
+            ctx.beginPath();
+            ctx.arc(128, 122, 74, Math.PI * 1.15, Math.PI * 1.85);
+            ctx.stroke();
+
+            // Active arc
+            if (isOn) {
+                ctx.strokeStyle = '#10b981';
+                ctx.lineWidth = 7;
+                ctx.beginPath();
+                ctx.arc(128, 122, 74, Math.PI * 1.15, Math.PI * 1.72);
+                ctx.stroke();
+            }
+
+            // Needle
+            const angle = isOn ? Math.PI * 1.72 : Math.PI * 1.15;
+            ctx.strokeStyle = isOn ? '#fbbf24' : '#64748b';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(128, 122);
+            ctx.lineTo(128 + Math.cos(angle) * 62, 122 + Math.sin(angle) * 62);
+            ctx.stroke();
+
+            ctx.fillStyle = '#f8fafc';
+            ctx.beginPath();
+            ctx.arc(128, 122, 6, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Digital readout
+            ctx.fillStyle = isOn ? '#34d399' : '#94a3b8';
+            ctx.font = '800 32px "Plus Jakarta Sans", monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText(isOn ? '+1,10 V' : '0,00 V', 128, 40);
+
+            ctx.fillStyle = isOn ? '#38bdf8' : '#64748b';
+            ctx.font = '700 14px "Plus Jakarta Sans", sans-serif';
+            ctx.fillText(isOn ? 'E°sel STANDAR • ON' : 'SAKLAR TERBUKA • OFF', 128, 148);
+
+            voltaScreenTex.needsUpdate = true;
+        }
+
+        // =====================================================================
+        // INIT THREE.JS SCENE
+        // =====================================================================
+        function initThree() {
+            const container = document.getElementById('canvas-container');
+            scene = new THREE.Scene();
+
+            camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 120);
+            camera.position.set(5.8, 4.4, 6.2);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            renderer.outputEncoding = THREE.sRGBEncoding;
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.12;
+            container.appendChild(renderer.domElement);
+
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.065;
+            controls.minDistance = 3.2;
+            controls.maxDistance = 18;
+            controls.maxPolarAngle = Math.PI * 0.88;
+
+            // Studio Lighting
+            const hemi = new THREE.HemisphereLight(0xffffff, 0xc7d2fe, 1.1);
+            scene.add(hemi);
+
+            const dirMain = new THREE.DirectionalLight(0xffffff, 1.15);
+            dirMain.position.set(7, 10, 8);
+            scene.add(dirMain);
+
+            const dirRim = new THREE.DirectionalLight(0x38bdf8, 0.65);
+            dirRim.position.set(-8, 5, -7);
+            scene.add(dirRim);
+
+            const ptWarm = new THREE.PointLight(0xf59e0b, 0.45, 22);
+            ptWarm.position.set(4, -3, 5);
+            scene.add(ptWarm);
+
+            // Subtle ambient laboratory grid ring
+            const gridHelper = new THREE.PolarGridHelper(8.5, 12, 5, 64, 0x1e3a5f, 0x172554);
+            gridHelper.position.y = -2.65;
+            gridHelper.material.transparent = true;
+            gridHelper.material.opacity = 0.35;
+            scene.add(gridHelper);
+
+            window.addEventListener('resize', onWindowResize);
+            animate();
+        }
+
+        function onWindowResize() {
+            if (!camera || !renderer) return;
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        // =====================================================================
+        // MODULE 1: ORBITAL ATOM (s, px, py, pz, 3dz2, 3dxy)
+        // =====================================================================
+        function createAxisArrow(dirVec, length, colorHex, label) {
+            const group = new THREE.Group();
+            const mat = new THREE.MeshBasicMaterial({ color: colorHex });
+            const cylGeo = new THREE.CylinderGeometry(0.022, 0.022, length * 2, 12);
+            const cyl = new THREE.Mesh(cylGeo, mat);
+            const coneGeo = new THREE.ConeGeometry(0.08, 0.24, 14);
+            const cone = new THREE.Mesh(coneGeo, mat);
+            cone.position.y = length;
+
+            const up = new THREE.Vector3(0, 1, 0);
+            const quat = new THREE.Quaternion().setFromUnitVectors(up, dirVec.clone().normalize());
+            group.quaternion.copy(quat);
+            group.add(cyl, cone);
+
+            const wrapper = new THREE.Group();
+            wrapper.add(group);
+            const spr = createTextSprite(label, {
+                fontSize: 48,
+                color: '#' + colorHex.toString(16).padStart(6, '0'),
+                bg: null,
+                scale: [0.55, 0.32]
+            });
+            spr.position.copy(dirVec.clone().normalize().multiplyScalar(length + 0.35));
+            wrapper.add(spr);
+            return wrapper;
+        }
+
+        function createLobeMesh(radiusX, radiusY, radiusZ, colorHex) {
+            const g = new THREE.Group();
+            const geo = new THREE.SphereGeometry(1, 36, 28);
+            const mat = new THREE.MeshPhysicalMaterial({
+                color: colorHex,
+                emissive: colorHex,
+                emissiveIntensity: 0.25,
+                roughness: 0.18,
+                metalness: 0.05,
+                transparent: true,
+                opacity: 0.42,
+                depthWrite: false
+            });
+            const mesh = new THREE.Mesh(geo, mat);
+            mesh.scale.set(radiusX, radiusY, radiusZ);
+            g.add(mesh);
+
+            const wireMat = new THREE.MeshBasicMaterial({
+                color: colorHex,
+                wireframe: true,
+                transparent: true,
+                opacity: 0.14
+            });
+            const wire = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), wireMat);
+            wire.scale.set(radiusX * 1.01, radiusY * 1.01, radiusZ * 1.01);
+            g.add(wire);
+            return g;
+        }
+
+        function buildOrbitalCloud(orbitalKey) {
+            const count = 900;
+            const positions = new Float32Array(count * 3);
+            const colors = new Float32Array(count * 3);
+            const basePositions = new Float32Array(count * 3);
+
+            const cPos = new THREE.Color(0x22d3ee); // + phase cyan
+            const cNeg = new THREE.Color(0xf472b6); // - phase magenta
+            const cAlt = new THREE.Color(0xfbbf24); // amber accent
+
+            let i = 0;
+            let guard = 0;
+            while (i < count && guard < 45000) {
+                guard++;
+                // Random point in spherical coordinates
+                const u = Math.random() * 2 - 1;
+                const theta = Math.acos(u);
+                const phi = Math.random() * Math.PI * 2;
+                const r = Math.pow(Math.random(), 0.52) * 2.55;
+
+                const sinT = Math.sin(theta);
+                const cosT = Math.cos(theta);
+                const sinP = Math.sin(phi);
+                const cosP = Math.cos(phi);
+
+                let prob = 0;
+                let phase = 1;
+                const radial = Math.exp(-r * 0.72) * (r * r);
+
+                if (orbitalKey === '1s') {
+                    prob = Math.exp(-r * 1.15) * 1.25;
+                    phase = 1;
+                } else if (orbitalKey === '2px') {
+                    const angular = sinT * cosP;
+                    prob = angular * angular * radial * 2.6;
+                    phase = angular >= 0 ? 1 : -1;
+                } else if (orbitalKey === '2py') {
+                    const angular = sinT * sinP;
+                    prob = angular * angular * radial * 2.6;
+                    phase = angular >= 0 ? 1 : -1;
+                } else if (orbitalKey === '2pz') {
+                    const angular = cosT;
+                    prob = angular * angular * radial * 2.6;
+                    phase = angular >= 0 ? 1 : -1;
+                } else if (orbitalKey === '3dz2') {
+                    const angular = 0.5 * (3 * cosT * cosT - 1);
+                    prob = angular * angular * radial * 3.1;
+                    phase = angular >= 0 ? 1 : -1;
+                } else if (orbitalKey === '3dxy') {
+                    const angular = sinT * sinT * Math.sin(2 * phi);
+                    prob = angular * angular * radial * 3.0;
+                    phase = angular >= 0 ? 1 : -1;
+                }
+
+                if (Math.random() < prob) {
+                    // Map chemistry Z-up to Three.js Y-up so Z axis is vertical visually
+                    // Chemistry (x, y, z) -> Three (x, z, y)
+                    const cx = r * sinT * cosP;
+                    const cy = r * sinT * sinP;
+                    const cz = r * cosT;
+
+                    let tx = cx, ty = cy, tz = cz;
+                    if (orbitalKey === '2pz' || orbitalKey === '3dz2') {
+                        // Keep Z along vertical axis for crisp pedagogical reading
+                        tx = cx; ty = cz; tz = cy;
+                    }
+
+                    positions[i * 3] = tx;
+                    positions[i * 3 + 1] = ty;
+                    positions[i * 3 + 2] = tz;
+                    basePositions[i * 3] = tx;
+                    basePositions[i * 3 + 1] = ty;
+                    basePositions[i * 3 + 2] = tz;
+
+                    const col = phase >= 0 ? cPos : (orbitalKey === '3dz2' ? cAlt : cNeg);
+                    colors[i * 3] = col.r;
+                    colors[i * 3 + 1] = col.g;
+                    colors[i * 3 + 2] = col.b;
+                    i++;
+                }
+            }
+
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+            geo.userData.basePositions = basePositions;
+
+            const mat = new THREE.PointsMaterial({
+                size: 0.14,
+                map: createGlowDotTexture(),
+                vertexColors: true,
+                transparent: true,
+                opacity: 0.92,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false
+            });
+            return new THREE.Points(geo, mat);
+        }
+
+        function buildOrbitalScene(orbitalKey) {
+            const root = new THREE.Group();
+
+            // Coordinate Axes (X red, Y green, Z blue)
+            const axesGroup = new THREE.Group();
+            axesGroup.add(createAxisArrow(new THREE.Vector3(1, 0, 0), 2.85, 0xf87171, 'X'));
+            if (orbitalKey === '2pz' || orbitalKey === '3dz2') {
+                axesGroup.add(createAxisArrow(new THREE.Vector3(0, 1, 0), 2.85, 0x60a5fa, 'Z'));
+                axesGroup.add(createAxisArrow(new THREE.Vector3(0, 0, 1), 2.85, 0x4ade80, 'Y'));
+            } else {
+                axesGroup.add(createAxisArrow(new THREE.Vector3(0, 1, 0), 2.85, 0x4ade80, 'Y'));
+                axesGroup.add(createAxisArrow(new THREE.Vector3(0, 0, 1), 2.85, 0x60a5fa, 'Z'));
+            }
+            root.add(axesGroup);
+
+            // Glowing Nucleus
+            const nucMesh = new THREE.Mesh(
+                new THREE.SphereGeometry(0.22, 24, 24),
+                new THREE.MeshStandardMaterial({
+                    color: 0xfef08a,
+                    emissive: 0xf59e0b,
+                    emissiveIntensity: 1.1,
+                    roughness: 0.2
+                })
+            );
+            root.add(nucMesh);
+
+            orbitalNucleusGlow = new THREE.Mesh(
+                new THREE.SphereGeometry(0.36, 20, 20),
+                new THREE.MeshBasicMaterial({
+                    color: 0xfbbf24,
+                    transparent: true,
+                    opacity: 0.3,
+                    blending: THREE.AdditiveBlending,
+                    depthWrite: false
+                })
+            );
+            root.add(orbitalNucleusGlow);
+
+            // Probability Lobes
+            orbitalLobeGroup = new THREE.Group();
+            const POS_COLOR = 0x06b6d4;
+            const NEG_COLOR = 0xec4899;
+            const TORUS_COLOR = 0xf59e0b;
+
+            if (orbitalKey === '1s') {
+                const sLobe = createLobeMesh(1.65, 1.65, 1.65, POS_COLOR);
+                orbitalLobeGroup.add(sLobe);
+            } else if (orbitalKey === '2px') {
+                const l1 = createLobeMesh(1.15, 0.78, 0.78, POS_COLOR);
+                l1.position.x = 1.12;
+                const l2 = createLobeMesh(1.15, 0.78, 0.78, NEG_COLOR);
+                l2.position.x = -1.12;
+                orbitalLobeGroup.add(l1, l2);
+            } else if (orbitalKey === '2py') {
+                const l1 = createLobeMesh(0.78, 1.15, 0.78, POS_COLOR);
+                l1.position.y = 1.12;
+                const l2 = createLobeMesh(0.78, 1.15, 0.78, NEG_COLOR);
+                l2.position.y = -1.12;
+                orbitalLobeGroup.add(l1, l2);
+            } else if (orbitalKey === '2pz') {
+                const l1 = createLobeMesh(0.78, 1.15, 0.78, POS_COLOR);
+                l1.position.y = 1.12;
+                const l2 = createLobeMesh(0.78, 1.15, 0.78, NEG_COLOR);
+                l2.position.y = -1.12;
+                orbitalLobeGroup.add(l1, l2);
+            } else if (orbitalKey === '3dz2') {
+                const top = createLobeMesh(0.72, 1.25, 0.72, POS_COLOR);
+                top.position.y = 1.22;
+                const bot = createLobeMesh(0.72, 1.25, 0.72, POS_COLOR);
+                bot.position.y = -1.22;
+                const torusMat = new THREE.MeshPhysicalMaterial({
+                    color: TORUS_COLOR,
+                    emissive: TORUS_COLOR,
+                    emissiveIntensity: 0.25,
+                    roughness: 0.2,
+                    transparent: true,
+                    opacity: 0.48,
+                    depthWrite: false
+                });
+                const torus = new THREE.Mesh(new THREE.TorusGeometry(1.05, 0.32, 24, 48), torusMat);
+                torus.rotation.x = Math.PI / 2;
+                orbitalLobeGroup.add(top, bot, torus);
+            } else if (orbitalKey === '3dxy') {
+                const angles = [Math.PI / 4, 3 * Math.PI / 4, 5 * Math.PI / 4, 7 * Math.PI / 4];
+                angles.forEach((ang, idx) => {
+                    const isPos = idx % 2 === 0;
+                    const lobe = createLobeMesh(1.05, 0.62, 0.62, isPos ? POS_COLOR : NEG_COLOR);
+                    lobe.position.set(Math.cos(ang) * 1.18, Math.sin(ang) * 1.18, 0);
+                    lobe.rotation.z = ang;
+                    orbitalLobeGroup.add(lobe);
+                });
+            }
+            root.add(orbitalLobeGroup);
+
+            // Electron Probability Cloud Points
+            orbitalCloudPoints = buildOrbitalCloud(orbitalKey);
+            root.add(orbitalCloudPoints);
+
+            return root;
+        }
+
+        // =====================================================================
+        // MODULE 2: VSEPR & HIBRIDISASI (BeCl2, BF3, CH4, PCl5, SF6)
+        // =====================================================================
+        function createBondCylinder(p1, p2, radius) {
+            const dir = new THREE.Vector3().subVectors(p2, p1);
+            const len = dir.length();
+            const geo = new THREE.CylinderGeometry(radius, radius, len, 20);
+            const mat = new THREE.MeshStandardMaterial({
+                color: 0xcbd5e1,
+                metalness: 0.35,
+                roughness: 0.25
+            });
+            const mesh = new THREE.Mesh(geo, mat);
+            mesh.position.copy(p1).add(p2).multiplyScalar(0.5);
+            mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+            return mesh;
+        }
+
+        function createAngleArc(vA, vB, arcRadius, labelText) {
+            const g = new THREE.Group();
+            const nA = vA.clone().normalize();
+            const nB = vB.clone().normalize();
+            const segments = 28;
+            const pts = [];
+
+            const dot = THREE.MathUtils.clamp(nA.dot(nB), -1, 1);
+            const fullAngle = Math.acos(dot);
+
+            // Handle 180 deg antiparallel cleanly
+            let rotAxis = new THREE.Vector3().crossVectors(nA, nB);
+            if (rotAxis.lengthSq() < 0.0001) {
+                rotAxis = new THREE.Vector3(0, 1, 0);
+            } else {
+                rotAxis.normalize();
+            }
+
+            for (let i = 0; i <= segments; i++) {
+                const t = i / segments;
+                const p = nA.clone().applyAxisAngle(rotAxis, fullAngle * t).multiplyScalar(arcRadius);
+                pts.push(p);
+            }
+
+            const curve = new THREE.CatmullRomCurve3(pts);
+            const tube = new THREE.Mesh(
+                new THREE.TubeGeometry(curve, 32, 0.045, 10, false),
+                new THREE.MeshBasicMaterial({ color: 0xfbbf24 })
+            );
+            g.add(tube);
+
+            // Angle midpoint label
+            const midPt = pts[Math.floor(segments / 2)].clone().multiplyScalar(1.38);
+            const spr = createTextSprite(labelText, {
+                fontSize: 38,
+                color: '#fef08a',
+                bg: 'rgba(15, 23, 42, 0.85)',
+                border: 'rgba(251, 191, 36, 0.75)',
+                scale: [1.15, 0.56]
+            });
+            spr.position.copy(midPt);
+            g.add(spr);
+
+            return g;
+        }
+
+        function buildVseprScene(vseprKey) {
+            const data = VSEPR_PRESETS[vseprKey];
+            const root = new THREE.Group();
+            vseprRootGroup = root;
+
+            // Central Atom
+            const centerMesh = new THREE.Mesh(
+                new THREE.SphereGeometry(data.center.radius, 36, 36),
+                new THREE.MeshPhysicalMaterial({
+                    color: data.center.color,
+                    roughness: 0.16,
+                    metalness: 0.15,
+                    clearcoat: 0.9,
+                    clearcoatRoughness: 0.1
+                })
+            );
+            root.add(centerMesh);
+
+            const centerLabel = createTextSprite(data.center.symbol, {
+                fontSize: 48,
+                color: '#ffffff',
+                bg: null,
+                scale: [0.65, 0.35]
+            });
+            centerLabel.position.set(0, data.center.radius + 0.32, 0);
+            root.add(centerLabel);
+
+            // Peripheral Ligand Atoms + Bonds
+            const atomPositions = [];
+            const ligandMat = new THREE.MeshPhysicalMaterial({
+                color: data.ligand.color,
+                roughness: 0.18,
+                metalness: 0.1,
+                clearcoat: 0.85,
+                clearcoatRoughness: 0.12
+            });
+
+            data.vectors.forEach((v) => {
+                const pos = new THREE.Vector3(v[0], v[1], v[2]).normalize().multiplyScalar(data.bondLen);
+                atomPositions.push(pos);
+
+                const sphere = new THREE.Mesh(new THREE.SphereGeometry(data.ligand.radius, 30, 30), ligandMat);
+                sphere.position.copy(pos);
+                root.add(sphere);
+
+                const bond = createBondCylinder(new THREE.Vector3(0, 0, 0), pos, 0.11);
+                root.add(bond);
+
+                const lSpr = createTextSprite(data.ligand.symbol, {
+                    fontSize: 42,
+                    color: '#e2e8f0',
+                    bg: null,
+                    scale: [0.55, 0.3]
+                });
+                lSpr.position.copy(pos.clone().multiplyScalar(1.24));
+                root.add(lSpr);
+            });
+
+            // Polyhedron Wireframe Guide
+            if (data.edges.length > 0) {
+                const edgePts = [];
+                data.edges.forEach(([a, b]) => {
+                    edgePts.push(atomPositions[a], atomPositions[b]);
+                });
+                const lineGeo = new THREE.BufferGeometry().setFromPoints(edgePts);
+                const lineMat = new THREE.LineBasicMaterial({
+                    color: 0x38bdf8,
+                    transparent: true,
+                    opacity: 0.36
+                });
+                root.add(new THREE.LineSegments(lineGeo, lineMat));
+            }
+
+            // Glowing Angle Arc Indicator
+            const [idxA, idxB] = data.anglePair;
+            const arc = createAngleArc(atomPositions[idxA], atomPositions[idxB], 1.15, data.angle);
+            root.add(arc);
+
+            return root;
+        }
+
+        // =====================================================================
+        // MODULE 3: SEL VOLTA / GALVANI (Zn - Cu)
+        // =====================================================================
+        function createGlassBeaker(xPos, liquidColor, liquidOpacity, labelText) {
+            const g = new THREE.Group();
+            g.position.set(xPos, -0.65, 0);
+
+            // Glass outer cylinder
+            const glassMat = new THREE.MeshPhysicalMaterial({
+                color: 0xe0f2fe,
+                roughness: 0.08,
+                metalness: 0.05,
+                transparent: true,
+                opacity: 0.24,
+                side: THREE.DoubleSide,
+                depthWrite: false
+            });
+            const beakerWall = new THREE.Mesh(new THREE.CylinderGeometry(1.38, 1.32, 2.5, 36, 1, true), glassMat);
+            beakerWall.position.y = 1.25;
+            g.add(beakerWall);
+
+            // Glass rim ring
+            const rim = new THREE.Mesh(
+                new THREE.TorusGeometry(1.38, 0.045, 12, 42),
+                new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.2, metalness: 0.3 })
+            );
+            rim.rotation.x = Math.PI / 2;
+            rim.position.y = 2.5;
+            g.add(rim);
+
+            // Glass base
+            const base = new THREE.Mesh(
+                new THREE.CylinderGeometry(1.32, 1.32, 0.08, 36),
+                new THREE.MeshPhysicalMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.35 })
+            );
+            base.position.y = 0.04;
+            g.add(base);
+
+            // Liquid volume
+            const liqMat = new THREE.MeshPhysicalMaterial({
+                color: liquidColor,
+                roughness: 0.15,
+                metalness: 0.0,
+                transparent: true,
+                opacity: liquidOpacity,
+                depthWrite: false
+            });
+            const liquid = new THREE.Mesh(new THREE.CylinderGeometry(1.26, 1.22, 1.85, 32), liqMat);
+            liquid.position.y = 0.98;
+            g.add(liquid);
+
+            // Solution label
+            const spr = createTextSprite(labelText, {
+                fontSize: 32,
+                color: '#f8fafc',
+                bg: 'rgba(15, 23, 42, 0.8)',
+                border: 'rgba(56, 189, 248, 0.5)',
+                scale: [1.5, 0.52]
+            });
+            spr.position.set(0, -0.42, 0.65);
+            g.add(spr);
+
+            return g;
+        }
+
+        function buildVoltaScene() {
+            const root = new THREE.Group();
+            voltaElectrons = [];
+            voltaIons = [];
+
+            // Lab bench surface
+            const bench = new THREE.Mesh(
+                new THREE.BoxGeometry(8.6, 0.28, 3.8),
+                new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.65, metalness: 0.2 })
+            );
+            bench.position.set(0, -0.82, 0);
+            root.add(bench);
+
+            // Two Beakers: Left ZnSO4 (pale), Right CuSO4 (rich blue)
+            root.add(createGlassBeaker(-2.1, 0xdbeafe, 0.28, 'ZnSO₄ 1 M'));
+            root.add(createGlassBeaker(2.1, 0x0284c7, 0.56, 'CuSO₄ 1 M'));
+
+            // Anode Zn Plate (Left, silver-gray)
+            const znPlate = new THREE.Mesh(
+                new THREE.BoxGeometry(0.18, 2.35, 0.68),
+                new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.78, roughness: 0.28 })
+            );
+            znPlate.position.set(-2.55, 0.75, 0);
+            root.add(znPlate);
+
+            const znLabel = createTextSprite('Anoda (−) Zn', {
+                fontSize: 30,
+                color: '#f8fafc',
+                bg: 'rgba(30, 41, 59, 0.88)',
+                border: 'rgba(148, 163, 184, 0.7)',
+                scale: [1.55, 0.48]
+            });
+            znLabel.position.set(-2.95, 2.15, 0.4);
+            root.add(znLabel);
+
+            // Cathode Cu Plate (Right, copper-orange)
+            const cuPlate = new THREE.Mesh(
+                new THREE.BoxGeometry(0.18, 2.35, 0.68),
+                new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.82, roughness: 0.24 })
+            );
+            cuPlate.position.set(2.55, 0.75, 0);
+            root.add(cuPlate);
+
+            const cuLabel = createTextSprite('Katoda (+) Cu', {
+                fontSize: 30,
+                color: '#fef3c7',
+                bg: 'rgba(120, 53, 15, 0.88)',
+                border: 'rgba(251, 191, 36, 0.75)',
+                scale: [1.55, 0.48]
+            });
+            cuLabel.position.set(2.95, 2.15, 0.4);
+            root.add(cuLabel);
+
+            // Curved Glass Salt Bridge (Jembatan Garam KCl)
+            const bridgeCurve = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(-1.42, 0.65, 0),
+                new THREE.Vector3(-1.42, 1.95, 0),
+                new THREE.Vector3(0, 2.15, 0),
+                new THREE.Vector3(1.42, 1.95, 0),
+                new THREE.Vector3(1.42, 0.65, 0)
+            ]);
+            const bridgeGlass = new THREE.Mesh(
+                new THREE.TubeGeometry(bridgeCurve, 44, 0.21, 18, false),
+                new THREE.MeshPhysicalMaterial({
+                    color: 0xe0f2fe,
+                    transparent: true,
+                    opacity: 0.36,
+                    roughness: 0.1,
+                    depthWrite: false
+                })
+            );
+            root.add(bridgeGlass);
+
+            // Inner KCl Agar Gel
+            const bridgeGel = new THREE.Mesh(
+                new THREE.TubeGeometry(bridgeCurve, 44, 0.145, 14, false),
+                new THREE.MeshStandardMaterial({
+                    color: 0xfef9c3,
+                    transparent: true,
+                    opacity: 0.55,
+                    roughness: 0.4
+                })
+            );
+            root.add(bridgeGel);
+
+            // External Wire Path (Zn -> Voltmeter -> Cu)
+            voltaWireCurve = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(-2.55, 1.92, 0),
+                new THREE.Vector3(-2.55, 3.05, 0),
+                new THREE.Vector3(-0.78, 3.05, 0),
+                new THREE.Vector3(0, 3.05, 0),
+                new THREE.Vector3(0.78, 3.05, 0),
+                new THREE.Vector3(2.55, 3.05, 0),
+                new THREE.Vector3(2.55, 1.92, 0)
+            ]);
+            const wireMesh = new THREE.Mesh(
+                new THREE.TubeGeometry(voltaWireCurve, 64, 0.045, 12, false),
+                new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.6, roughness: 0.35 })
+            );
+            root.add(wireMesh);
+
+            // 3D Voltmeter Box
+            const vmGroup = new THREE.Group();
+            vmGroup.position.set(0, 3.05, 0);
+            const vmBody = new THREE.Mesh(
+                new THREE.BoxGeometry(1.65, 1.12, 0.56),
+                new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.4, roughness: 0.35 })
+            );
+            vmGroup.add(vmBody);
+
+            voltaScreenCanvas = document.createElement('canvas');
+            voltaScreenCanvas.width = 256;
+            voltaScreenCanvas.height = 160;
+            voltaScreenCtx = voltaScreenCanvas.getContext('2d');
+            voltaScreenTex = new THREE.CanvasTexture(voltaScreenCanvas);
+            updateVoltmeterCanvas(voltaCircuitOn);
+
+            voltaScreenMat = new THREE.MeshBasicMaterial({ map: voltaScreenTex });
+            const vmScreen = new THREE.Mesh(new THREE.PlaneGeometry(1.44, 0.9), voltaScreenMat);
+            vmScreen.position.z = 0.29;
+            vmGroup.add(vmScreen);
+            root.add(vmGroup);
+
+            // 3D Switch Indicator on left wire
+            const swPivot = new THREE.Group();
+            swPivot.position.set(-1.7, 3.05, 0.06);
+            voltaSwitchArm = new THREE.Mesh(
+                new THREE.BoxGeometry(0.46, 0.07, 0.07),
+                new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.3 })
+            );
+            voltaSwitchArm.position.x = 0.2;
+            swPivot.add(voltaSwitchArm);
+            swPivot.rotation.z = voltaCircuitOn ? 0 : 0.65;
+            root.add(swPivot);
+
+            // Animated Glowing Electrons (Zn -> Cu)
+            const eGeo = new THREE.SphereGeometry(0.085, 14, 14);
+            const eMat = new THREE.MeshBasicMaterial({ color: 0x22d3ee });
+            for (let i = 0; i < 14; i++) {
+                const eMesh = new THREE.Mesh(eGeo, eMat);
+                const halo = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.14, 10, 10),
+                    new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending })
+                );
+                eMesh.add(halo);
+                eMesh.userData.t = i / 14;
+                root.add(eMesh);
+                voltaElectrons.push(eMesh);
+            }
+
+            // Ion Particles in Solutions & Salt Bridge
+            const ionSpecs = [
+                // Zn2+ moving from Zn plate into ZnSO4 solution
+                ...Array.from({ length: 8 }, (_, k) => ({ type: 'zn', phase: k / 8, color: 0x94a3b8 })),
+                // Cu2+ moving from CuSO4 solution onto Cu plate
+                ...Array.from({ length: 8 }, (_, k) => ({ type: 'cu', phase: k / 8, color: 0x38bdf8 })),
+                // Cl- moving through salt bridge toward left (Zn)
+                ...Array.from({ length: 5 }, (_, k) => ({ type: 'cl', phase: k / 5, color: 0x4ade80 })),
+                // K+ moving through salt bridge toward right (Cu)
+                ...Array.from({ length: 5 }, (_, k) => ({ type: 'k', phase: k / 5, color: 0xc084fc }))
+            ];
+            ionSpecs.forEach((spec, idx) => {
+                const mesh = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.075, 12, 12),
+                    new THREE.MeshBasicMaterial({ color: spec.color })
+                );
+                mesh.userData = Object.assign({ seed: idx * 1.73, bridgeCurve }, spec);
+                root.add(mesh);
+                voltaIons.push(mesh);
+            });
+
+            return root;
+        }
+
+        // =====================================================================
+        // MODULE SWITCHING & UI SYNC
+        // =====================================================================
+        function clearActiveScene() {
+            if (activeGroup) {
+                scene.remove(activeGroup);
+                disposeObject3D(activeGroup);
+                activeGroup = null;
+            }
+            orbitalCloudPoints = null;
+            orbitalNucleusGlow = null;
+            orbitalLobeGroup = null;
+            vseprRootGroup = null;
+            voltaElectrons = [];
+            voltaIons = [];
+            voltaWireCurve = null;
+            voltaSwitchArm = null;
+            voltaScreenMat = null;
+            voltaScreenTex = null;
+        }
+
+        function animateCameraTo(posArr, targetArr) {
+            camAnim = {
+                startPos: camera.position.clone(),
+                endPos: new THREE.Vector3(posArr[0], posArr[1], posArr[2]),
+                startTarget: controls.target.clone(),
+                endTarget: new THREE.Vector3(targetArr[0], targetArr[1], targetArr[2]),
+                progress: 0
+            };
+        }
+
+        function updateLiveStatusBadge() {
+            const kicker = document.getElementById('status-kicker');
+            const val = document.getElementById('status-value');
+            const dot = document.getElementById('status-dot');
+
+            if (window.currentModuleKey === 'orbital') {
+                const p = ORBITAL_PRESETS[currentOrbitalKey];
+                kicker.textContent = `Bilangan Kuantum • ${p.shape}`;
+                val.textContent = `${p.name} • (${p.quantum})`;
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-cyan-400 animate-pulse shrink-0';
+            } else if (window.currentModuleKey === 'vsepr') {
+                const p = VSEPR_PRESETS[currentVseprKey];
+                kicker.textContent = `VSEPR ${p.type} • Hibridisasi ${p.hybrid}`;
+                val.textContent = `${p.formula} (${p.geometry}) • Sudut ${p.angle}`;
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shrink-0';
+            } else {
+                kicker.textContent = voltaCircuitOn ? 'Sel Volta Aktif (Zn → Cu)' : 'Rangkaian Terbuka (Saklar OFF)';
+                val.textContent = voltaCircuitOn ? 'E°sel = +1,10 V • Elektron Mengalir' : 'E°sel = 0,00 V • Aliran Terhenti';
+                dot.className = voltaCircuitOn
+                    ? 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0'
+                    : 'w-2.5 h-2.5 rounded-full bg-slate-400 shrink-0';
+            }
+        }
+
+        function renderModuleControls() {
+            const box = document.getElementById('module-controls');
+            box.innerHTML = '';
+
+            if (window.currentModuleKey === 'orbital') {
+                Object.keys(ORBITAL_PRESETS).forEach((key) => {
+                    const p = ORBITAL_PRESETS[key];
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = `sub-pill px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold whitespace-nowrap border ${key === currentOrbitalKey ? 'active-pill' : 'bg-white/10 text-slate-200 border-white/15 hover:bg-white/20'}`;
+                    btn.textContent = p.label;
+                    btn.onclick = () => selectOrbital(key);
+                    box.appendChild(btn);
+                });
+            } else if (window.currentModuleKey === 'vsepr') {
+                Object.keys(VSEPR_PRESETS).forEach((key) => {
+                    const p = VSEPR_PRESETS[key];
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = `sub-pill px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold whitespace-nowrap border ${key === currentVseprKey ? 'active-pill' : 'bg-white/10 text-slate-200 border-white/15 hover:bg-white/20'}`;
+                    btn.textContent = `${p.formula} • ${p.hybrid}`;
+                    btn.onclick = () => selectVsepr(key);
+                    box.appendChild(btn);
+                });
+            } else {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.id = 'btn-volta-switch';
+                btn.className = `px-3.5 py-1.5 rounded-xl text-xs font-extrabold flex items-center gap-2 transition-all active:scale-95 ${voltaCircuitOn ? 'bg-emerald-500 hover:bg-emerald-400 text-white shadow-md' : 'bg-rose-500 hover:bg-rose-400 text-white shadow-md'}`;
+                btn.innerHTML = voltaCircuitOn
+                    ? '<span>⚡</span><span>Saklar Rangkaian: ON (+1,10 V)</span>'
+                    : '<span>🔌</span><span>Saklar Rangkaian: OFF (0,00 V)</span>';
+                btn.onclick = toggleVoltaSwitch;
+                box.appendChild(btn);
+
+                const eq = document.createElement('span');
+                eq.className = 'hidden md:inline text-[11px] font-bold text-cyan-200 px-2 whitespace-nowrap';
+                eq.textContent = 'Zn(s) + Cu²⁺(aq) → Zn²⁺(aq) + Cu(s)';
+                box.appendChild(eq);
+            }
+        }
+
+        function selectOrbital(key) {
+            if (!ORBITAL_PRESETS[key]) return;
+            currentOrbitalKey = key;
+            clearActiveScene();
+            activeGroup = buildOrbitalScene(key);
+            scene.add(activeGroup);
+            renderModuleControls();
+            updateLiveStatusBadge();
+        }
+
+        function selectVsepr(key) {
+            if (!VSEPR_PRESETS[key]) return;
+            currentVseprKey = key;
+            clearActiveScene();
+            activeGroup = buildVseprScene(key);
+            scene.add(activeGroup);
+            renderModuleControls();
+            updateLiveStatusBadge();
+        }
+
+        function toggleVoltaSwitch() {
+            voltaCircuitOn = !voltaCircuitOn;
+            updateVoltmeterCanvas(voltaCircuitOn);
+            if (voltaSwitchArm && voltaSwitchArm.parent) {
+                voltaSwitchArm.parent.rotation.z = voltaCircuitOn ? 0 : 0.65;
+            }
+            renderModuleControls();
+            updateLiveStatusBadge();
+            window.showToast(voltaCircuitOn ? 'Saklar ON — Elektron mengalir Zn → Cu (+1,10 V)' : 'Saklar OFF — Rangkaian terbuka (0,00 V)');
+        }
+
+        function buildPinMarkers() {
+            const layer = document.getElementById('pins-layer');
+            layer.innerHTML = '';
+            pinElements = [];
+            const pins = MODULE_CONTENT[window.currentModuleKey].pins;
+
+            pins.forEach((pin, idx) => {
+                const el = document.createElement('button');
+                el.type = 'button';
+                el.className = 'pin-marker';
+                el.dataset.pinId = pin.id;
+                el.innerHTML = `
+                    <span class="pin-dot">${quizMode ? '?' : (idx + 1)}</span>
+                    <span class="pin-label">${quizMode ? 'Pilih Pin' : pin.nickname}</span>
+                `;
+                el.onclick = () => onPinClick(pin, el);
+                layer.appendChild(el);
+                pinElements.push({ pin, el, vec: new THREE.Vector3(pin.pos[0], pin.pos[1], pin.pos[2]) });
+            });
+            syncPinStyles();
+        }
+
+        function syncPinStyles() {
+            pinElements.forEach(({ pin, el }, idx) => {
+                const dot = el.querySelector('.pin-dot');
+                const lbl = el.querySelector('.pin-label');
+                el.classList.toggle('quiz-pin', quizMode);
+                el.classList.toggle('active', !quizMode && activePinId === pin.id);
+                if (quizMode) {
+                    dot.textContent = '?';
+                    lbl.style.display = 'none';
+                } else {
+                    dot.textContent = String(idx + 1);
+                    lbl.style.display = '';
+                    el.classList.remove('correct-pin');
+                }
+            });
+        }
+
+        function onPinClick(pin, el) {
+            if (quizMode) {
+                handleQuizAnswer(pin, el);
+                return;
+            }
+            activePinId = pin.id;
+            syncPinStyles();
+            document.getElementById('info-badge').textContent = pin.badge;
+            document.getElementById('info-nickname').textContent = pin.nickname;
+            document.getElementById('info-title').textContent = pin.title;
+            document.getElementById('info-desc').textContent = pin.desc;
+            document.getElementById('info-fact').textContent = pin.fact;
+
+            const card = document.getElementById('info-card');
+            card.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-3');
+        }
+
+        window.closeInfoCard = function () {
+            activePinId = null;
+            syncPinStyles();
+            const card = document.getElementById('info-card');
+            if (card) card.classList.add('opacity-0', 'pointer-events-none', 'translate-y-3');
+        };
+
+        window.switchModule = function (key) {
+            if (!MODULE_CONTENT[key]) return;
+            window.currentModuleKey = key;
+
+            // Update tab styles
+            ['orbital', 'vsepr', 'volta'].forEach((k) => {
+                const tab = document.getElementById(`tab-${k}`);
+                if (!tab) return;
+                if (k === key) {
+                    tab.className = 'module-tab px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-extrabold transition-all whitespace-nowrap flex items-center gap-1.5 bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-md';
+                } else {
+                    tab.className = 'module-tab px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-extrabold transition-all whitespace-nowrap flex items-center gap-1.5 text-slate-700 hover:bg-slate-200/70';
+                }
+            });
+
+            window.closeInfoCard();
+            if (quizMode) window.toggleQuizMode(false);
+
+            clearActiveScene();
+            if (key === 'orbital') {
+                activeGroup = buildOrbitalScene(currentOrbitalKey);
+            } else if (key === 'vsepr') {
+                activeGroup = buildVseprScene(currentVseprKey);
+            } else {
+                activeGroup = buildVoltaScene();
+            }
+            scene.add(activeGroup);
+
+            const mod = MODULE_CONTENT[key];
+            animateCameraTo(mod.cameraPos, mod.target);
+            document.getElementById('quran-pill-ref').textContent = mod.quran.ref;
+
+            renderModuleControls();
+            updateLiveStatusBadge();
+            buildPinMarkers();
+        };
+
+        // =====================================================================
+        // QURAN MODAL
+        // =====================================================================
+        window.openQuranModal = function () {
+            const q = MODULE_CONTENT[window.currentModuleKey].quran;
+            document.getElementById('quran-surah-badge').textContent = q.ref;
+            document.getElementById('quran-arabic').textContent = q.arabic;
+            document.getElementById('quran-translation').textContent = q.translation;
+            document.getElementById('quran-tadabbur').textContent = q.tadabbur;
+            const modal = document.getElementById('quran-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+
+        window.closeQuranModal = function () {
+            const modal = document.getElementById('quran-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        document.getElementById('quran-modal').addEventListener('click', (e) => {
+            if (e.target.id === 'quran-modal') window.closeQuranModal();
+        });
+
+        // =====================================================================
+        // QUIZ MODE
+        // =====================================================================
+        window.toggleQuizMode = function (forceState) {
+            const nextState = typeof forceState === 'boolean' ? forceState : !quizMode;
+            quizMode = nextState;
+            const panel = document.getElementById('quiz-panel');
+
+            if (quizMode) {
+                window.closeInfoCard();
+                showPins = true;
+                document.getElementById('pins-label').textContent = 'Pin: ON';
+                const pins = MODULE_CONTENT[window.currentModuleKey].pins.slice();
+                // Shuffle
+                for (let i = pins.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [pins[i], pins[j]] = [pins[j], pins[i]];
+                }
+                quizQuestions = pins;
+                quizIndex = 0;
+                quizScore = 0;
+                renderQuizQuestion();
+                panel.classList.remove('opacity-0', 'pointer-events-none');
+            } else {
+                panel.classList.add('opacity-0', 'pointer-events-none');
+            }
+            syncPinStyles();
+        };
+
+        function renderQuizQuestion() {
+            quizAnswered = false;
+            const q = quizQuestions[quizIndex];
+            document.getElementById('quiz-progress').textContent = `Soal ${quizIndex + 1} / ${quizQuestions.length}`;
+            document.getElementById('quiz-score').textContent = `Skor: ${quizScore}`;
+            document.getElementById('quiz-question').textContent = q.quizPrompt;
+            const fb = document.getElementById('quiz-feedback');
+            fb.className = 'hidden rounded-2xl p-3 text-xs font-semibold mb-3 border';
+            fb.textContent = '';
+            const nextBtn = document.getElementById('btn-next-quiz');
+            nextBtn.classList.add('hidden');
+            nextBtn.textContent = quizIndex + 1 < quizQuestions.length ? 'Lanjut Soal Berikutnya →' : 'Lihat Hasil Kuis 🏆';
+            pinElements.forEach(({ el }) => el.classList.remove('correct-pin'));
+        }
+
+        function handleQuizAnswer(clickedPin, el) {
+            if (quizAnswered) return;
+            const target = quizQuestions[quizIndex];
+            const fb = document.getElementById('quiz-feedback');
+            const nextBtn = document.getElementById('btn-next-quiz');
+
+            if (clickedPin.id === target.id) {
+                quizAnswered = true;
+                quizScore++;
+                el.classList.add('correct-pin');
+                document.getElementById('quiz-score').textContent = `Skor: ${quizScore}`;
+                fb.className = 'rounded-2xl p-3 text-xs font-semibold mb-3 border bg-emerald-50 border-emerald-300 text-emerald-800';
+                fb.textContent = `✅ Benar! Itu adalah ${target.title}. ${target.fact}`;
+                nextBtn.classList.remove('hidden');
+            } else {
+                fb.className = 'rounded-2xl p-3 text-xs font-semibold mb-3 border bg-rose-50 border-rose-300 text-rose-800';
+                fb.textContent = `❌ Belum tepat! Yang kamu klik adalah ${clickedPin.nickname}. Coba cari lagi ya!`;
+            }
+        }
+
+        window.nextQuizQuestion = function () {
+            if (quizIndex + 1 < quizQuestions.length) {
+                quizIndex++;
+                renderQuizQuestion();
+            } else {
+                // Finished
+                document.getElementById('quiz-progress').textContent = 'Kuis Selesai!';
+                document.getElementById('quiz-question').textContent = `Selamat! Kamu menjawab benar ${quizScore} dari ${quizQuestions.length} soal pada modul ${MODULE_CONTENT[window.currentModuleKey].title}.`;
+                const fb = document.getElementById('quiz-feedback');
+                fb.className = 'rounded-2xl p-3 text-xs font-semibold mb-3 border bg-emerald-50 border-emerald-300 text-emerald-800';
+                fb.textContent = '🎉 Progres dan bintang kuis otomatis tersimpan di perangkatmu!';
+                const nextBtn = document.getElementById('btn-next-quiz');
+                nextBtn.textContent = 'Ulangi Kuis ↺';
+                nextBtn.onclick = () => {
+                    nextBtn.onclick = window.nextQuizQuestion;
+                    window.toggleQuizMode(true);
+                };
+            }
+        };
+
+        // =====================================================================
+        // GLOBAL UTILITIES (Play/Pause, Pins, Reset, Fullscreen, Toast)
+        // =====================================================================
+        window.toggleAnimation = function () {
+            isPlaying = !isPlaying;
+            document.getElementById('play-icon').textContent = isPlaying ? '⏸' : '▶';
+            document.getElementById('play-label').textContent = isPlaying ? 'Jeda' : 'Putar';
+        };
+
+        window.togglePins = function () {
+            showPins = !showPins;
+            document.getElementById('pins-label').textContent = showPins ? 'Pin: ON' : 'Pin: OFF';
+            document.getElementById('pins-layer').style.opacity = showPins ? '1' : '0';
+            document.getElementById('pins-layer').style.pointerEvents = showPins ? '' : 'none';
+        };
+
+        window.resetCameraView = function () {
+            const mod = MODULE_CONTENT[window.currentModuleKey];
+            animateCameraTo(mod.cameraPos, mod.target);
+        };
+
+        window.toggleFullscreen = function () {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(() => {});
+            } else {
+                document.exitFullscreen().catch(() => {});
+            }
+        };
+
+        let toastTimer = null;
+        window.showToast = function (msg) {
+            const el = document.getElementById('lab-toast');
+            if (!el) return;
+            el.textContent = msg;
+            el.classList.remove('opacity-0');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.add('opacity-0'), 2400);
+        };
+
+        // =====================================================================
+        // ANIMATION & 2D PIN PROJECTION LOOP
+        // =====================================================================
+        const projVec = new THREE.Vector3();
+
+        function updatePinProjections() {
+            if (!showPins || !activeGroup) return;
+            const w = window.innerWidth;
+            const h = window.innerHeight;
+            activeGroup.updateMatrixWorld();
+
+            pinElements.forEach(({ el, vec }) => {
+                projVec.copy(vec).applyMatrix4(activeGroup.matrixWorld);
+                projVec.project(camera);
+                if (projVec.z > 1) {
+                    el.style.opacity = '0';
+                    el.style.pointerEvents = 'none';
+                    return;
+                }
+                const x = (projVec.x * 0.5 + 0.5) * w;
+                const y = (-projVec.y * 0.5 + 0.5) * h;
+                el.style.left = `${x}px`;
+                el.style.top = `${y}px`;
+                el.style.opacity = '1';
+                el.style.pointerEvents = 'auto';
+            });
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const dt = Math.min(clock.getDelta(), 0.05);
+
+            // Smooth camera transition
+            if (camAnim) {
+                camAnim.progress = Math.min(1, camAnim.progress + dt * 2.4);
+                const ease = 1 - Math.pow(1 - camAnim.progress, 3);
+                camera.position.lerpVectors(camAnim.startPos, camAnim.endPos, ease);
+                controls.target.lerpVectors(camAnim.startTarget, camAnim.endTarget, ease);
+                if (camAnim.progress >= 1) camAnim = null;
+            }
+
+            if (isPlaying) {
+                simTime += dt;
+
+                if (window.currentModuleKey === 'orbital' && activeGroup) {
+                    activeGroup.rotation.y += dt * 0.22;
+                    if (orbitalNucleusGlow) {
+                        const s = 1 + Math.sin(simTime * 4) * 0.14;
+                        orbitalNucleusGlow.scale.set(s, s, s);
+                    }
+                    if (orbitalCloudPoints) {
+                        const posAttr = orbitalCloudPoints.geometry.getAttribute('position');
+                        const base = orbitalCloudPoints.geometry.userData.basePositions;
+                        for (let i = 0; i < posAttr.count; i++) {
+                            const j = i * 3;
+                            const phase = simTime * 2.1 + i * 0.37;
+                            posAttr.array[j] = base[j] + Math.sin(phase) * 0.032;
+                            posAttr.array[j + 1] = base[j + 1] + Math.cos(phase * 1.1) * 0.032;
+                            posAttr.array[j + 2] = base[j + 2] + Math.sin(phase * 0.8) * 0.032;
+                        }
+                        posAttr.needsUpdate = true;
+                    }
+                } else if (window.currentModuleKey === 'vsepr' && vseprRootGroup) {
+                    vseprRootGroup.rotation.y += dt * 0.32;
+                    vseprRootGroup.rotation.x = Math.sin(simTime * 0.7) * 0.09;
+                } else if (window.currentModuleKey === 'volta') {
+                    // Animate electrons along external wire Zn -> Cu
+                    if (voltaWireCurve && voltaElectrons.length) {
+                        voltaElectrons.forEach((eMesh) => {
+                            if (voltaCircuitOn) {
+                                eMesh.userData.t = (eMesh.userData.t + dt * 0.24) % 1;
+                                eMesh.visible = true;
+                            } else {
+                                eMesh.visible = false;
+                            }
+                            const pt = voltaWireCurve.getPointAt(eMesh.userData.t);
+                            eMesh.position.copy(pt);
+                        });
+                    }
+                    // Animate ions in solutions & salt bridge
+                    voltaIons.forEach((ion) => {
+                        const u = ion.userData;
+                        const speed = voltaCircuitOn ? 0.22 : 0.03;
+                        u.phase = (u.phase + dt * speed) % 1;
+                        if (u.type === 'zn') {
+                            // Zn2+ leaves Zn plate (-2.55) into left beaker (-2.1)
+                            ion.position.set(
+                                -2.42 + u.phase * 1.05,
+                                -0.25 + ((u.seed * 0.43) % 1.25) + Math.sin(simTime * 2 + u.seed) * 0.06,
+                                Math.sin(u.seed * 2.1) * 0.55
+                            );
+                        } else if (u.type === 'cu') {
+                            // Cu2+ migrates from right beaker (1.4) onto Cu plate (2.42)
+                            ion.position.set(
+                                1.35 + u.phase * 1.07,
+                                -0.25 + ((u.seed * 0.39) % 1.25) + Math.cos(simTime * 2 + u.seed) * 0.06,
+                                Math.cos(u.seed * 1.9) * 0.55
+                            );
+                        } else if (u.type === 'cl') {
+                            // Cl- moves right-to-left along salt bridge (0.5 -> 0.05)
+                            const t = 0.52 - u.phase * 0.47;
+                            const pt = u.bridgeCurve.getPointAt(t);
+                            ion.position.copy(pt);
+                        } else if (u.type === 'k') {
+                            // K+ moves left-to-right along salt bridge (0.48 -> 0.95)
+                            const t = 0.48 + u.phase * 0.47;
+                            const pt = u.bridgeCurve.getPointAt(t);
+                            ion.position.copy(pt);
+                        }
+                    });
+                }
+            }
+
+            controls.update();
+            renderer.render(scene, camera);
+            updatePinProjections();
+        }
+
+        // Boot
+        initThree();
+        window.switchModule('orbital');
+    })();
+    </script>
+    <script src="assets/lab-shared-sma.js"></script>
+</body>
+</html>

@@ -1,0 +1,333 @@
+/**
+ * Lab Virtual 3D IPAS SD — Premium Visual UI Upgrade
+ * Mempercantik tampilan 4 seri Lab 3D secara seragam:
+ * - Glassmorphism berlapis dengan tepian cahaya halus (luminous border)
+ * - Animasi denyut (pulse ring) pada Pin Hotspot 3D agar mudah dilihat siswa
+ * - Micro-interaction halus pada tab modul, tombol kontrol bawah, & kartu info
+ * - Efek konfeti kuis & indikator suara narasi
+ */
+
+/* Font ramah anak & kontras tinggi untuk proyektor + Font Naskh Arab untuk Tadabbur Al-Qur'an */
+@import url('https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap');
+
+body {
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif !important;
+}
+
+/* Luminous Glassmorphism untuk semua kartu UI */
+.soft-card,
+.nature-card,
+.studio-card {
+    background: rgba(255, 255, 255, 0.84) !important;
+    backdrop-filter: blur(22px) saturate(160%) !important;
+    -webkit-backdrop-filter: blur(22px) saturate(160%) !important;
+    border: 1.5px solid rgba(255, 255, 255, 0.78) !important;
+    box-shadow:
+        0 18px 40px -10px rgba(15, 23, 42, 0.14),
+        0 4px 12px rgba(15, 23, 42, 0.05),
+        inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+}
+
+.soft-pill,
+.nature-pill,
+.studio-pill {
+    background: rgba(255, 255, 255, 0.88) !important;
+    backdrop-filter: blur(18px) saturate(150%) !important;
+    -webkit-backdrop-filter: blur(18px) saturate(150%) !important;
+    border: 1.5px solid rgba(255, 255, 255, 0.85) !important;
+    box-shadow:
+        0 10px 24px -6px rgba(15, 23, 42, 0.12),
+        inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
+}
+
+/* Tema adaptif (Space Dark vs Sky Light pada Seri Bumi & Antariksa) */
+.adaptive-card {
+    border: 1.5px solid rgba(255, 255, 255, 0.16) !important;
+    backdrop-filter: blur(22px) saturate(150%) !important;
+    -webkit-backdrop-filter: blur(22px) saturate(150%) !important;
+}
+
+body.theme-sky .adaptive-card {
+    border-color: rgba(255, 255, 255, 0.82) !important;
+}
+
+/* Animasi Pin Hotspot 3D — Pulse Ring menarik perhatian anak SD */
+@keyframes labPinPulse {
+    0% {
+        transform: scale(1);
+        opacity: 0.65;
+    }
+    70% {
+        transform: scale(1.75);
+        opacity: 0;
+    }
+    100% {
+        transform: scale(1.75);
+        opacity: 0;
+    }
+}
+
+.pin-dot {
+    position: relative;
+    width: 34px !important;
+    height: 34px !important;
+    font-size: 13.5px !important;
+    letter-spacing: -0.02em;
+    transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.22s ease !important;
+}
+
+.pin-dot::after {
+    content: '';
+    position: absolute;
+    inset: -2px;
+    border-radius: 9999px;
+    border: 2.5px solid rgba(255, 255, 255, 0.85);
+    animation: labPinPulse 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    pointer-events: none;
+}
+
+.pin-marker:hover .pin-dot,
+.pin-marker.active .pin-dot {
+    transform: scale(1.28) !important;
+}
+
+.pin-marker.active .pin-dot::after {
+    animation-duration: 1.2s;
+    border-color: #fde047;
+}
+
+/* Tooltip Pin lebih tajam & ramah dibaca di proyektor */
+.pin-tooltip {
+    font-size: 12.5px !important;
+    padding: 6px 14px !important;
+    letter-spacing: -0.01em;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow: 0 12px 26px rgba(15, 23, 42, 0.3) !important;
+}
+
+/* Tab Modul & Tombol Kontrol Bawah lebih taktil */
+.module-tab {
+    position: relative;
+    transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+.module-tab:hover {
+    transform: translateY(-1px);
+}
+
+footer button {
+    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, filter 0.2s ease !important;
+}
+
+footer button:hover {
+    transform: translateY(-2px);
+}
+
+footer button:active {
+    transform: scale(0.95) !important;
+}
+
+/* Info Card lebih lega & elegan */
+#info-card {
+    border-radius: 1.75rem !important;
+}
+
+#info-badge {
+    box-shadow: 0 8px 18px rgba(79, 70, 229, 0.28) !important;
+}
+
+/* Konfeti Kuis 100% CSS/DOM ringan */
+.lab-confetti {
+    position: fixed;
+    top: -12px;
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    pointer-events: none;
+    z-index: 60;
+    animation: labConfettiFall 1.9s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+}
+
+@keyframes labConfettiFall {
+    0% {
+        transform: translateY(0) rotate(0deg) scale(1);
+        opacity: 1;
+    }
+    100% {
+        transform: translateY(95vh) rotate(540deg) scale(0.75);
+        opacity: 0;
+    }
+}
+
+/* Toast Notification lebih modern */
+#toast-box {
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    padding: 0.6rem 1.2rem !important;
+    font-weight: 700 !important;
+}
+
+/* =========================================================================
+   ANTI-TUMPUK UI MODE KUIS & POSISI SAMPING KANAN (SEMUA 4 SERI)
+   ========================================================================= */
+#quiz-panel {
+    z-index: 40 !important;
+    max-height: calc(100vh - 190px);
+    overflow-y: auto;
+}
+
+/* Di tablet & desktop/proyektor, tempatkan panel kuis di samping kanan agar objek 3D & pin (?) di tengah tidak tertutup */
+@media (min-width: 640px) {
+    #quiz-panel {
+        left: auto !important;
+        right: 1.25rem !important;
+        width: 25rem !important;
+        max-width: calc(100vw - 2.5rem) !important;
+        padding: 1.35rem 1.5rem !important;
+        transform: translateY(0) !important;
+    }
+
+    #quiz-panel #quiz-question {
+        font-size: 1.05rem !important;
+        line-height: 1.45 !important;
+    }
+
+    #quiz-panel.opacity-0 {
+        transform: translateX(18px) !important;
+    }
+}
+
+/* Di layar HP sempit, buat panel kuis lebih ringkas di kanan atas agar model 3D tetap lega */
+@media (max-width: 639px) {
+    #quiz-panel {
+        left: 0.75rem !important;
+        right: 0.75rem !important;
+        width: auto !important;
+        padding: 0.85rem 1rem !important;
+    }
+}
+
+/* Saat Mode Kuis aktif, sembunyikan otomatis badge/subkontrol yang bertumpuk */
+body.lab-quiz-active #live-status-badge,
+body.lab-quiz-active #phase-change-badge,
+body.lab-quiz-active #eclipse-status-badge,
+body.lab-quiz-active #pyramid-status-badge,
+body.lab-quiz-active #module-subcontrols,
+body.lab-quiz-active #info-card,
+body.lab-quiz-active #lab-quran-panel {
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+}
+
+/* Pastikan kartu info di desktop tidak menabrak header 2 baris */
+@media (min-width: 640px) {
+    #info-card {
+        max-height: calc(100vh - 210px);
+        overflow-y: auto;
+    }
+}
+
+/* =========================================================================
+   MODE PERBESAR (PROYEKTOR KELAS) UNTUK INFO CARD & KOTAK KUIS
+   ========================================================================= */
+#info-card.lab-panel-enlarged {
+    width: min(32rem, calc(100vw - 2rem)) !important;
+    padding: 1.6rem !important;
+}
+
+#info-card.lab-panel-enlarged #info-title {
+    font-size: 1.45rem !important;
+    line-height: 1.25 !important;
+}
+
+#info-card.lab-panel-enlarged #info-function,
+#info-card.lab-panel-enlarged #info-desc,
+#info-card.lab-panel-enlarged #info-fact {
+    font-size: 1.06rem !important;
+    line-height: 1.62 !important;
+}
+
+#quiz-panel.lab-panel-enlarged {
+    width: min(34rem, calc(100vw - 2rem)) !important;
+    padding: 1.65rem 1.8rem !important;
+}
+
+#quiz-panel.lab-panel-enlarged #quiz-question {
+    font-size: 1.32rem !important;
+    line-height: 1.48 !important;
+}
+
+#quiz-panel.lab-panel-enlarged #quiz-feedback,
+#quiz-panel.lab-panel-enlarged #btn-next-quiz {
+    font-size: 1.02rem !important;
+}
+
+#quiz-panel.lab-panel-enlarged #quiz-score {
+    font-size: 1.1rem !important;
+    padding: 0.2rem 0.7rem !important;
+}
+
+/* =========================================================================
+   INTEGRASI NILAI-NILAI AL-QUR'AN (TADABBUR SAINS IPAS SD)
+   ========================================================================= */
+.font-quran-arabic {
+    font-family: 'Amiri', 'Scheherazade New', 'Traditional Arabic', 'Sakkal Majalla', serif !important;
+    line-height: 2.05 !important;
+    letter-spacing: 0 !important;
+}
+
+#lab-quran-panel {
+    z-index: 38 !important;
+    background: rgba(255, 255, 255, 0.94) !important;
+    backdrop-filter: blur(24px) saturate(165%) !important;
+    -webkit-backdrop-filter: blur(24px) saturate(165%) !important;
+    border: 1.5px solid rgba(16, 185, 129, 0.35) !important;
+    box-shadow:
+        0 22px 48px -12px rgba(6, 78, 59, 0.22),
+        0 6px 16px rgba(15, 23, 42, 0.08),
+        inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
+    color: #0f172a !important;
+    max-height: calc(100vh - 185px);
+    overflow-y: auto;
+}
+
+#lab-quran-panel.lab-quran-hidden {
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+    transform: translateY(14px) scale(0.98) !important;
+}
+
+#lab-quran-panel.lab-panel-enlarged {
+    width: min(35rem, calc(100vw - 2rem)) !important;
+    padding: 1.55rem !important;
+}
+
+#lab-quran-panel.lab-panel-enlarged #quran-arabic-text {
+    font-size: 1.75rem !important;
+    line-height: 2.15 !important;
+}
+
+#lab-quran-panel.lab-panel-enlarged #quran-translation-text,
+#lab-quran-panel.lab-panel-enlarged #quran-tadabbur-text,
+#lab-quran-panel.lab-panel-enlarged #quran-character-text {
+    font-size: 1.02rem !important;
+    line-height: 1.62 !important;
+}
+
+/* Tombol Tadabbur di Header agar menonjol lembut & serasi di semua tema */
+.lab-quran-btn {
+    background: linear-gradient(135deg, rgba(236, 253, 245, 0.95), rgba(209, 250, 229, 0.92)) !important;
+    border: 1.5px solid rgba(16, 185, 129, 0.42) !important;
+    color: #065f46 !important;
+    box-shadow: 0 8px 20px -6px rgba(16, 185, 129, 0.25) !important;
+}
+
+.lab-quran-btn.active {
+    background: linear-gradient(135deg, #059669, #0d9488) !important;
+    border-color: rgba(255, 255, 255, 0.5) !important;
+    color: #ffffff !important;
+    box-shadow: 0 10px 24px -4px rgba(5, 150, 105, 0.45) !important;
+}

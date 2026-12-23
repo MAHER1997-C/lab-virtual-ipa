@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal Lab Virtual 3D IPAS SD — 4 Seri &amp; 13 Modul Praktikum</title>
+    <meta name="description" content="Media ajar interaktif 3D 360° IPAS SD untuk Fase B &amp; C (Kelas 4, 5, dan 6 SD). Lengkap dengan animasi, X-Ray, mode presentasi guru, dan kuis cepat.">
+    <meta name="theme-color" content="#2563eb">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+    <link rel="apple-touch-icon" href="assets/icon.svg">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Plus Jakarta Sans', 'sans-serif'] }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background:
+                radial-gradient(circle at 8% 8%, rgba(56, 189, 248, 0.22) 0%, transparent 42%),
+                radial-gradient(circle at 92% 14%, rgba(167, 139, 250, 0.22) 0%, transparent 44%),
+                radial-gradient(circle at 50% 95%, rgba(52, 211, 153, 0.16) 0%, transparent 48%),
+                #f8fafc;
+            min-height: 100vh;
+            color: #0f172a;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.86);
+            backdrop-filter: blur(22px) saturate(160%);
+            -webkit-backdrop-filter: blur(22px) saturate(160%);
+            border: 1.5px solid rgba(255, 255, 255, 0.85);
+            box-shadow: 0 20px 44px -12px rgba(30, 58, 138, 0.10), 0 4px 12px rgba(15, 23, 42, 0.04);
+        }
+        .series-card {
+            transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease;
+        }
+        .series-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 28px 56px -14px rgba(30, 58, 138, 0.18), 0 8px 20px rgba(15, 23, 42, 0.06);
+        }
+        .series-card:hover .series-cover-img {
+            transform: scale(1.06);
+        }
+        .series-cover-img {
+            transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .font-quran-arabic {
+            font-family: 'Amiri', 'Scheherazade New', 'Traditional Arabic', serif;
+            line-height: 2.05;
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-indigo-100 selection:text-indigo-800">
+
+    <!-- Navbar -->
+    <header class="sticky top-0 z-30 border-b border-white/60 bg-white/75 backdrop-blur-xl">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-sky-500 via-indigo-500 to-purple-600 flex items-center justify-center text-white shadow-lg shadow-indigo-500/25 shrink-0">
+                    <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-slate-900 leading-tight">Lab Virtual 3D IPAS SD</h1>
+                    <p class="text-[11px] sm:text-xs font-semibold text-indigo-600">Portal Media Ajar Interaktif 360° • Fase B &amp; C</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <span id="offline-badge" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                    <span id="offline-badge-text">Siap Offline</span>
+                </span>
+                <button id="btn-install-pwa" type="button" class="hidden items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-sky-500 text-white text-xs sm:text-sm font-bold shadow-md shadow-indigo-500/25 hover:brightness-110 active:scale-95 transition-all">
+                    <span>📲</span>
+                    <span>Pasang Aplikasi</span>
+                </button>
+                <a href="Katalog Akses &amp; Panduan Guru - Lab Virtual 3D IPAS SD (1 Tautan).pdf" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold transition-all">
+                    <span>📘</span>
+                    <span class="hidden sm:inline">Panduan Guru</span>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 py-7 sm:py-10 space-y-8">
+
+        <!-- Hero & Ringkasan Progres -->
+        <section class="glass-card rounded-3xl p-6 sm:p-8 relative overflow-hidden">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                <div class="lg:col-span-7 space-y-3">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-extrabold tracking-wide">
+                            ✨ 4 SERI LENGKAP • 13 MODUL PRAKTIKUM 3D
+                        </span>
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/70 text-xs font-extrabold tracking-wide">
+                            📖 TERINTEGRASI NILAI AL-QUR'AN
+                        </span>
+                    </div>
+                    <h2 class="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 leading-tight">
+                        Jelajahi Sains Abstrak Jadi <span class="text-transparent bg-clip-text bg-gradient-to-r from-sky-600 to-indigo-600">Nyata &amp; Bermakna</span>
+                    </h2>
+                    <p class="text-sm sm:text-base text-slate-600 leading-relaxed">
+                        Pilih seri atau langsung lompat ke modul praktikum 3D di bawah ini. Cocok ditampilkan di proyektor kelas maupun dibuka dari tablet dan HP siswa—lengkap dengan <strong>Animasi 3D Interaktif</strong>, <strong>Mode X-Ray/Bedah</strong>, <strong>Tadabbur Ayat Al-Qur'an</strong> di setiap tema, dan <strong>Kuis Cepat</strong>.
+                    </p>
+                </div>
+
+                <!-- Kartu Progres Belajar -->
+                <div class="lg:col-span-5">
+                    <div class="rounded-2xl bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white p-5 shadow-xl space-y-4">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-[11px] font-bold uppercase tracking-wider text-sky-300">Progres Eksplorasi Kelas</p>
+                                <h3 class="text-lg font-extrabold" id="progress-headline">0 / 13 Modul Dijelajahi</h3>
+                            </div>
+                            <div class="text-right">
+                                <p class="text-[11px] font-bold uppercase tracking-wider text-amber-300">Bintang Kuis</p>
+                                <p class="text-lg font-black text-amber-400" id="progress-stars">★ 0 / 39</p>
+                            </div>
+                        </div>
+
+                        <div class="w-full h-2.5 rounded-full bg-white/15 overflow-hidden">
+                            <div id="progress-bar" class="h-full rounded-full bg-gradient-to-r from-sky-400 via-indigo-400 to-emerald-400 transition-all duration-500" style="width: 0%"></div>
+                        </div>
+
+                        <div class="flex items-center justify-between text-xs text-slate-300">
+                            <span id="progress-sub">Mulai eksplorasi modul pertamamu!</span>
+                            <button id="btn-reset-progress" type="button" class="text-[11px] font-bold text-slate-400 hover:text-white underline decoration-dotted">Reset</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Filter Kelas -->
+        <section class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mr-1">Filter Kelas:</span>
+                <button data-grade="all" class="grade-filter px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-indigo-600 text-white shadow-sm transition-all">Semua (4–6 SD)</button>
+                <button data-grade="4" class="grade-filter px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white/80 text-slate-600 hover:bg-white transition-all">Kelas 4 SD</button>
+                <button data-grade="5" class="grade-filter px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white/80 text-slate-600 hover:bg-white transition-all">Kelas 5 SD</button>
+                <button data-grade="6" class="grade-filter px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white/80 text-slate-600 hover:bg-white transition-all">Kelas 6 SD</button>
+            </div>
+            <p class="text-xs font-semibold text-slate-500">Klik nama modul untuk langsung membuka praktikum 3D</p>
+        </section>
+
+        <!-- Grid 4 Seri Lab Virtual -->
+        <section id="series-grid" class="grid grid-cols-1 md:grid-cols-2 gap-6"></section>
+
+        <!-- Tips Cepat Guru -->
+        <section class="glass-card rounded-3xl p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <div class="flex items-start gap-3.5">
+                <div class="w-10 h-10 rounded-2xl bg-sky-100 text-sky-600 flex items-center justify-center text-lg shrink-0">📽️</div>
+                <div>
+                    <h4 class="text-sm font-extrabold text-slate-900">Siap Proyektor Kelas</h4>
+                    <p class="text-xs text-slate-600 leading-relaxed mt-1">Tekan <kbd class="px-1.5 py-0.5 rounded bg-slate-100 font-bold">F</kbd> untuk Layar Penuh, <kbd class="px-1.5 py-0.5 rounded bg-slate-100 font-bold">Spasi</kbd> jeda animasi, dan <kbd class="px-1.5 py-0.5 rounded bg-slate-100 font-bold">1–4</kbd> pindah modul cepat.</p>
+                </div>
+            </div>
+            <div class="flex items-start gap-3.5">
+                <div class="w-10 h-10 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-lg shrink-0">📖</div>
+                <div>
+                    <h4 class="text-sm font-extrabold text-slate-900">Tadabbur Al-Qur'an</h4>
+                    <p class="text-xs text-slate-600 leading-relaxed mt-1">Tekan <kbd class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 font-bold">Q</kbd> atau klik tombol <strong>Tadabbur Al-Qur'an</strong> di tiap modul untuk menampilkan ayat, tafsir sains, &amp; akhlak.</p>
+                </div>
+            </div>
+            <div class="flex items-start gap-3.5">
+                <div class="w-10 h-10 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center text-lg shrink-0">🎯</div>
+                <div>
+                    <h4 class="text-sm font-extrabold text-slate-900">Kuis Cepat Interaktif</h4>
+                    <p class="text-xs text-slate-600 leading-relaxed mt-1">Aktifkan <strong>Mode Kuis</strong> agar siswa bisa maju menunjuk langsung bagian pada model 3D lengkap dengan skor &amp; bintang otomatis.</p>
+                </div>
+            </div>
+            <div class="flex items-start gap-3.5">
+                <div class="w-10 h-10 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center text-lg shrink-0">📡</div>
+                <div>
+                    <h4 class="text-sm font-extrabold text-slate-900">Mode Offline (PWA)</h4>
+                    <p class="text-xs text-slate-600 leading-relaxed mt-1">Setelah dibuka sekali atau dipasang ke layar utama, seluruh lab tetap bisa dipakai meski sinyal Wi-Fi kelas sedang turun.</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Modal Ringkasan Integrasi Al-Qur'an per Seri -->
+    <div id="quran-catalog-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/55 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[88vh] flex flex-col shadow-2xl overflow-hidden border border-emerald-100">
+            <div class="px-5 sm:px-6 py-4 bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-700 text-white flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                    <span class="w-10 h-10 rounded-2xl bg-white/20 backdrop-blur flex items-center justify-center text-xl shrink-0">📖</span>
+                    <div class="min-w-0">
+                        <p id="qmodal-series-label" class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-100">Integrasi Al-Qur'an</p>
+                        <h3 id="qmodal-title" class="text-base sm:text-lg font-extrabold truncate">Tadabbur Sains per Modul</h3>
+                    </div>
+                </div>
+                <button type="button" id="qmodal-close" class="w-8 h-8 rounded-xl bg-white/20 hover:bg-white/30 text-white font-bold flex items-center justify-center shrink-0">✕</button>
+            </div>
+            <div id="qmodal-body" class="p-5 sm:p-6 overflow-y-auto space-y-4"></div>
+        </div>
+    </div>
+
+    <footer class="max-w-6xl mx-auto px-4 sm:px-6 py-6 text-center text-xs text-slate-500">
+        Lab Virtual 3D IPAS SD • Paket Media Ajar Interaktif 360° (4 Seri — 13 Modul)
+    </footer>
+
+    <script>
+        const STORAGE_KEY = 'ipas_sd_lab_progress_v1';
+
+        const SERIES_CATALOG = [
+            {
+                id: 'tubuh_manusia',
+                number: 'Seri 1',
+                title: 'Tubuh Manusia',
+                grades: ['5', '6'],
+                gradeLabel: 'Fase C • Kelas 5 & 6 SD',
+                file: 'lab_virtual_3d_ipas_sd_tubuh_manusia.html',
+                cover: 'assets/cover-seri-1.jpg',
+                icon: '🫀',
+                gradient: 'from-sky-500 via-indigo-500 to-purple-600',
+                badgeBg: 'bg-indigo-50 text-indigo-700',
+                description: 'Eksplorasi 3D rangka & sendi, paru-paru dan diafragma, hingga aliran sel darah arteri & vena dengan Mode X-Ray.',
+                quranTheme: {
+                    surah: 'QS. At-Tin [95]: 4',
+                    arabic: 'لَقَدْ خَلَقْنَا الْإِنْسَانَ فِي أَحْسَنِ تَقْوِيمٍ',
+                    translation: 'Sungguh, Kami benar-benar telah menciptakan manusia dalam bentuk yang sebaik-baiknya.',
+                    value: 'Nilai: Syukur atas kesempurnaan ciptaan tubuh & menjaga amanah kesehatan.'
+                },
+                modules: [
+                    {
+                        key: 'rangka',
+                        name: '1. Rangka & Sendi',
+                        tag: 'Sendi Engsel & Peluru',
+                        surah: "QS. Al-Mu'minun: 14",
+                        arabic: 'فَخَلَقْنَا الْمُضْغَةَ عِظَامًا فَكَسَوْنَا الْعِظَامَ لَحْمًا ۚ فَتَبَارَكَ اللَّهُ أَحْسَنُ الْخَالِقِينَ',
+                        translation: '...lalu segumpal daging itu Kami jadikan tulang belulang, lalu tulang belulang itu Kami bungkus dengan daging. Maka Mahasuci Allah, Pencipta yang paling baik.',
+                        tadabbur: 'Tahapan pembentukan rangka tulang sebelum dibungkus otot agar tubuh kokoh berdiri sekaligus lentur bergerak & beribadah.'
+                    },
+                    {
+                        key: 'pernapasan',
+                        name: '2. Sistem Pernapasan',
+                        tag: 'Aliran O₂ & CO₂',
+                        surah: 'QS. An-Nahl: 18',
+                        arabic: 'وَإِنْ تَعُدُّوا نِعْمَةَ اللَّهِ لَا تُحْصُوهَا ۗ إِنَّ اللَّهَ لَغَفُورٌ رَحِيمٌ',
+                        translation: 'Dan jika kamu menghitung nikmat Allah, niscaya kamu tidak dapat menghitungnya. Sungguh, Allah benar-benar Maha Pengampun, Maha Penyayang.',
+                        tadabbur: 'Paru-paru dan diafragma bekerja otomatis ~20.000 kali sehari menghirup oksigen gratis ciptaan Allah tanpa henti.'
+                    },
+                    {
+                        key: 'darah',
+                        name: '3. Peredaran Darah',
+                        tag: 'Detak Jantung & Sirkulasi',
+                        surah: 'QS. Adz-Dzariyat: 21',
+                        arabic: 'وَفِي أَنْفُسِكُمْ ۚ أَفَلَا تُبْصِرُونَ',
+                        translation: 'Dan (juga terdapat tanda-tanda kebesaran-Nya) pada dirimu sendiri. Maka apakah kamu tidak memperhatikan?',
+                        tadabbur: 'Jantung sebesar kepalan tangan berdetak ~100.000 kali sehari memompa darah ke seluruh sel tubuh tanpa pernah lelah.'
+                    }
+                ]
+            },
+            {
+                id: 'tumbuhan_siklus_hidup',
+                number: 'Seri 2',
+                title: 'Tumbuhan & Siklus Hidup',
+                grades: ['4', '5'],
+                gradeLabel: 'Fase B & C • Kelas 4 & 5 SD',
+                file: 'lab_virtual_3d_ipas_sd_tumbuhan_siklus_hidup.html',
+                cover: 'assets/cover-seri-2.jpg',
+                icon: '🌱',
+                gradient: 'from-emerald-500 via-teal-500 to-cyan-600',
+                badgeBg: 'bg-emerald-50 text-emerald-700',
+                description: 'Amati fotosintesis dengan X-Ray tanah & batang, slider 4 tahap metamorfosis kupu-kupu, serta Mode Bedah piramida makanan.',
+                quranTheme: {
+                    surah: "QS. Al-An'am [6]: 99",
+                    arabic: 'فَأَخْرَجْنَا مِنْهُ خَضِرًا نُخْرِجُ مِنْهُ حَبًّا مُتَرَاكِبًا',
+                    translation: '...maka Kami keluarkan dari tumbuh-tumbuhan itu tanaman yang menghijau, yang darinya Kami keluarkan butir yang bertumpuk-tumpuk.',
+                    value: 'Nilai: Cinta lingkungan, kesabaran berproses, & menjaga keseimbangan ekosistem.'
+                },
+                modules: [
+                    {
+                        key: 'tumbuhan',
+                        name: '1. Tumbuhan & Fotosintesis',
+                        tag: 'X-Ray Akar & Batang',
+                        surah: "QS. Al-An'am: 99",
+                        arabic: 'وَهُوَ الَّذِي أَنْزَلَ مِنَ السَّمَاءِ مَاءً فَأَخْرَجْنَا بِهِ نَبَاتَ كُلِّ شَيْءٍ فَأَخْرَجْنَا مِنْهُ خَضِرًا نُخْرِجُ مِنْهُ حَبًّا مُتَرَاكِبًا',
+                        translation: 'Dan Dialah yang menurunkan air dari langit, lalu Kami tumbuhkan dengan air itu segala macam tumbuh-tumbuhan, maka Kami keluarkan darinya tanaman yang menghijau (klorofil)...',
+                        tadabbur: 'Kata "khaḍiran" (zat hijau) selaras dengan klorofil daun yang mengolah air dan cahaya matahari menjadi sari makanan & oksigen.'
+                    },
+                    {
+                        key: 'metamorfosis',
+                        name: '2. Metamorfosis Kupu-kupu',
+                        tag: 'Slider 4 Tahap Hidup',
+                        surah: "QS. Al-A'la: 2–3",
+                        arabic: 'الَّذِي خَلَقَ فَسَوَّىٰ ۝ وَالَّذِي قَدَّرَ فَهَدَىٰ',
+                        translation: 'Yang menciptakan, lalu menyempurnakan (ciptaan-Nya), dan Yang menentukan kadar (masing-masing) dan memberi petunjuk.',
+                        tadabbur: 'Allah memberi petunjuk naluri (fahadā) kepada ulat untuk membuat kepompong hingga bermetamorfosis sempurna menjadi kupu-kupu.'
+                    },
+                    {
+                        key: 'piramida',
+                        name: '3. Piramida Rantai Makanan',
+                        tag: 'Mode Bedah & Energi',
+                        surah: 'QS. Ar-Rahman: 7–8',
+                        arabic: 'وَالسَّمَاءَ رَفَعَهَا وَوَضَعَ الْمِيزَانَ ۝ أَلَّا تَطْغَوْا فِي الْمِيزَانِ',
+                        translation: 'Dan langit telah ditinggikan-Nya dan Dia ciptakan keseimbangan, agar kamu jangan merusak keseimbangan itu.',
+                        tadabbur: 'Piramida produsen hingga konsumen puncak diciptakan dalam keseimbangan (al-mīzān) yang wajib dijaga oleh manusia.'
+                    }
+                ]
+            },
+            {
+                id: 'bumi_antariksa',
+                number: 'Seri 3',
+                title: 'Bumi & Antariksa',
+                grades: ['5', '6'],
+                gradeLabel: 'Fase C • Kelas 5 & 6 SD',
+                file: 'lab_virtual_3d_ipas_sd_bumi_antariksa.html',
+                cover: 'assets/cover-seri-3.jpg',
+                icon: '🪐',
+                gradient: 'from-violet-600 via-indigo-600 to-blue-700',
+                badgeBg: 'bg-violet-50 text-violet-700',
+                description: 'Simulasi orbit 8 planet Tata Surya, sudut gerhana Matahari & Bulan, diorama Siklus Air, dan irisan Lapisan Bumi 90°.',
+                quranTheme: {
+                    surah: 'QS. Al-Anbiya [21]: 33',
+                    arabic: 'وَهُوَ الَّذِي خَلَقَ اللَّيْلَ وَالنَّهَارَ وَالشَّمْسَ وَالْقَمَرَ ۖ كُلٌّ فِي فَلَكٍ يَسْبَحُونَ',
+                    translation: 'Dan Dialah yang telah menciptakan malam dan siang, matahari dan bulan. Masing-masing beredar pada garis edarnya.',
+                    value: 'Nilai: Disiplin waktu, berpikir ilmiah bebas takhayul, & hemat air bersih.'
+                },
+                modules: [
+                    {
+                        key: 'tatasurya',
+                        name: '1. Tata Surya 3D',
+                        tag: 'Orbit 0x–3x & 8 Planet',
+                        surah: 'QS. Al-Anbiya: 33',
+                        arabic: 'وَهُوَ الَّذِي خَلَقَ اللَّيْلَ وَالنَّهَارَ وَالشَّمْسَ وَالْقَمَرَ ۖ كُلٌّ فِي فَلَكٍ يَسْبَحُونَ',
+                        translation: '...Masing-masing beredar pada garis edarnya (orbitnya).',
+                        tadabbur: 'Seluruh planet beredar teratur pada garis edar (falak) masing-masing tanpa saling bertabrakan.'
+                    },
+                    {
+                        key: 'gerhana',
+                        name: '2. Gerhana Matahari & Bulan',
+                        tag: 'Preset & Bayangan Umbra',
+                        surah: 'QS. Fushshilat: 37',
+                        arabic: 'وَمِنْ آيَاتِهِ اللَّيْلُ وَالنَّهَارُ وَالشَّمْسُ وَالْقَمَرُ ۚ لَا تَسْجُدُوا لِلشَّمْسِ وَلَا لِلْقَمَرِ وَاسْجُدُوا لِلَّهِ الَّذِي خَلَقَهُنَّ',
+                        translation: 'Dan sebagian dari tanda-tanda kebesaran-Nya ialah malam, siang, matahari, dan bulan...',
+                        tadabbur: 'Gerhana adalah fenomena kesejajaran benda langit sebagai tanda kebesaran Allah untuk berzikir & salat gerhana, bukan mitos.'
+                    },
+                    {
+                        key: 'siklusair',
+                        name: '3. Siklus Air (Diorama)',
+                        tag: 'Slider Panas & Hujan',
+                        surah: "QS. Al-Mu'minun: 18",
+                        arabic: 'وَأَنْزَلْنَا مِنَ السَّمَاءِ مَاءً بِقَدَرٍ فَأَسْكَنَّاهُ فِي الْأَرْضِ',
+                        translation: 'Dan Kami turunkan air dari langit dengan suatu ukuran, lalu Kami jadikan air itu menetap di bumi...',
+                        tadabbur: 'Hujan turun sesuai ukuran (presipitasi) dan tersimpan sebagai air tanah (infiltrasi) untuk kehidupan seluruh makhluk.'
+                    },
+                    {
+                        key: 'lapisanbumi',
+                        name: '4. Lapisan Bumi',
+                        tag: 'Mode Bedah 4 Lapisan',
+                        surah: "QS. An-Naba': 6–7",
+                        arabic: 'أَلَمْ نَجْعَلِ الْأَرْضَ مِهَادًا ۝ وَالْجِبَالَ أَوْتَادًا',
+                        translation: 'Bukankah Kami telah menjadikan bumi sebagai hamparan, dan gunung-gunung sebagai pasak?',
+                        tadabbur: 'Kerak bumi dihamparkan sejuk dan stabil di atas mantel panas, diperkuat gunung serta dilindungi atmosfer dan medan magnet inti bumi.'
+                    }
+                ]
+            },
+            {
+                id: 'fisika_dasar_energi',
+                number: 'Seri 4',
+                title: 'Fisika Dasar & Energi',
+                grades: ['4', '6'],
+                gradeLabel: 'Fase B & C • Kelas 4 & 6 SD',
+                file: 'lab_virtual_3d_ipas_sd_fisika_dasar_energi.html',
+                cover: 'assets/cover-seri-4.jpg',
+                icon: '⚡',
+                gradient: 'from-amber-500 via-orange-500 to-rose-500',
+                badgeBg: 'bg-amber-50 text-amber-700',
+                description: 'Uji gerak 36 partikel wujud zat (-20°C s.d. 120°C), rangkaian listrik seri & paralel interaktif, serta medan gaya magnet 3D.',
+                quranTheme: {
+                    surah: 'QS. Al-Qamar [54]: 49',
+                    arabic: 'إِنَّا كُلَّ شَيْءٍ خَلَقْنَاهُ بِقَدَرٍ',
+                    translation: 'Sungguh, Kami menciptakan segala sesuatu menurut ukuran.',
+                    value: 'Nilai: Kejujuran ilmiah, hemat energi listrik, & memanfaatkan teknologi untuk kebaikan.'
+                },
+                modules: [
+                    {
+                        key: 'wujudzat',
+                        name: '1. Partikel Wujud Zat',
+                        tag: 'Slider Suhu -20°C–120°C',
+                        surah: 'QS. Al-Qamar: 49',
+                        arabic: 'إِنَّا كُلَّ شَيْءٍ خَلَقْنَاهُ بِقَدَرٍ',
+                        translation: 'Sungguh, Kami menciptakan segala sesuatu menurut ukuran.',
+                        tadabbur: 'Titik beku 0°C, titik didih 100°C, dan keteraturan gerak partikel padat, cair, gas merupakan ukuran ketetapan Allah (sunnatullah).'
+                    },
+                    {
+                        key: 'listrik',
+                        name: '2. Rangkaian Listrik',
+                        tag: 'Seri, Paralel & Lepas Lampu',
+                        surah: 'QS. An-Nur: 35',
+                        arabic: 'اللَّهُ نُورُ السَّمَاوَاتِ وَالْأَرْضِ ۚ مَثَلُ نُورِهِ كَمِشْكَاةٍ فِيهَا مِصْبَاحٌ ۖ الْمِصْبَاحُ فِي زُجَاجَةٍ',
+                        translation: 'Allah (pemberi) cahaya langit dan bumi... di dalamnya ada pelita besar. Pelita itu di dalam tabung kaca...',
+                        tadabbur: 'Energi listrik yang menyalakan lampu dalam kaca adalah nikmat Allah yang wajib dihemat dan tidak diboroskan (mubazir).'
+                    },
+                    {
+                        key: 'magnet',
+                        name: '3. Sifat Magnet',
+                        tag: 'Balik Kutub & Garis Gaya',
+                        surah: 'QS. Al-Hadid: 25',
+                        arabic: 'وَأَنْزَلْنَا الْحَدِيدَ فِيهِ بَأْسٌ شَدِيدٌ وَمَنَافِعُ لِلنَّاسِ',
+                        translation: '...Dan Kami menciptakan (menurunkan) besi yang mempunyai kekuatan hebat dan banyak manfaat bagi manusia...',
+                        tadabbur: 'Sifat magnetik pada logam besi (Al-Hadid) menjadi dasar kompas penunjuk arah (termasuk arah kiblat), dinamo, dan pembangkit listrik.'
+                    }
+                ]
+            }
+        ];
+
+        function loadProgress() {
+            try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); }
+            catch (e) { return {}; }
+        }
+
+        let currentGradeFilter = 'all';
+
+        function renderDashboard() {
+            const progress = loadProgress();
+            let visitedCount = 0;
+            let totalStars = 0;
+            const totalModules = 13;
+
+            SERIES_CATALOG.forEach(s => {
+                s.modules.forEach(m => {
+                    const p = progress[`${s.id}:${m.key}`];
+                    if (p && p.visited) visitedCount++;
+                    if (p && p.stars) totalStars += p.stars;
+                });
+            });
+
+            document.getElementById('progress-headline').textContent = `${visitedCount} / ${totalModules} Modul Dijelajahi`;
+            document.getElementById('progress-stars').textContent = `★ ${totalStars} / ${totalModules * 3}`;
+            const pct = Math.round((visitedCount / totalModules) * 100);
+            document.getElementById('progress-bar').style.width = `${pct}%`;
+            document.getElementById('progress-sub').textContent = visitedCount === 0
+                ? 'Mulai eksplorasi modul pertamamu!'
+                : visitedCount === totalModules
+                    ? 'Hebat! Semua 13 modul sudah pernah dibuka!'
+                    : `${pct}% paket telah dijelajahi. Lanjutkan!`;
+
+            const grid = document.getElementById('series-grid');
+            grid.innerHTML = '';
+
+            const filtered = SERIES_CATALOG.filter(s => currentGradeFilter === 'all' || s.grades.includes(currentGradeFilter));
+
+            filtered.forEach(series => {
+                const card = document.createElement('article');
+                card.className = 'glass-card series-card rounded-3xl overflow-hidden flex flex-col justify-between';
+
+                const modulesHtml = series.modules.map(m => {
+                    const p = progress[`${series.id}:${m.key}`];
+                    const stars = p ? (p.stars || 0) : 0;
+                    const visited = p && p.visited;
+                    const starStr = stars > 0
+                        ? `<span class="text-amber-500 font-bold text-xs" title="Skor Terbaik: ${p.bestScore}/${p.maxScore}">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</span>`
+                        : visited
+                            ? `<span class="text-[11px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">Dibuka</span>`
+                            : `<span class="text-[11px] font-semibold text-slate-400">Buka →</span>`;
+
+                    return `
+                        <a href="${series.file}?modul=${m.key}"
+                           class="group flex items-center justify-between gap-2 p-3 rounded-2xl bg-slate-50/90 hover:bg-indigo-50/90 transition-all">
+                            <div class="min-w-0">
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <p class="text-xs sm:text-sm font-bold text-slate-800 group-hover:text-indigo-700 truncate">${m.name}</p>
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/70 text-[10px] font-bold">📖 ${m.surah}</span>
+                                </div>
+                                <p class="text-[11px] text-slate-500 truncate mt-0.5">${m.tag}</p>
+                            </div>
+                            <div class="shrink-0">${starStr}</div>
+                        </a>
+                    `;
+                }).join('');
+
+                card.innerHTML = `
+                    <div>
+                        <a href="${series.file}" class="block relative h-48 sm:h-52 overflow-hidden bg-gradient-to-br ${series.gradient}">
+                            <img src="${series.cover}" alt="Ilustrasi 3D ${series.title}" loading="lazy"
+                                class="series-cover-img w-full h-full object-cover">
+                            <div class="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-900/20 to-transparent"></div>
+                            <div class="absolute top-3.5 left-3.5 right-3.5 flex items-center justify-between gap-2">
+                                <span class="px-3 py-1 rounded-full bg-white/90 backdrop-blur-md text-slate-900 text-[11px] font-extrabold shadow-sm">
+                                    ${series.number} • ${series.gradeLabel}
+                                </span>
+                                <span class="w-9 h-9 rounded-2xl bg-white/90 backdrop-blur-md flex items-center justify-center text-lg shadow-sm">
+                                    ${series.icon}
+                                </span>
+                            </div>
+                            <div class="absolute bottom-3.5 left-4 right-4 text-white">
+                                <h3 class="text-xl sm:text-2xl font-black tracking-tight drop-shadow-sm">${series.title}</h3>
+                            </div>
+                        </a>
+                        <div class="p-5 space-y-4">
+                            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">${series.description}</p>
+
+                            <!-- Kotak Integrasi Nilai Al-Qur'an Tema -->
+                            <div class="rounded-2xl bg-gradient-to-br from-emerald-50/95 via-teal-50/75 to-amber-50/55 border border-emerald-200/80 p-3.5 space-y-1.5">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="inline-flex items-center gap-1 text-[10.5px] font-extrabold uppercase tracking-wider text-emerald-800">
+                                        <span>📖</span>
+                                        <span>Integrasi Al-Qur'an</span>
+                                    </span>
+                                    <span class="px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10.5px] font-extrabold">${series.quranTheme.surah}</span>
+                                </div>
+                                <p dir="rtl" lang="ar" class="font-quran-arabic text-right text-lg sm:text-xl font-bold text-slate-900 pt-1">${series.quranTheme.arabic}</p>
+                                <p class="text-xs font-semibold text-slate-700 leading-relaxed">"${series.quranTheme.translation}"</p>
+                                <div class="pt-1.5 flex flex-wrap items-center justify-between gap-2 border-t border-emerald-200/60">
+                                    <span class="text-[11px] font-bold text-emerald-800">${series.quranTheme.value}</span>
+                                    <button type="button" data-open-quran-series="${series.id}"
+                                        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-white hover:bg-emerald-600 text-emerald-700 hover:text-white border border-emerald-200 text-[11px] font-extrabold shadow-sm transition-all">
+                                        <span>Lihat ${series.modules.length} Ayat Modul</span>
+                                        <span>→</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="space-y-2">${modulesHtml}</div>
+                        </div>
+                    </div>
+                    <div class="px-5 pb-5 flex flex-col sm:flex-row gap-2">
+                        <a href="${series.file}" class="flex-1 inline-flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-gradient-to-r ${series.gradient} text-white text-sm font-extrabold shadow-lg hover:brightness-110 active:scale-[0.98] transition-all">
+                            <span>Buka ${series.number}: ${series.title}</span>
+                            <span>→</span>
+                        </a>
+                        <a href="${series.file}?quran=1" title="Buka Lab 3D langsung dengan Panel Tadabbur Al-Qur'an"
+                           class="inline-flex items-center justify-center gap-1.5 py-3 px-3.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs sm:text-sm font-extrabold transition-all shrink-0">
+                            <span>📖</span>
+                            <span>Mode Tadabbur</span>
+                        </a>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+
+            document.querySelectorAll('[data-open-quran-series]').forEach(btn => {
+                btn.addEventListener('click', () => openQuranSeriesModal(btn.getAttribute('data-open-quran-series')));
+            });
+        }
+
+        // Modal Ringkasan Ayat Al-Qur'an per Seri
+        const qCatalogModal = document.getElementById('quran-catalog-modal');
+        function openQuranSeriesModal(seriesId) {
+            const series = SERIES_CATALOG.find(s => s.id === seriesId);
+            if (!series || !qCatalogModal) return;
+            document.getElementById('qmodal-series-label').textContent = `${series.number} • ${series.gradeLabel}`;
+            document.getElementById('qmodal-title').textContent = `Integrasi Al-Qur'an — ${series.title}`;
+            document.getElementById('qmodal-body').innerHTML = series.modules.map(m => `
+                <div class="rounded-2xl bg-gradient-to-br from-emerald-50/90 via-white to-sky-50/70 border border-emerald-200/80 p-4 space-y-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h4 class="text-sm font-extrabold text-slate-900">${m.name}</h4>
+                        <span class="px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-xs font-extrabold">📖 ${m.surah}</span>
+                    </div>
+                    <p dir="rtl" lang="ar" class="font-quran-arabic text-right text-xl sm:text-2xl font-bold text-slate-900 py-1">${m.arabic}</p>
+                    <p class="text-xs sm:text-sm font-semibold text-slate-700 leading-relaxed">"${m.translation}"</p>
+                    <div class="rounded-xl bg-sky-50/90 border border-sky-100 p-3 text-xs text-slate-700 leading-relaxed">
+                        <strong class="text-sky-800">🔬 Tadabbur Sains:</strong> ${m.tadabbur}
+                    </div>
+                    <div class="pt-1 flex justify-end">
+                        <a href="${series.file}?modul=${m.key}&quran=1"
+                           class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm transition-all">
+                            <span>Buka Modul 3D + Tadabbur</span>
+                            <span>→</span>
+                        </a>
+                    </div>
+                </div>
+            `).join('');
+            qCatalogModal.classList.remove('hidden');
+            qCatalogModal.classList.add('flex');
+        }
+
+        function closeQuranSeriesModal() {
+            if (!qCatalogModal) return;
+            qCatalogModal.classList.add('hidden');
+            qCatalogModal.classList.remove('flex');
+        }
+
+        document.getElementById('qmodal-close').addEventListener('click', closeQuranSeriesModal);
+        qCatalogModal.addEventListener('click', (e) => {
+            if (e.target === qCatalogModal) closeQuranSeriesModal();
+        });
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeQuranSeriesModal();
+        });
+
+        // Filter Kelas
+        document.querySelectorAll('.grade-filter').forEach(btn => {
+            btn.addEventListener('click', () => {
+                currentGradeFilter = btn.dataset.grade;
+                document.querySelectorAll('.grade-filter').forEach(b => {
+                    const active = b.dataset.grade === currentGradeFilter;
+                    b.classList.toggle('bg-indigo-600', active);
+                    b.classList.toggle('text-white', active);
+                    b.classList.toggle('shadow-sm', active);
+                    b.classList.toggle('bg-white/80', !active);
+                    b.classList.toggle('text-slate-600', !active);
+                });
+                renderDashboard();
+            });
+        });
+
+        // Reset Progres
+        document.getElementById('btn-reset-progress').addEventListener('click', () => {
+            if (confirm('Reset seluruh progres eksplorasi dan bintang kuis di perangkat ini?')) {
+                localStorage.removeItem(STORAGE_KEY);
+                renderDashboard();
+            }
+        });
+
+        // PWA Install Prompt
+        let deferredPrompt = null;
+        const installBtn = document.getElementById('btn-install-pwa');
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            installBtn.classList.remove('hidden');
+            installBtn.classList.add('inline-flex');
+        });
+
+        installBtn.addEventListener('click', async () => {
+            if (!deferredPrompt) return;
+            deferredPrompt.prompt();
+            await deferredPrompt.userChoice;
+            deferredPrompt = null;
+            installBtn.classList.add('hidden');
+            installBtn.classList.remove('inline-flex');
+        });
+
+        // Status Online / Offline
+        function updateNetworkBadge() {
+            const badge = document.getElementById('offline-badge');
+            const text = document.getElementById('offline-badge-text');
+            if (!badge || !text) return;
+            if (navigator.onLine) {
+                text.textContent = 'Siap Offline (PWA)';
+                badge.className = 'hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700';
+            } else {
+                text.textContent = 'Mode Offline Aktif';
+                badge.className = 'hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-amber-50 text-amber-700';
+            }
+        }
+        window.addEventListener('online', updateNetworkBadge);
+        window.addEventListener('offline', updateNetworkBadge);
+        updateNetworkBadge();
+
+        // Registrasi Service Worker
+        if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
+            navigator.serviceWorker.register('./sw.js').catch(() => {});
+        }
+
+        renderDashboard();
+    </script>
+</body>
+</html>

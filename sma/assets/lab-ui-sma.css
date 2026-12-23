@@ -1,0 +1,464 @@
+/**
+ * Lab Virtual 3D IPA SMA/MA — Unified Airy Gemini Studio UI
+ * Menyelaraskan keempat seri SMA/MA dengan estetika studio cerah, lembut,
+ * bebas garis tepi kaku, dan tanpa teks terpotong seperti versi SD & SMP.
+ */
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+html, body {
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif !important;
+    background: radial-gradient(circle at 50% 34%, #ffffff 0%, #f8fafc 44%, #e0f2fe 100%) !important;
+    color: #0f172a !important;
+}
+
+/* =========================================================================
+   KARTU GLASSMORPHISM STUDIO CERAH & HALUS (OUTLINE-FREE)
+   ========================================================================= */
+.glass-card,
+.glass-dark,
+.glass-light {
+    background: rgba(255, 255, 255, 0.88) !important;
+    backdrop-filter: blur(18px) saturate(150%) !important;
+    -webkit-backdrop-filter: blur(18px) saturate(150%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.92) !important;
+    box-shadow: 0 14px 36px rgba(15, 23, 42, 0.08), 0 4px 12px rgba(15, 23, 42, 0.04) !important;
+    color: #0f172a !important;
+}
+
+/* Pastikan teks di dalam header, status badge, banner ayat, & dock kontrol selalu terbaca jelas di latar cerah */
+header .glass-card h1,
+header .glass-dark h1,
+footer .glass-card,
+footer .glass-dark,
+#live-status-badge,
+#live-status-badge .glass-dark,
+#live-status-badge .glass-card,
+#quran-pill-banner,
+#module-controls {
+    color: #0f172a !important;
+}
+
+header .glass-card p,
+#live-status-badge .text-slate-300,
+#live-status-badge .text-slate-200,
+#live-status-badge .text-slate-400,
+#live-status-badge .text-emerald-100,
+#live-status-badge .text-sky-100,
+#live-status-badge .text-blue-200,
+#live-status-badge .text-violet-200,
+#module-controls .text-slate-300,
+#module-controls .text-slate-200,
+#module-controls .text-slate-400,
+footer .text-slate-300,
+footer .text-slate-200,
+footer .text-slate-400 {
+    color: #475569 !important;
+}
+
+header .glass-card .text-white,
+header .glass-card .text-slate-100,
+header .glass-card .text-slate-200,
+header .glass-card .text-orange-300,
+#live-status-badge .text-white,
+#live-status-badge .text-emerald-300,
+#live-status-badge .text-emerald-50,
+#live-status-badge .text-amber-300,
+#live-status-badge .text-orange-300,
+#live-status-badge .text-cyan-300,
+#live-status-badge .text-violet-300,
+#live-status-badge .text-sky-300,
+#quran-pill-banner .text-white,
+#quran-pill-banner .text-emerald-50,
+#quran-pill-banner .text-emerald-100,
+#quran-pill-banner .text-slate-200,
+#module-controls .text-white:not([class*="bg-gradient"]):not([class*="bg-emerald"]):not([class*="bg-indigo"]):not([class*="bg-blue"]):not([class*="bg-orange"]):not([class*="bg-violet"]):not([class*="bg-amber"]):not([class*="bg-rose"]):not([class*="active"]),
+footer .glass-card .text-white:not([class*="bg-gradient"]):not([class*="bg-emerald"]):not([class*="bg-indigo"]):not([class*="bg-blue"]):not([class*="bg-orange"]):not([class*="bg-violet"]):not([class*="bg-amber"]):not([class*="bg-rose"]):not([class*="active"]),
+footer .glass-dark .text-white:not([class*="bg-gradient"]):not([class*="bg-emerald"]):not([class*="bg-indigo"]):not([class*="bg-blue"]):not([class*="bg-orange"]):not([class*="bg-violet"]):not([class*="bg-amber"]):not([class*="bg-rose"]):not([class*="active"]) {
+    color: #0f172a !important;
+}
+
+#quran-pill-banner .text-emerald-300,
+#quran-pill-banner .text-emerald-400 {
+    color: #047857 !important;
+}
+
+/* Pertahankan teks putih di dalam tombol aktif / bergradien */
+button[class*="bg-gradient"],
+button[class*="bg-emerald-6"],
+button[class*="bg-indigo-6"],
+button[class*="bg-blue-6"],
+button[class*="bg-orange-5"],
+button[class*="bg-orange-6"],
+button[class*="bg-violet-6"],
+button[class*="bg-amber-5"],
+button[class*="bg-rose-6"],
+button.active-tab,
+button.active-termo,
+button[class*="bg-gradient"] *,
+button[class*="bg-emerald-6"] *,
+button[class*="bg-indigo-6"] *,
+button[class*="bg-blue-6"] *,
+button[class*="bg-orange-5"] *,
+button[class*="bg-orange-6"] *,
+button[class*="bg-violet-6"] *,
+button[class*="bg-amber-5"] *,
+button[class*="bg-rose-6"] *,
+button.active-tab *,
+button.active-termo * {
+    color: #ffffff !important;
+}
+
+/* Pastikan urutan header konsisten seperti SMP: Brand (kiri), Tab Modul (tengah), Tombol Aksi (kanan) */
+header > div > div:first-child {
+    order: 1 !important;
+}
+
+header > div > div.hidden.lg\:flex,
+header > div > div.hidden.xl\:flex {
+    order: 3 !important;
+}
+
+@media (max-width: 1319px) {
+    header nav {
+        order: 4 !important;
+        width: auto !important;
+        max-width: 100% !important;
+        margin-left: auto !important;
+        margin-right: auto !important;
+    }
+}
+
+@media (min-width: 1320px) {
+    header > div {
+        flex-wrap: nowrap !important;
+    }
+    header nav {
+        order: 2 !important;
+        width: auto !important;
+    }
+}
+
+/* Tombol non-aktif di footer & subkontrol agar rapi di latar putih */
+footer button:not([class*="bg-gradient"]):not(.active-tab):not(.active-termo):not([class*="bg-emerald-6"]):not([class*="bg-indigo-6"]):not([class*="bg-blue-6"]):not([class*="bg-orange-5"]):not([class*="bg-orange-6"]):not([class*="bg-violet-6"]):not([class*="bg-amber-5"]):not([class*="bg-rose-6"]),
+#module-controls button:not([class*="bg-gradient"]):not(.active-tab):not(.active-termo):not([class*="bg-emerald-6"]):not([class*="bg-indigo-6"]):not([class*="bg-blue-6"]):not([class*="bg-orange-5"]):not([class*="bg-orange-6"]):not([class*="bg-violet-6"]):not([class*="bg-amber-5"]):not([class*="bg-rose-6"]) {
+    background: rgba(241, 245, 249, 0.92) !important;
+    color: #334155 !important;
+    border-color: rgba(226, 232, 240, 0.9) !important;
+}
+
+footer button:not([class*="bg-gradient"]):not(.active-tab):not(.active-termo):not([class*="bg-emerald-6"]):not([class*="bg-indigo-6"]):not([class*="bg-blue-6"]):not([class*="bg-orange-5"]):not([class*="bg-orange-6"]):not([class*="bg-violet-6"]):not([class*="bg-amber-5"]):not([class*="bg-rose-6"]):hover,
+#module-controls button:not([class*="bg-gradient"]):not(.active-tab):not(.active-termo):not([class*="bg-emerald-6"]):not([class*="bg-indigo-6"]):not([class*="bg-blue-6"]):not([class*="bg-orange-5"]):not([class*="bg-orange-6"]):not([class*="bg-violet-6"]):not([class*="bg-amber-5"]):not([class*="bg-rose-6"]):hover {
+    background: rgba(226, 232, 240, 0.95) !important;
+    color: #0f172a !important;
+}
+
+/* =========================================================================
+   HEADER LEGA TANPA TEKS TERPOTONG (RESPONSIF 2 BARIS DI LAPTOP)
+   ========================================================================= */
+header {
+    top: 0.75rem !important;
+    left: 0.75rem !important;
+    right: 0.75rem !important;
+    padding: 0 !important;
+}
+
+@media (min-width: 640px) {
+    header {
+        top: 1rem !important;
+        left: 1.25rem !important;
+        right: 1.25rem !important;
+    }
+}
+
+header > div {
+    max-width: 100% !important;
+    width: 100% !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 0.625rem !important;
+}
+
+/* Di layar < 1320px, order tombol aksi tetap rapi dan tab modul di tengah bawah */
+
+header nav {
+    padding: 0.3rem !important;
+    border-radius: 1rem !important;
+}
+
+.module-tab {
+    padding: 0.5rem 0.95rem !important;
+    border-radius: 0.75rem !important;
+    font-size: 0.8rem !important;
+    font-weight: 700 !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+    transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+.module-tab:not(.active-tab):not([class*="bg-gradient"]):not([class*="text-white"]) {
+    color: #475569 !important;
+    background: transparent !important;
+}
+
+.module-tab:not(.active-tab):not([class*="bg-gradient"]):not([class*="text-white"]):hover {
+    background: rgba(241, 245, 249, 0.95) !important;
+    color: #0f172a !important;
+}
+
+/* Tombol Home, ?, & SFX yang diinjeksi lab-shared-sma.js selalu selaras di tema cerah */
+#lab-home-btn {
+    background: rgba(241, 245, 249, 0.95) !important;
+    color: #334155 !important;
+    border: none !important;
+}
+#lab-home-btn:hover {
+    background: #4f46e5 !important;
+    color: #ffffff !important;
+}
+
+#lab-sfx-btn,
+#lab-help-btn,
+#btn-fullscreen,
+#btn-fs-desktop {
+    background: rgba(255, 255, 255, 0.92) !important;
+    color: #334155 !important;
+    box-shadow: 0 8px 22px rgba(15, 23, 42, 0.08) !important;
+    border: 1px solid rgba(255, 255, 255, 0.95) !important;
+}
+
+/* Tombol Tadabbur Al-Qur'an di header: aksen zamrud-emas khas SMP */
+#btn-quran-header,
+#btn-quran-desktop,
+header button[onclick*="QuranModal"] {
+    background: linear-gradient(135deg, #059669 0%, #0d9488 55%, #d97706 100%) !important;
+    color: #ffffff !important;
+    border: none !important;
+    box-shadow: 0 8px 22px rgba(5, 150, 105, 0.28) !important;
+}
+#btn-quran-header *,
+#btn-quran-desktop *,
+header button[onclick*="QuranModal"] * {
+    color: #ffffff !important;
+}
+
+/* Tombol Mode Kuis: pill putih bersih dengan aksen amber khas SMP */
+#btn-quiz-desktop {
+    background: rgba(255, 255, 255, 0.94) !important;
+    color: #d97706 !important;
+    border: 1px solid rgba(255, 255, 255, 0.98) !important;
+    box-shadow: 0 8px 22px rgba(15, 23, 42, 0.08) !important;
+}
+#btn-quiz-desktop * {
+    color: #d97706 !important;
+}
+
+/* =========================================================================
+   POSISI BADGE STATUS (TENGAH BAWAH HEADER) & BANNER AYAT (KIRI BAWAH)
+   ========================================================================= */
+#live-status-badge {
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%) !important;
+    max-width: min(92vw, 680px) !important;
+    border-radius: 1rem !important;
+}
+
+/* Jika #live-status-badge membungkus .glass-dark / .glass-card di dalam, hindari double-box */
+#live-status-badge:not(.glass-card):not(.glass-dark) {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+}
+
+#live-status-badge:not(.glass-card):not(.glass-dark) > .glass-dark,
+#live-status-badge:not(.glass-card):not(.glass-dark) > .glass-card {
+    border-radius: 1rem !important;
+}
+
+#quran-pill-banner {
+    left: 1.25rem !important;
+    bottom: 5.5rem !important;
+    top: auto !important;
+    right: auto !important;
+    max-width: min(295px, 84vw) !important;
+    border-radius: 1rem !important;
+}
+
+@media (max-width: 639px) {
+    #quran-pill-banner {
+        left: 0.75rem !important;
+        bottom: 5.25rem !important;
+    }
+}
+
+/* =========================================================================
+   PIN HOTSPOT 3D — BERSIH & RINGAN (LABEL MUNCUL HALUS SAAT HOVER/AKTIF)
+   ========================================================================= */
+@keyframes labPinPulse {
+    0% { transform: scale(1); opacity: 0.65; }
+    70% { transform: scale(1.75); opacity: 0; }
+    100% { transform: scale(1.75); opacity: 0; }
+}
+
+.pin-dot {
+    position: relative;
+    width: 32px !important;
+    height: 32px !important;
+    font-size: 12.5px !important;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.22), 0 0 0 3px rgba(255, 255, 255, 0.96) !important;
+    border: none !important;
+    transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.22s ease !important;
+}
+
+.pin-dot::after {
+    content: '';
+    position: absolute;
+    inset: -2px;
+    border-radius: 9999px;
+    border: 2.5px solid rgba(255, 255, 255, 0.85);
+    animation: labPinPulse 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    pointer-events: none;
+}
+
+.pin-marker:hover .pin-dot,
+.pin-marker.active .pin-dot {
+    transform: scale(1.24) !important;
+}
+
+.pin-marker.active .pin-dot::after {
+    animation-duration: 1.2s;
+    border-color: #fde047;
+}
+
+.pin-label {
+    opacity: 0 !important;
+    transform: translateX(-4px) !important;
+    pointer-events: none !important;
+    background: rgba(15, 23, 42, 0.92) !important;
+    color: #ffffff !important;
+    border: none !important;
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.22) !important;
+    transition: opacity 0.18s ease, transform 0.18s ease !important;
+}
+
+.pin-marker:hover .pin-label,
+.pin-marker.active .pin-label {
+    opacity: 1 !important;
+    transform: translateX(0) !important;
+}
+
+/* Konfeti Kuis */
+.lab-confetti {
+    position: fixed;
+    top: -12px;
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    pointer-events: none;
+    z-index: 60;
+    animation: labConfettiFall 1.9s cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+}
+
+@keyframes labConfettiFall {
+    0% { transform: translateY(0) rotate(0deg) scale(1); opacity: 1; }
+    100% { transform: translateY(95vh) rotate(540deg) scale(0.75); opacity: 0; }
+}
+
+/* =========================================================================
+   PANEL KUIS SAMPING KANAN ANTI-TUMPUK & MODE PERBESAR TEKS PROYEKTOR
+   ========================================================================= */
+#quiz-panel {
+    z-index: 40 !important;
+    max-height: calc(100vh - 190px);
+    overflow-y: auto;
+}
+
+@media (min-width: 640px) {
+    #quiz-panel {
+        left: auto !important;
+        right: 1.25rem !important;
+        width: 25rem !important;
+        max-width: calc(100vw - 2.5rem) !important;
+        padding: 1.35rem 1.5rem !important;
+        transform: translateY(0) !important;
+    }
+
+    #quiz-panel #quiz-question {
+        font-size: 1.05rem !important;
+        line-height: 1.45 !important;
+    }
+
+    #quiz-panel.opacity-0 {
+        transform: translateX(18px) !important;
+    }
+
+    #info-card {
+        max-height: calc(100vh - 210px);
+        overflow-y: auto;
+    }
+}
+
+@media (max-width: 639px) {
+    #quiz-panel {
+        left: 0.75rem !important;
+        right: 0.75rem !important;
+        width: auto !important;
+        padding: 0.85rem 1rem !important;
+    }
+}
+
+body.lab-quiz-active #live-status-badge,
+body.lab-quiz-active #quran-pill-banner,
+body.lab-quiz-active #info-card {
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+}
+
+#info-card.lab-panel-enlarged {
+    width: min(32rem, calc(100vw - 2rem)) !important;
+    padding: 1.6rem !important;
+}
+
+#info-card.lab-panel-enlarged #info-title {
+    font-size: 1.45rem !important;
+    line-height: 1.25 !important;
+}
+
+#info-card.lab-panel-enlarged #info-desc,
+#info-card.lab-panel-enlarged #info-function,
+#info-card.lab-panel-enlarged #info-fact {
+    font-size: 1.06rem !important;
+    line-height: 1.62 !important;
+}
+
+#quiz-panel.lab-panel-enlarged {
+    width: min(34rem, calc(100vw - 2rem)) !important;
+    padding: 1.65rem 1.8rem !important;
+}
+
+#quiz-panel.lab-panel-enlarged #quiz-question {
+    font-size: 1.32rem !important;
+    line-height: 1.48 !important;
+}
+
+#quiz-panel.lab-panel-enlarged #quiz-feedback,
+#quiz-panel.lab-panel-enlarged #btn-next-quiz {
+    font-size: 1.02rem !important;
+}
+
+#quiz-panel.lab-panel-enlarged #quiz-score {
+    font-size: 1.1rem !important;
+    padding: 0.2rem 0.7rem !important;
+}
+
+/* Pastikan Toast Notification tetap gelap elegan agar mencolok di latar cerah */
+#toast-box,
+#toast-banner,
+#toast-text {
+    background: rgba(15, 23, 42, 0.92) !important;
+    color: #ffffff !important;
+    border: none !important;
+}

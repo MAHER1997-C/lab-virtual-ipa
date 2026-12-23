@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lab Virtual 3D IPA — Portal Gabungan SD, SMP/MTs &amp; SMA/MA | MaheerStudio</title>
+    <meta name="description" content="Portal gabungan Lab Virtual 3D IPA Interaktif 360° untuk jenjang SD/MI, SMP/MTs, dan SMA/MA oleh MaheerStudio — terintegrasi nilai Al-Qur'an dan siap offline (PWA).">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: { extend: { fontFamily: { sans: ['Plus Jakarta Sans', 'sans-serif'] } } }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background:
+                radial-gradient(circle at 10% 10%, rgba(14, 165, 233, 0.18) 0%, transparent 42%),
+                radial-gradient(circle at 90% 14%, rgba(99, 102, 241, 0.18) 0%, transparent 44%),
+                radial-gradient(circle at 50% 95%, rgba(16, 185, 129, 0.16) 0%, transparent 48%),
+                #f8fafc;
+            min-height: 100vh;
+            color: #0f172a;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(20px) saturate(150%);
+            -webkit-backdrop-filter: blur(20px) saturate(150%);
+            border: 1.5px solid rgba(255, 255, 255, 0.9);
+            box-shadow: 0 18px 40px -12px rgba(15, 23, 42, 0.1), 0 4px 12px rgba(15, 23, 42, 0.04);
+        }
+        .level-card {
+            transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease;
+        }
+        .level-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 28px 54px -14px rgba(30, 58, 138, 0.18), 0 8px 20px rgba(15, 23, 42, 0.06);
+        }
+        .level-card:hover img { transform: scale(1.05); }
+        .level-card img { transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+    </style>
+</head>
+<body class="antialiased">
+    <header class="sticky top-0 z-30 border-b border-white/70 bg-white/75 backdrop-blur-xl">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-sky-500 via-indigo-600 to-emerald-500 flex items-center justify-center text-white font-black text-lg shadow-md">
+                    🧪
+                </div>
+                <div>
+                    <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-slate-900">Lab Virtual 3D IPA</h1>
+                    <p class="text-[11px] sm:text-xs font-semibold text-indigo-600">MaheerStudio • SD/MI, SMP/MTs &amp; SMA/MA</p>
+                </div>
+            </div>
+            <span class="px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold">
+                37 Modul 3D • Integrasi Al-Qur'an
+            </span>
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8">
+        <section class="text-center max-w-3xl mx-auto space-y-3">
+            <span class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-extrabold tracking-wide">
+                ✨ PORTAL GABUNGAN LAB VIRTUAL 3D IPA
+            </span>
+            <h2 class="text-2xl sm:text-4xl font-black tracking-tight text-slate-900 leading-tight">
+                Pilih Jenjang <span class="text-transparent bg-clip-text bg-gradient-to-r from-sky-600 via-indigo-600 to-emerald-600">Lab Virtual 3D IPA</span>
+            </h2>
+            <p class="text-sm sm:text-base text-slate-600 leading-relaxed">
+                Media ajar interaktif 360° siap proyektor kelas, dilengkapi integrasi ayat Al-Qur'an, efek suara tematik 100% offline, mode kuis interaktif, dan dukungan PWA.
+            </p>
+        </section>
+
+        <section class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <!-- SD / MI -->
+            <article class="glass-card level-card rounded-3xl overflow-hidden flex flex-col justify-between">
+                <div>
+                    <a href="./sd/" class="block relative h-48 overflow-hidden bg-gradient-to-br from-sky-500 to-indigo-600">
+                        <img src="./sd/assets/cover-seri-1.jpg" alt="Lab Virtual 3D IPAS SD" class="w-full h-full object-cover">
+                        <div class="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-900/20 to-transparent"></div>
+                        <span class="absolute top-3.5 left-3.5 px-3 py-1 rounded-full bg-white/90 text-slate-900 text-[11px] font-extrabold shadow-sm">Fase B &amp; C • Kelas 4–6</span>
+                        <div class="absolute bottom-3.5 left-4 right-4 text-white">
+                            <h3 class="text-xl font-black tracking-tight">IPAS SD / MI</h3>
+                            <p class="text-xs text-sky-200 font-semibold">4 Seri • 13 Modul Praktikum 3D</p>
+                        </div>
+                    </a>
+                    <div class="p-5 space-y-2 text-xs sm:text-sm text-slate-600">
+                        <p>Tubuh Manusia, Tumbuhan &amp; Siklus Hidup, Bumi &amp; Antariksa, serta Fisika Dasar &amp; Energi.</p>
+                    </div>
+                </div>
+                <div class="px-5 pb-5">
+                    <a href="./sd/" class="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-600 text-white text-sm font-extrabold shadow-md hover:brightness-110 transition-all">
+                        <span>Buka Lab IPAS SD</span><span>→</span>
+                    </a>
+                </div>
+            </article>
+
+            <!-- SMP / MTs -->
+            <article class="glass-card level-card rounded-3xl overflow-hidden flex flex-col justify-between">
+                <div>
+                    <a href="./smp/" class="block relative h-48 overflow-hidden bg-gradient-to-br from-teal-500 to-blue-600">
+                        <img src="./smp/assets/cover-smp-1.jpg" alt="Lab Virtual 3D IPA SMP/MTs" class="w-full h-full object-cover">
+                        <div class="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-900/20 to-transparent"></div>
+                        <span class="absolute top-3.5 left-3.5 px-3 py-1 rounded-full bg-white/90 text-slate-900 text-[11px] font-extrabold shadow-sm">Fase D • Kelas 7–9</span>
+                        <div class="absolute bottom-3.5 left-4 right-4 text-white">
+                            <h3 class="text-xl font-black tracking-tight">IPA SMP / MTs</h3>
+                            <p class="text-xs text-emerald-200 font-semibold">4 Seri • 12 Modul Praktikum 3D</p>
+                        </div>
+                    </a>
+                    <div class="p-5 space-y-2 text-xs sm:text-sm text-slate-600">
+                        <p>Biologi Mikro &amp; Genetika, Sistem Organ Lanjutan, Materi Atom &amp; Molekul, serta Gelombang, Optik &amp; Gaya.</p>
+                    </div>
+                </div>
+                <div class="px-5 pb-5">
+                    <a href="./smp/" class="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-gradient-to-r from-teal-500 to-blue-600 text-white text-sm font-extrabold shadow-md hover:brightness-110 transition-all">
+                        <span>Buka Lab IPA SMP/MTs</span><span>→</span>
+                    </a>
+                </div>
+            </article>
+
+            <!-- SMA / MA -->
+            <article class="glass-card level-card rounded-3xl overflow-hidden flex flex-col justify-between">
+                <div>
+                    <a href="./sma/" class="block relative h-48 overflow-hidden bg-gradient-to-br from-indigo-600 to-violet-600">
+                        <img src="./sma/assets/cover-sma-1.jpg" alt="Lab Virtual 3D IPA SMA/MA" class="w-full h-full object-cover">
+                        <div class="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-900/20 to-transparent"></div>
+                        <span class="absolute top-3.5 left-3.5 px-3 py-1 rounded-full bg-white/90 text-slate-900 text-[11px] font-extrabold shadow-sm">Fase E &amp; F • Kelas 10–12</span>
+                        <div class="absolute bottom-3.5 left-4 right-4 text-white">
+                            <h3 class="text-xl font-black tracking-tight">IPA SMA / MA</h3>
+                            <p class="text-xs text-violet-200 font-semibold">4 Seri • 12 Modul Biologi, Kimia &amp; Fisika</p>
+                        </div>
+                    </a>
+                    <div class="p-5 space-y-2 text-xs sm:text-sm text-slate-600">
+                        <p>Biologi Molekuler &amp; Sel, Kimia Kuantum &amp; Elektrokimia, Mekanika &amp; Termodinamika, serta Fisika Medan &amp; Modern.</p>
+                    </div>
+                </div>
+                <div class="px-5 pb-5">
+                    <a href="./sma/" class="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white text-sm font-extrabold shadow-md hover:brightness-110 transition-all">
+                        <span>Buka Lab IPA SMA/MA</span><span>→</span>
+                    </a>
+                </div>
+            </article>
+        </section>
+    </main>
+
+    <footer class="max-w-6xl mx-auto px-4 sm:px-6 py-6 text-center text-xs text-slate-500">
+        MaheerStudio • Lab Virtual 3D IPA (SD, SMP/MTs, SMA/MA)
+    </footer>
+</body>
+</html>

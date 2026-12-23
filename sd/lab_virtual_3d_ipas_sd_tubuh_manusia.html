@@ -1,0 +1,1832 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Lab Virtual 3D IPAS SD: Tubuh Manusia</title>
+    <meta name="theme-color" content="#4f46e5">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+    <link rel="stylesheet" href="assets/lab-ui.css">
+
+    <!-- Font Inter & Plus Jakarta Sans untuk keterbacaan ramah anak -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Three.js r128 & OrbitControls CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Latar belakang gradien lembut ramah anak & kontras jelas di proyektor */
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at 50% 38%, #f0f9ff 0%, #e0e7ff 52%, #ddd6fe 100%);
+            color: #1e293b;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        /* Kontainer kanvas 3D responsif */
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            touch-action: none;
+        }
+
+        /* Kartu Glassmorphism cerah, bersih, tanpa garis tepi tebal (outline-free) */
+        .soft-card {
+            background: rgba(255, 255, 255, 0.86);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            box-shadow: 0 14px 36px rgba(79, 70, 229, 0.12), 0 4px 12px rgba(15, 23, 42, 0.05);
+        }
+
+        .soft-pill {
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            box-shadow: 0 8px 22px rgba(79, 70, 229, 0.11), 0 2px 6px rgba(15, 23, 42, 0.05);
+        }
+
+        /* Pin / Hotspot 3D interaktif */
+        .pin-marker {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            pointer-events: auto;
+            cursor: pointer;
+            z-index: 15;
+            transition: opacity 0.2s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .pin-dot {
+            width: 32px;
+            height: 32px;
+            border-radius: 9999px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            font-weight: 800;
+            color: #ffffff;
+            box-shadow: 0 6px 16px rgba(15, 23, 42, 0.22), 0 0 0 3.5px rgba(255, 255, 255, 0.92);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .pin-marker:hover .pin-dot,
+        .pin-marker.active .pin-dot {
+            transform: scale(1.22);
+            box-shadow: 0 8px 22px rgba(79, 70, 229, 0.35), 0 0 0 4px #ffffff;
+        }
+
+        .pin-tooltip {
+            position: absolute;
+            left: 50%;
+            bottom: calc(100% + 8px);
+            transform: translateX(-50%) translateY(4px);
+            white-space: nowrap;
+            padding: 5px 12px;
+            border-radius: 9999px;
+            font-size: 12px;
+            font-weight: 700;
+            background: rgba(30, 41, 59, 0.92);
+            color: #ffffff;
+            box-shadow: 0 8px 20px rgba(15, 23, 42, 0.22);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+        }
+
+        .pin-marker:hover .pin-tooltip,
+        .pin-marker.active .pin-tooltip {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* Sembunyikan scrollbar horizontal */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Animasi getar ringan untuk jawaban kuis yang kurang tepat */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            50% { transform: translateX(5px); }
+            75% { transform: translateX(-3px); }
+        }
+        .animate-shake {
+            animation: shake 0.38s ease-in-out;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Kontainer Kanvas Three.js -->
+    <div id="canvas-container"></div>
+
+    <!-- Lapisan Overlay Pin 3D -->
+    <div id="pins-layer" class="fixed inset-0 pointer-events-none z-10 overflow-hidden"></div>
+
+    <!-- Header Mengambang: Judul, Navigasi Tab 3 Modul, & Aksi Cepat -->
+    <header class="fixed top-3 left-3 right-3 sm:top-4 sm:left-5 sm:right-5 z-30 flex flex-col lg:flex-row items-center justify-between gap-2.5 pointer-events-none">
+
+        <!-- Baris Atas Mobile / Kiri Desktop: Brand & Tombol Aksi -->
+        <div class="w-full lg:w-auto flex items-center justify-between gap-2 pointer-events-auto">
+            <!-- Brand -->
+            <div class="soft-card rounded-2xl px-3.5 py-2 sm:px-4 sm:py-2.5 flex items-center gap-3">
+                <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-sky-400 via-indigo-500 to-purple-500 flex items-center justify-center shadow-md shadow-indigo-500/25 shrink-0">
+                    <svg class="w-5 h-5 sm:w-6 sm:h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-xs sm:text-sm font-extrabold tracking-tight text-slate-800 leading-tight">Lab Virtual 3D IPAS SD</h1>
+                    <p class="text-[11px] font-semibold text-indigo-600 leading-tight">Tubuh Manusia • Kelas 5 & 6</p>
+                </div>
+            </div>
+
+            <!-- Tombol Aksi Mobile (tersembunyi di desktop karena pindah ke kanan) -->
+            <div class="flex items-center gap-1.5 lg:hidden">
+                <button onclick="toggleQuizMode()" id="btn-quiz-mobile" class="soft-pill active:scale-95 transition-all rounded-2xl px-3 py-2.5 text-xs font-bold text-amber-600 flex items-center gap-1.5">
+                    <span>★</span>
+                    <span>Kuis</span>
+                </button>
+                <button onclick="toggleFullscreen()" title="Layar Penuh" class="soft-pill active:scale-95 transition-all rounded-2xl p-2.5 text-slate-700">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Navigasi Tab 3 Modul 3D (Tengah) -->
+        <nav class="w-full lg:w-auto flex justify-center pointer-events-auto">
+            <div class="soft-card rounded-2xl p-1.5 flex items-center gap-1 overflow-x-auto no-scrollbar max-w-full">
+                <button onclick="switchModule('rangka')" id="tab-rangka" class="module-tab shrink-0 px-3.5 py-2 sm:px-4 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                    <span>1. Rangka & Sendi</span>
+                </button>
+                <button onclick="switchModule('pernapasan')" id="tab-pernapasan" class="module-tab shrink-0 px-3.5 py-2 sm:px-4 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>
+                    <span>2. Pernapasan</span>
+                </button>
+                <button onclick="switchModule('darah')" id="tab-darah" class="module-tab shrink-0 px-3.5 py-2 sm:px-4 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+                    <span>3. Peredaran Darah</span>
+                </button>
+            </div>
+        </nav>
+
+        <!-- Tombol Aksi Desktop (Kanan) -->
+        <div class="hidden lg:flex items-center gap-2 pointer-events-auto">
+            <button onclick="toggleQuizMode()" id="btn-quiz-desktop" class="soft-pill hover:bg-white active:scale-95 transition-all rounded-2xl px-4 py-2.5 text-sm font-bold text-amber-600 flex items-center gap-2">
+                <svg class="w-4 h-4 text-amber-500" fill="currentColor" viewBox="0 0 20 20">
+                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                </svg>
+                <span id="quiz-label-desktop">Mode Kuis</span>
+            </button>
+            <button onclick="toggleFullscreen()" title="Layar Penuh untuk Proyektor" class="soft-pill hover:bg-white active:scale-95 transition-all rounded-2xl p-2.5 text-slate-700 flex items-center gap-1.5">
+                <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- Panel Mode Kuis Cepat -->
+    <section id="quiz-panel" class="fixed top-28 sm:top-24 left-3 right-3 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 sm:w-[540px] z-30 soft-card rounded-3xl p-4 sm:p-5 transition-all duration-300 opacity-0 -translate-y-4 pointer-events-none">
+        <div class="flex items-center justify-between gap-2 mb-2">
+            <div class="flex items-center gap-2">
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-gradient-to-r from-amber-400 to-orange-500 text-white shadow-sm">KUIS CEPAT</span>
+                <span id="quiz-progress" class="text-xs font-bold text-slate-500">Soal 1 / 5</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+                <span class="text-xs font-semibold text-slate-500">Skor:</span>
+                <span id="quiz-score" class="px-2.5 py-0.5 rounded-xl bg-emerald-100 text-emerald-700 font-extrabold text-sm">0</span>
+            </div>
+        </div>
+
+        <p id="quiz-question" class="text-sm sm:text-base font-bold text-slate-800 leading-snug mb-3">
+            Klik bagian tubuh yang sesuai dengan pertanyaan!
+        </p>
+
+        <!-- Umpan Balik Jawaban -->
+        <div id="quiz-feedback" class="hidden rounded-2xl p-3 text-xs sm:text-sm font-semibold mb-3"></div>
+
+        <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-medium text-slate-500">Klik langsung pin (?) pada model 3D.</span>
+            <button id="btn-next-quiz" onclick="nextQuizQuestion()" class="hidden px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-500 text-white text-xs sm:text-sm font-bold shadow-md shadow-indigo-500/25 hover:brightness-110 active:scale-95 transition-all">
+                Soal Berikutnya →
+            </button>
+        </div>
+    </section>
+
+    <!-- Kartu Penjelasan Organ (Kanan di Desktop, Bottom Sheet di Mobile) -->
+    <section id="info-card" class="fixed z-30 bottom-20 left-3 right-3 sm:left-auto sm:right-5 sm:top-24 sm:bottom-auto sm:w-80 md:w-96 soft-card rounded-3xl p-5 transition-all duration-300 opacity-0 translate-y-6 pointer-events-none">
+        <div class="flex items-start justify-between gap-3 mb-3.5">
+            <div class="flex items-center gap-3">
+                <div id="info-badge" class="w-10 h-10 rounded-2xl flex items-center justify-center text-white font-extrabold text-base shadow-md shrink-0">1</div>
+                <div>
+                    <span id="info-nickname" class="inline-block text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-600 mb-1">Peran Utama</span>
+                    <h2 id="info-title" class="text-lg font-extrabold text-slate-800 leading-tight">Nama Organ</h2>
+                </div>
+            </div>
+            <button onclick="closeInfoCard()" title="Tutup" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 hover:text-slate-800 transition-colors shrink-0">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+
+        <div class="space-y-3 text-sm">
+            <div class="bg-slate-50/90 rounded-2xl p-3.5">
+                <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-sky-600 mb-1">Fungsi Penting</h3>
+                <p id="info-function" class="text-slate-700 text-xs sm:text-sm leading-relaxed font-medium"></p>
+            </div>
+
+            <div class="bg-gradient-to-br from-amber-50 to-orange-50/80 rounded-2xl p-3.5">
+                <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-amber-600 mb-1">Tahukah Kamu?</h3>
+                <p id="info-fact" class="text-slate-700 text-xs sm:text-sm leading-relaxed font-medium"></p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Bilah Kontrol Khusus per Modul (Fokus Sendi / Fase Napas / Aktivitas Detak Jantung) -->
+    <div id="module-subcontrols" class="fixed bottom-16 sm:bottom-20 left-3 right-3 z-20 flex justify-center pointer-events-none">
+        <!-- Subkontrol Rangka & Sendi -->
+        <div id="subctrl-rangka" class="soft-pill rounded-2xl px-2.5 py-1.5 flex items-center gap-1 overflow-x-auto no-scrollbar max-w-full pointer-events-auto">
+            <span class="text-[11px] font-extrabold text-indigo-600 px-2 shrink-0">Fokus Sendi:</span>
+            <button onclick="setJointFocus('all')" id="jf-all" class="jf-btn shrink-0 px-2.5 py-1 rounded-xl text-[11px] font-bold bg-indigo-600 text-white shadow-sm transition-all">Semua Gerak</button>
+            <button onclick="setJointFocus('putar')" id="jf-putar" class="jf-btn shrink-0 px-2.5 py-1 rounded-xl text-[11px] font-bold text-slate-600 hover:bg-slate-100 transition-all">Putar (Leher)</button>
+            <button onclick="setJointFocus('peluru')" id="jf-peluru" class="jf-btn shrink-0 px-2.5 py-1 rounded-xl text-[11px] font-bold text-slate-600 hover:bg-slate-100 transition-all">Peluru (Bahu)</button>
+            <button onclick="setJointFocus('engsel')" id="jf-engsel" class="jf-btn shrink-0 px-2.5 py-1 rounded-xl text-[11px] font-bold text-slate-600 hover:bg-slate-100 transition-all">Engsel (Siku/Lutut)</button>
+            <button onclick="setJointFocus('pelana')" id="jf-pelana" class="jf-btn shrink-0 px-2.5 py-1 rounded-xl text-[11px] font-bold text-slate-600 hover:bg-slate-100 transition-all">Pelana (Ibu Jari)</button>
+            <button onclick="setJointFocus('geser')" id="jf-geser" class="jf-btn shrink-0 px-2.5 py-1 rounded-xl text-[11px] font-bold text-slate-600 hover:bg-slate-100 transition-all">Geser (Pergelangan)</button>
+        </div>
+
+        <!-- Subkontrol Sistem Pernapasan -->
+        <div id="subctrl-pernapasan" class="hidden soft-pill rounded-2xl px-4 py-2 flex items-center gap-3 pointer-events-auto">
+            <span id="breath-phase-dot" class="w-3 h-3 rounded-full bg-sky-500 animate-pulse shrink-0"></span>
+            <span id="breath-phase-label" class="text-xs sm:text-sm font-extrabold text-sky-700">Inspirasi — Menghirup O₂ (Paru Mengembang)</span>
+        </div>
+
+        <!-- Subkontrol Sistem Peredaran Darah -->
+        <div id="subctrl-darah" class="hidden soft-pill rounded-2xl px-2.5 py-1.5 flex items-center gap-1.5 pointer-events-auto">
+            <span class="text-[11px] font-extrabold text-rose-600 px-2 shrink-0">Detak Jantung:</span>
+            <button onclick="setHeartActivity('rest')" id="ha-rest" class="ha-btn px-3 py-1 rounded-xl text-xs font-bold bg-rose-600 text-white shadow-sm transition-all">🧘 Istirahat (72 BPM)</button>
+            <button onclick="setHeartActivity('exercise')" id="ha-exercise" class="ha-btn px-3 py-1 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition-all">🏃 Olahraga (125 BPM)</button>
+        </div>
+    </div>
+
+    <!-- Bilah Kontrol Bawah: Play/Pause, Mode X-Ray, Pin, Reset Kamera -->
+    <footer class="fixed bottom-3 left-3 right-3 sm:bottom-5 z-20 flex justify-center pointer-events-none">
+        <div class="soft-card rounded-2xl p-1.5 sm:p-2 flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar max-w-full pointer-events-auto">
+            <!-- Play / Pause Animasi -->
+            <button id="btn-play-pause" onclick="toggleAnimation()" class="shrink-0 px-3.5 py-2 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-500 text-white text-xs sm:text-sm font-bold shadow-md shadow-indigo-500/20 active:scale-95 transition-all flex items-center gap-1.5">
+                <svg id="icon-pause" class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                    <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" />
+                </svg>
+                <svg id="icon-play" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 20 20">
+                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd" />
+                </svg>
+                <span id="label-play-pause">Jeda Animasi</span>
+            </button>
+
+            <!-- Mode X-Ray / Transparan -->
+            <button id="btn-xray" onclick="toggleXRay()" class="shrink-0 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold active:scale-95 transition-all flex items-center gap-1.5">
+                <svg class="w-4 h-4 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                </svg>
+                <span>Mode X-Ray</span>
+            </button>
+
+            <!-- Toggle Pin Angka -->
+            <button id="btn-pins" onclick="togglePins()" class="shrink-0 px-3.5 py-2 rounded-xl bg-indigo-50 text-indigo-700 text-xs sm:text-sm font-bold active:scale-95 transition-all flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span>
+                <span id="label-pins">Pin: Aktif</span>
+            </button>
+
+            <!-- Reset Kamera -->
+            <button onclick="resetCameraView()" class="shrink-0 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold active:scale-95 transition-all flex items-center gap-1.5">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                <span>Reset</span>
+            </button>
+        </div>
+    </footer>
+
+    <!-- Pesan Toast Ringan (Pengganti alert) -->
+    <div id="toast-box" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-slate-800 text-white text-xs font-semibold shadow-lg opacity-0 pointer-events-none transition-opacity duration-300"></div>
+
+    <script>
+        /**
+         * =====================================================================
+         * DATA EDUKASI 3 MODUL IPAS SD (KELAS 5 & 6)
+         * =====================================================================
+         */
+        const MODULES_DATA = {
+            rangka: {
+                title: 'Rangka & Sendi',
+                defaultCamera: { pos: new THREE.Vector3(0, 0.8, 10.5), target: new THREE.Vector3(0, 0.2, 0) },
+                pins: [
+                    {
+                        id: 'tengkorak',
+                        number: 1,
+                        name: 'Tengkorak',
+                        nickname: 'Helm Pelindung Otak',
+                        color: '#6366f1',
+                        pos: new THREE.Vector3(0, 3.05, 0.45),
+                        camOffset: new THREE.Vector3(1.8, 0.6, 3.8),
+                        func: 'Melindungi organ yang sangat penting dan lunak di dalam kepala, yaitu otak, mata, serta telinga bagian dalam.',
+                        fact: 'Tulang tengkorak terdiri dari tulang-tulang pipih yang menyatu kuat, kecuali tulang rahang bawah yang bisa digerakkan saat kita makan dan berbicara!',
+                        quiz: 'Klik bagian rangka paling atas yang berfungsi melindungi otak kita!'
+                    },
+                    {
+                        id: 'rusuk',
+                        number: 2,
+                        name: 'Tulang Rusuk',
+                        nickname: 'Sangkar Pelindung Dada',
+                        color: '#0ea5e9',
+                        pos: new THREE.Vector3(0.75, 1.3, 0.65),
+                        camOffset: new THREE.Vector3(2.4, 0.6, 4.2),
+                        func: 'Membentuk rongga dada yang kuat untuk melindungi jantung dan paru-paru dari benturan.',
+                        fact: 'Manusia memiliki 12 pasang tulang rusuk yang ikut bergerak naik-turun sedikit saat kita menarik dan menghembuskan napas.',
+                        quiz: 'Klik tulang melengkung di bagian dada yang melindungi jantung dan paru-paru!'
+                    },
+                    {
+                        id: 'belakang',
+                        number: 3,
+                        name: 'Tulang Belakang',
+                        nickname: 'Tiang Penopang Tubuh',
+                        color: '#8b5cf6',
+                        pos: new THREE.Vector3(0, 0.35, -0.35),
+                        camOffset: new THREE.Vector3(-2.8, 0.5, -4.0),
+                        func: 'Menopang seluruh berat tubuh agar kita bisa berdiri tegak, membungkuk, serta melindungi sumsum tulang belakang.',
+                        fact: 'Tulang belakang tersusun dari 33 ruas tulang kecil yang bertumpuk lentur, sehingga punggung kita tidak kaku seperti papan.',
+                        quiz: 'Klik deretan ruas tulang di bagian punggung yang menopang tubuh agar berdiri tegak!'
+                    },
+                    {
+                        id: 'engsel',
+                        number: 4,
+                        name: 'Sendi Engsel (Siku)',
+                        nickname: 'Gerak Satu Arah',
+                        color: '#14b8a6',
+                        pos: new THREE.Vector3(-1.45, 0.55, 0.1),
+                        camOffset: new THREE.Vector3(-2.6, 0.5, 3.5),
+                        func: 'Menghubungkan tulang lengan atas dan lengan bawah sehingga lengan bisa ditekuk dan diluruskan ke satu arah, mirip engsel pintu.',
+                        fact: 'Selain di siku, sendi engsel juga terdapat pada lutut dan ruas-ruas jari tangan kita!',
+                        quiz: 'Klik sendi pada siku yang memungkinkan lengan bergerak ke satu arah seperti engsel pintu!'
+                    },
+                    {
+                        id: 'peluru',
+                        number: 5,
+                        name: 'Sendi Peluru (Bahu)',
+                        nickname: 'Gerak ke Segala Arah',
+                        color: '#f97316',
+                        pos: new THREE.Vector3(1.45, 1.85, 0.1),
+                        camOffset: new THREE.Vector3(2.8, 0.8, 3.6),
+                        func: 'Menghubungkan tulang lengan atas dengan tulang belikat sehingga lengan bisa diputar dan digerakkan bebas ke segala arah.',
+                        fact: 'Sendi peluru adalah sendi paling bebas di tubuh kita. Selain di bahu, sendi peluru juga ada di pinggul!',
+                        quiz: 'Klik sendi pada bahu yang memungkinkan lengan berputar bebas ke segala arah!'
+                    },
+                    {
+                        id: 'putar',
+                        number: 6,
+                        name: 'Sendi Putar (Leher)',
+                        nickname: 'Gerak Memutar Kepala',
+                        color: '#ec4899',
+                        pos: new THREE.Vector3(0, 2.28, 0.2),
+                        camOffset: new THREE.Vector3(2.0, 0.9, 3.4),
+                        func: 'Menghubungkan tulang tengkorak dengan tulang leher (atlas) sehingga kepala dapat menengok ke kiri, kanan, dan memutar.',
+                        fact: 'Tulang leher pertama disebut tulang Atlas, sama seperti tokoh mitologi yang menyangga bola dunia!',
+                        quiz: 'Klik sendi di bagian leher yang membuat kepala bisa menengok ke kiri dan kanan!'
+                    },
+                    {
+                        id: 'pelana',
+                        number: 7,
+                        name: 'Sendi Pelana (Ibu Jari)',
+                        nickname: 'Gerak Dua Arah',
+                        color: '#eab308',
+                        pos: new THREE.Vector3(-1.72, -0.78, 0.25),
+                        camOffset: new THREE.Vector3(-2.4, -0.2, 3.2),
+                        func: 'Menghubungkan tulang pangkal ibu jari dengan telapak tangan sehingga jempol bisa bergerak ke dua arah (maju-mundur dan samping).',
+                        fact: 'Berkat sendi pelana pada ibu jari, manusia bisa memegang pensil, menulis, dan menggenggam benda dengan erat!',
+                        quiz: 'Klik sendi pada pangkal ibu jari yang memungkinkan gerak dua arah untuk menggenggam!'
+                    },
+                    {
+                        id: 'geser',
+                        number: 8,
+                        name: 'Sendi Geser (Pergelangan)',
+                        nickname: 'Gerak Bergeser Ringan',
+                        color: '#10b981',
+                        pos: new THREE.Vector3(1.62, -0.58, 0.15),
+                        camOffset: new THREE.Vector3(2.5, -0.2, 3.3),
+                        func: 'Menghubungkan tulang-tulang kecil di pergelangan tangan dan kaki sehingga dapat saling bergeser sedikit demi sedikit.',
+                        fact: 'Selain di pergelangan tangan dan kaki, sendi geser juga membantu kelenturan ruas-ruas tulang belakang!',
+                        quiz: 'Klik sendi di pergelangan tangan yang memungkinkan tulang saling bergeser ringan!'
+                    },
+                    {
+                        id: 'panggul_lutut',
+                        number: 9,
+                        name: 'Tulang Panggul & Lutut',
+                        nickname: 'Penopang & Penggerak Kaki',
+                        color: '#3b82f6',
+                        pos: new THREE.Vector3(0.55, -2.55, 0.22),
+                        camOffset: new THREE.Vector3(2.4, -1.2, 4.4),
+                        func: 'Tulang panggul menopang organ perut dan menghubungkan paha, sementara sendi engsel lutut membuat kaki bisa ditekuk saat berjalan dan berlari.',
+                        fact: 'Tulang paha (Femur) adalah tulang paling panjang dan paling kuat di seluruh tubuh manusia!',
+                        quiz: 'Klik bagian lutut pada kaki yang bekerja seperti engsel saat kita berjalan dan berlari!'
+                    }
+                ]
+            },
+            pernapasan: {
+                title: 'Sistem Pernapasan',
+                defaultCamera: { pos: new THREE.Vector3(0, 0.4, 9.2), target: new THREE.Vector3(0, 0.1, 0) },
+                pins: [
+                    {
+                        id: 'hidung',
+                        number: 1,
+                        name: 'Rongga Hidung',
+                        nickname: 'Pintu Masuk & Penyaring Udara',
+                        color: '#0ea5e9',
+                        pos: new THREE.Vector3(0, 2.75, 0.7),
+                        camOffset: new THREE.Vector3(2.2, 0.6, 3.4),
+                        func: 'Tempat pertama masuknya udara. Di dalamnya ada rambut hidung dan selaput lendir untuk menyaring debu serta menghangatkan udara.',
+                        fact: 'Bernapas lewat hidung jauh lebih sehat daripada lewat mulut karena udara yang masuk sudah disaring dan dilembapkan terlebih dahulu.',
+                        quiz: 'Klik bagian paling atas tempat masuk dan tersaringnya udara pernapasan!'
+                    },
+                    {
+                        id: 'trakea',
+                        number: 2,
+                        name: 'Trakea (Tenggorokan)',
+                        nickname: 'Pipa Saluran Udara',
+                        color: '#6366f1',
+                        pos: new THREE.Vector3(0, 1.55, 0.3),
+                        camOffset: new THREE.Vector3(2.4, 0.4, 3.6),
+                        func: 'Saluran berbentuk pipa bercincin tulang rawan yang mengalirkan udara dari hidung/faring menuju bronkus.',
+                        fact: 'Cincin-cincin tulang rawan pada trakea menjaga agar saluran napas selalu terbuka dan tidak mudah kempis.',
+                        quiz: 'Klik saluran berbentuk pipa bercincin yang mengalirkan udara dari hidung ke paru-paru!'
+                    },
+                    {
+                        id: 'bronkus',
+                        number: 3,
+                        name: 'Bronkus',
+                        nickname: 'Cabang Jalan Udara',
+                        color: '#f59e0b',
+                        pos: new THREE.Vector3(0.45, 0.65, 0.35),
+                        camOffset: new THREE.Vector3(2.0, 0.4, 3.6),
+                        func: 'Dua cabang utama dari trakea yang membagi aliran udara agar masuk ke paru-paru kanan dan paru-paru kiri.',
+                        fact: 'Di dalam paru-paru, bronkus bercabang lagi menjadi saluran yang lebih halus bernama bronkiolus, mirip ranting pohon!',
+                        quiz: 'Klik percabangan saluran udara yang membagi udara menuju paru-paru kanan dan kiri!'
+                    },
+                    {
+                        id: 'paru',
+                        number: 4,
+                        name: 'Paru-paru',
+                        nickname: 'Tempat Pertukaran Oksigen',
+                        color: '#ec4899',
+                        pos: new THREE.Vector3(-1.35, -0.05, 0.75),
+                        camOffset: new THREE.Vector3(-2.6, 0.5, 4.2),
+                        func: 'Organ utama pernapasan tempat terjadinya pertukaran gas oksigen (O2) yang dibutuhkan tubuh dengan karbon dioksida (CO2) yang dibuang.',
+                        fact: 'Paru-paru kanan memiliki 3 bagian (lobus), sedangkan paru-paru kiri sedikit lebih kecil (2 lobus) agar memberi ruang untuk jantung.',
+                        quiz: 'Klik organ berwarna merah muda yang mengembang dan mengempis untuk menukar Oksigen dan CO2!'
+                    },
+                    {
+                        id: 'diafragma',
+                        number: 5,
+                        name: 'Diafragma',
+                        nickname: 'Otot Penggerak Napas',
+                        color: '#f97316',
+                        pos: new THREE.Vector3(0, -1.55, 0.85),
+                        camOffset: new THREE.Vector3(2.2, -0.2, 4.2),
+                        func: 'Otot berbentuk kubah di bawah paru-paru yang berkontraksi turun saat kita menghirup udara dan melengkung naik saat kita menghembuskan napas.',
+                        fact: 'Cegukan terjadi karena otot diafragma kita berkontraksi secara tiba-tiba di luar kendali!',
+                        quiz: 'Klik otot berbentuk kubah di bawah paru-paru yang bergerak naik-turun saat kita bernapas!'
+                    },
+                    {
+                        id: 'laring',
+                        number: 6,
+                        name: 'Laring (Pangkal Tenggorokan)',
+                        nickname: 'Rumah Pita Suara',
+                        color: '#8b5cf6',
+                        pos: new THREE.Vector3(0, 2.08, 0.34),
+                        camOffset: new THREE.Vector3(2.0, 0.7, 3.4),
+                        func: 'Menghubungkan faring dengan trakea. Di dalam laring terdapat pita suara yang bergetar saat udara lewat sehingga kita bisa berbicara dan bernyanyi.',
+                        fact: 'Saat kita menelan makanan, katup epiglotis di laring otomatis menutup saluran napas agar kita tidak tersedak!',
+                        quiz: 'Klik bagian pangkal tenggorokan tempat pita suara berada!'
+                    },
+                    {
+                        id: 'alveolus',
+                        number: 7,
+                        name: 'Alveolus',
+                        nickname: 'Gelembung Pertukaran Gas',
+                        color: '#10b981',
+                        pos: new THREE.Vector3(1.38, -0.35, 0.38),
+                        camOffset: new THREE.Vector3(2.4, -0.1, 3.4),
+                        func: 'Gugusan kantung udara sangat kecil seperti buah anggur di ujung bronkiolus tempat oksigen (O2) masuk ke darah dan karbon dioksida (CO2) dilepaskan.',
+                        fact: 'Di dalam kedua paru-paru manusia terdapat sekitar 300 juta alveolus! Jika dibentangkan, luasnya hampir sebesar lapangan tenis!',
+                        quiz: 'Klik gugusan gelembung kecil di dalam paru-paru tempat oksigen langsung masuk ke darah!'
+                    }
+                ]
+            },
+            darah: {
+                title: 'Sistem Peredaran Darah',
+                defaultCamera: { pos: new THREE.Vector3(0, 0.3, 9.6), target: new THREE.Vector3(0, 0.1, 0) },
+                pins: [
+                    {
+                        id: 'jantung',
+                        number: 1,
+                        name: 'Jantung',
+                        nickname: 'Pompa Kehidupan',
+                        color: '#e11d48',
+                        pos: new THREE.Vector3(0, 0.1, 0.85),
+                        camOffset: new THREE.Vector3(2.2, 0.4, 3.8),
+                        func: 'Memompa darah secara terus-menerus ke seluruh tubuh dan ke paru-paru agar setiap sel mendapatkan oksigen dan sari makanan.',
+                        fact: 'Ukuran jantung kira-kira sebesar kepalan tanganmu sendiri dan berdetak sekitar 100.000 kali setiap hari tanpa pernah lelah!',
+                        quiz: 'Klik organ di tengah yang berdetak dan berfungsi memompa darah ke seluruh tubuh!'
+                    },
+                    {
+                        id: 'arteri',
+                        number: 2,
+                        name: 'Pembuluh Nadi (Arteri)',
+                        nickname: 'Jalan Darah Kaya Oksigen',
+                        color: '#ef4444',
+                        pos: new THREE.Vector3(1.55, -0.85, 0.25),
+                        camOffset: new THREE.Vector3(2.8, -0.2, 4.0),
+                        func: 'Mengalirkan darah yang kaya oksigen (berwarna merah cerah) keluar dari jantung menuju seluruh bagian tubuh.',
+                        fact: 'Dinding pembuluh arteri tebal dan elastis karena harus menahan tekanan pompa darah yang kuat dari jantung.',
+                        quiz: 'Klik pembuluh darah berwarna merah yang mengalirkan darah kaya oksigen keluar dari jantung!'
+                    },
+                    {
+                        id: 'vena',
+                        number: 3,
+                        name: 'Pembuluh Balik (Vena)',
+                        nickname: 'Jalan Kembali ke Jantung',
+                        color: '#2563eb',
+                        pos: new THREE.Vector3(-1.55, -0.85, 0.25),
+                        camOffset: new THREE.Vector3(-2.8, -0.2, 4.0),
+                        func: 'Mengalirkan darah yang banyak mengandung karbon dioksida (CO2) dari seluruh tubuh kembali menuju jantung.',
+                        fact: 'Pembuluh vena memiliki katup-katup kecil di dalamnya agar darah hanya mengalir satu arah kembali ke jantung dan tidak berbalik arah.',
+                        quiz: 'Klik pembuluh darah berwarna biru yang membawa darah kembali menuju jantung!'
+                    },
+                    {
+                        id: 'sirkulasi_paru',
+                        number: 4,
+                        name: 'Sirkulasi Paru-paru',
+                        nickname: 'Peredaran Darah Kecil',
+                        color: '#0ea5e9',
+                        pos: new THREE.Vector3(0, 2.35, 0.35),
+                        camOffset: new THREE.Vector3(2.4, 1.4, 4.2),
+                        func: 'Jalur peredaran darah pendek dari Jantung → Paru-paru → kembali ke Jantung untuk membuang CO2 dan mengambil Oksigen baru.',
+                        fact: 'Disebut peredaran darah kecil karena jaraknya dekat, tepat di atas jantung menuju paru-paru.',
+                        quiz: 'Klik bagian atas tempat terjadinya peredaran darah kecil untuk mengambil oksigen baru!'
+                    },
+                    {
+                        id: 'sirkulasi_tubuh',
+                        number: 5,
+                        name: 'Sirkulasi Tubuh',
+                        nickname: 'Peredaran Darah Besar',
+                        color: '#8b5cf6',
+                        pos: new THREE.Vector3(0, -2.35, 0.35),
+                        camOffset: new THREE.Vector3(2.4, -1.2, 4.2),
+                        func: 'Jalur peredaran darah panjang dari Jantung → Seluruh Tubuh (otak, tangan, kaki, organ) → kembali lagi ke Jantung.',
+                        fact: 'Melalui sirkulasi besar ini, oksigen dan sari makanan diantarkan sampai ke ujung jari kaki kita hanya dalam waktu kurang dari satu menit!',
+                        quiz: 'Klik bagian bawah yang menunjukkan tujuan peredaran darah besar ke seluruh organ tubuh!'
+                    },
+                    {
+                        id: 'ruang_jantung',
+                        number: 6,
+                        name: '4 Ruang Jantung (Serambi & Bilik)',
+                        nickname: 'Serambi Menerima, Bilik Memompa',
+                        color: '#f43f5e',
+                        pos: new THREE.Vector3(-0.35, 0.55, 0.65),
+                        camOffset: new THREE.Vector3(-2.1, 0.5, 3.2),
+                        func: 'Jantung terbagi menjadi 4 ruang: Serambi Kanan & Kiri (bagian atas, menerima darah) serta Bilik Kanan & Kiri (bagian bawah, memompa darah keluar). Aktifkan Mode X-Ray untuk mengintip 4 ruang di dalamnya!',
+                        fact: 'Bilik kiri memiliki dinding otot paling tebal karena harus memompa darah kaya oksigen dengan kuat ke seluruh tubuh!',
+                        quiz: 'Klik bagian atas jantung yang menunjukkan 4 ruang Serambi dan Bilik!'
+                    },
+                    {
+                        id: 'kapiler',
+                        number: 7,
+                        name: 'Pembuluh Kapiler',
+                        nickname: 'Jembatan Halus Pertukaran Zat',
+                        color: '#14b8a6',
+                        pos: new THREE.Vector3(0.75, -2.35, 0.45),
+                        camOffset: new THREE.Vector3(2.2, -1.6, 3.6),
+                        func: 'Pembuluh darah sangat halus yang menghubungkan ujung arteri dengan vena. Di sinilah oksigen dan nutrisi diserahkan langsung ke sel-sel tubuh.',
+                        fact: 'Pembuluh kapiler begitu sempit sehingga sel darah merah harus berbaris satu per satu untuk melewatinya!',
+                        quiz: 'Klik jaringan pembuluh halus di dekat organ tubuh yang menghubungkan arteri dan vena!'
+                    }
+                ]
+            }
+        };
+
+        // Variabel Global Three.js
+        let scene, camera, renderer, controls;
+        let clock = new THREE.Clock();
+        let currentModuleKey = 'rangka';
+        let moduleGroups = {};
+        let pinElements = {};
+
+        // Referensi objek animasi per modul
+        let animRefs = {
+            // Rangka (5 Jenis Sendi + Rahang)
+            headPivot: null,
+            jawPivot: null,
+            rightElbowPivot: null,
+            rightThumbPivot: null,
+            leftShoulderPivot: null,
+            leftWristPivot: null,
+            rightKneePivot: null,
+            // Pernapasan
+            leftLung: null,
+            rightLung: null,
+            diaphragm: null,
+            airParticles: [],
+            airPathCurve: null,
+            // Peredaran Darah
+            heartGroup: null,
+            bloodParticles: []
+        };
+
+        // State Aplikasi
+        let isPlaying = true;
+        let isXRay = false;
+        let showPins = true;
+        let selectedPinId = null;
+        let animTime = 0;
+        let jointFocus = 'all';
+        let heartSpeedMultiplier = 1.0;
+
+        // State Animasi Kamera Halus
+        let cameraAnim = {
+            active: false,
+            startPos: new THREE.Vector3(),
+            endPos: new THREE.Vector3(),
+            startTarget: new THREE.Vector3(),
+            endTarget: new THREE.Vector3(),
+            progress: 0
+        };
+
+        // State Mode Kuis
+        let quizMode = false;
+        let quizQuestions = [];
+        let currentQuizIndex = 0;
+        let quizScore = 0;
+        let quizAnswered = false;
+
+        // Material yang bisa di-toggle ke Mode X-Ray
+        let xrayTargets = [];
+
+        /**
+         * Inisialisasi utama saat halaman selesai dimuat
+         */
+        window.onload = function () {
+            initScene();
+            buildModuleRangka();
+            buildModulePernapasan();
+            buildModuleDarah();
+            setupListeners();
+            switchModule('rangka');
+            animate();
+        };
+
+        /**
+         * Setup Scene, Camera, Renderer, Pencahayaan, & OrbitControls
+         */
+        function initScene() {
+            const container = document.getElementById('canvas-container');
+            scene = new THREE.Scene();
+
+            camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 100);
+            camera.position.set(0, 0.8, 10.5);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.08;
+            container.appendChild(renderer.domElement);
+
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.06;
+            controls.enablePan = false;
+            controls.minDistance = 4.0;
+            controls.maxDistance = 17.0;
+
+            // Pencahayaan cerah & lembut ramah anak
+            const hemiLight = new THREE.HemisphereLight(0xffffff, 0xc7d2fe, 0.95);
+            scene.add(hemiLight);
+
+            const keyLight = new THREE.DirectionalLight(0xffffff, 0.95);
+            keyLight.position.set(6, 10, 8);
+            scene.add(keyLight);
+
+            const rimLight = new THREE.DirectionalLight(0x818cf8, 0.55);
+            rimLight.position.set(-7, 4, -6);
+            scene.add(rimLight);
+        }
+
+        /**
+         * =====================================================================
+         * MODUL 1: RANGKA & SENDI (Stylized & Ramah Anak)
+         * =====================================================================
+         */
+        function buildModuleRangka() {
+            const group = new THREE.Group();
+            const boneMat = new THREE.MeshStandardMaterial({
+                color: 0xfefce8,
+                roughness: 0.35,
+                metalness: 0.05
+            });
+            registerXRayTarget(boneMat, 1.0, 0.32);
+
+            const jointHingeMat = new THREE.MeshStandardMaterial({
+                color: 0x14b8a6,
+                emissive: 0x0d9488,
+                emissiveIntensity: 0.35,
+                roughness: 0.25
+            });
+            const jointBallMat = new THREE.MeshStandardMaterial({
+                color: 0xf97316,
+                emissive: 0xea580c,
+                emissiveIntensity: 0.35,
+                roughness: 0.25
+            });
+            const jointPivotMat = new THREE.MeshStandardMaterial({
+                color: 0xec4899,
+                emissive: 0xdb2777,
+                emissiveIntensity: 0.4,
+                roughness: 0.25
+            });
+            const jointSaddleMat = new THREE.MeshStandardMaterial({
+                color: 0xeab308,
+                emissive: 0xca8a04,
+                emissiveIntensity: 0.4,
+                roughness: 0.25
+            });
+            const jointGlideMat = new THREE.MeshStandardMaterial({
+                color: 0x10b981,
+                emissive: 0x059669,
+                emissiveIntensity: 0.4,
+                roughness: 0.25
+            });
+            const discMat = new THREE.MeshStandardMaterial({
+                color: 0x93c5fd,
+                roughness: 0.45
+            });
+
+            // 1. SENDI PUTAR (Leher / Atlas) + Tengkorak Anatomis Ramah Anak dengan Rahang Bergerak
+            const neckPivotJoint = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.21, 0.24, 20), jointPivotMat);
+            neckPivotJoint.position.set(0, 2.25, -0.05);
+            group.add(neckPivotJoint);
+
+            const headPivot = new THREE.Group();
+            headPivot.position.set(0, 2.35, -0.04);
+
+            const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.68, 32, 32), boneMat);
+            cranium.scale.set(0.92, 1.04, 1.0);
+            cranium.position.set(0, 0.56, 0);
+
+            // Tulang pipi (zygomatic) kiri & kanan
+            const cheekL = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 16), boneMat);
+            cheekL.scale.set(1.1, 0.72, 0.85);
+            cheekL.position.set(-0.34, 0.34, 0.36);
+            const cheekR = cheekL.clone();
+            cheekR.position.x = 0.34;
+
+            // Alis tulang lembut
+            const brow = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.065, 10, 24, Math.PI), boneMat);
+            brow.position.set(0, 0.62, 0.44);
+            brow.rotation.x = 0.25;
+
+            // Rongga mata cekung dengan bingkai anatomis
+            const eyeSocketMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 });
+            const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.155, 18, 18), eyeSocketMat);
+            eyeL.scale.set(1.05, 0.92, 0.55);
+            eyeL.position.set(-0.23, 0.48, 0.56);
+            const eyeR = eyeL.clone();
+            eyeR.position.x = 0.23;
+
+            // Rongga hidung segitiga lembut
+            const nose = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.19, 12), eyeSocketMat);
+            nose.position.set(0, 0.31, 0.61);
+
+            // Rahang atas & deretan gigi atas
+            const upperJaw = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.31, 0.2, 20), boneMat);
+            upperJaw.position.set(0, 0.16, 0.22);
+            const teethMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2 });
+            for (let t = -2; t <= 2; t++) {
+                const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.085, 0.06), teethMat);
+                tooth.position.set(t * 0.082, 0.05, 0.48 - Math.abs(t) * 0.035);
+                headPivot.add(tooth);
+            }
+
+            // Rahang bawah (Mandibula) pada pivot agar bisa membuka-menutup lembut
+            const jawPivot = new THREE.Group();
+            jawPivot.position.set(0, 0.12, 0.05);
+            const lowerJaw = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.095, 14, 24, Math.PI), boneMat);
+            lowerJaw.rotation.x = Math.PI / 2;
+            lowerJaw.rotation.z = Math.PI;
+            lowerJaw.position.set(0, -0.14, 0.22);
+            const chin = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.14, 0.18), boneMat);
+            chin.position.set(0, -0.18, 0.42);
+            for (let t = -2; t <= 2; t++) {
+                const tooth = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.075, 0.055), teethMat);
+                tooth.position.set(t * 0.08, -0.07, 0.44 - Math.abs(t) * 0.03);
+                jawPivot.add(tooth);
+            }
+            jawPivot.add(lowerJaw, chin);
+            animRefs.jawPivot = jawPivot;
+
+            headPivot.add(cranium, cheekL, cheekR, brow, eyeL, eyeR, nose, upperJaw, jawPivot);
+            group.add(headPivot);
+            animRefs.headPivot = headPivot;
+
+            // 2. Tulang Belakang (13 ruas vertebra + bantalan cakram biru + tonjolan duri)
+            for (let i = 0; i < 13; i++) {
+                const y = 2.02 - i * 0.22;
+                const z = -0.14 + Math.sin(i * 0.42) * 0.07;
+                const vert = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.18, 0.14, 16), boneMat);
+                vert.position.set(0, y, z);
+                const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.055, 16), discMat);
+                disc.position.set(0, y - 0.1, z);
+                const spineProcess = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.18, 10), boneMat);
+                spineProcess.rotation.x = -Math.PI / 2;
+                spineProcess.position.set(0, y, z - 0.2);
+                group.add(vert, disc, spineProcess);
+            }
+
+            // 3. Tulang Rusuk (8 pasang) & Tulang Dada (Sternum) + Siluet Organ Dalam untuk Mode X-Ray
+            const sternum = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.085, 1.48, 16), boneMat);
+            sternum.position.set(0, 1.24, 0.54);
+            group.add(sternum);
+
+            for (let i = 0; i < 8; i++) {
+                const y = 1.84 - i * 0.185;
+                const rad = 0.56 + Math.sin((i / 7) * Math.PI) * 0.22;
+                const arc = i < 6 ? Math.PI * 1.68 : Math.PI * 1.25;
+                const rib = new THREE.Mesh(new THREE.TorusGeometry(rad, 0.058, 12, 32, arc), boneMat);
+                rib.rotation.x = Math.PI / 2;
+                rib.rotation.z = Math.PI * 0.66;
+                rib.scale.set(1.2, 0.85, 1);
+                rib.position.set(0, y, 0.1);
+                group.add(rib);
+            }
+
+            // Siluet Jantung & Paru samar di dalam rongga dada (terlihat keren saat Mode X-Ray)
+            const innerOrganMat = new THREE.MeshStandardMaterial({
+                color: 0xf43f5e,
+                emissive: 0xe11d48,
+                emissiveIntensity: 0.3,
+                transparent: true,
+                opacity: 0.35,
+                depthWrite: false
+            });
+            const innerHeart = new THREE.Mesh(new THREE.SphereGeometry(0.28, 18, 18), innerOrganMat);
+            innerHeart.scale.set(0.95, 1.15, 0.85);
+            innerHeart.position.set(0.08, 1.22, 0.18);
+            group.add(innerHeart);
+
+            // Tulang Selangka (Klavikula) melengkung
+            const clav = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.48, 12), boneMat);
+            clav.rotation.z = Math.PI / 2;
+            clav.position.set(0, 1.92, 0.24);
+            group.add(clav);
+
+            // 4. Tulang Panggul (Pelvis)
+            const pelvis = new THREE.Mesh(new THREE.TorusGeometry(0.64, 0.22, 16, 28, Math.PI * 1.18), boneMat);
+            pelvis.rotation.z = -Math.PI * 0.09;
+            pelvis.rotation.x = Math.PI;
+            pelvis.scale.set(1.26, 0.88, 0.78);
+            pelvis.position.set(0, -0.68, 0);
+            group.add(pelvis);
+
+            // 5. Lengan Kanan (Layar Kiri): SENDI ENGSEL (Siku) + SENDI PELANA (Ibu Jari)
+            const rShoulder = new THREE.Mesh(new THREE.SphereGeometry(0.22, 20, 20), jointBallMat);
+            rShoulder.position.set(-1.35, 1.85, 0);
+            group.add(rShoulder);
+
+            const rUpperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.1, 1.2, 14), boneMat);
+            rUpperArm.position.set(-1.42, 1.2, 0);
+            rUpperArm.rotation.z = -0.08;
+            group.add(rUpperArm);
+
+            const rightElbowPivot = new THREE.Group();
+            rightElbowPivot.position.set(-1.48, 0.55, 0);
+            const rElbowJoint = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.34, 18), jointHingeMat);
+            rElbowJoint.rotation.z = Math.PI / 2;
+            rightElbowPivot.add(rElbowJoint);
+
+            const rForearm = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.085, 1.12, 14), boneMat);
+            rForearm.position.set(0, -0.58, 0);
+            const rPalm = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.3, 0.11), boneMat);
+            rPalm.position.set(0, -1.28, 0.02);
+            // 4 jari tangan
+            for (let f = 0; f < 4; f++) {
+                const finger = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.024, 0.26, 8), boneMat);
+                finger.position.set(-0.1 + f * 0.068, -1.52, 0.02);
+                rightElbowPivot.add(finger);
+            }
+            // Pivot Ibu Jari (Sendi Pelana — gerak 2 arah)
+            const rightThumbPivot = new THREE.Group();
+            rightThumbPivot.position.set(-0.17, -1.25, 0.05);
+            const thumbJoint = new THREE.Mesh(new THREE.SphereGeometry(0.085, 14, 14), jointSaddleMat);
+            const thumbBone = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.03, 0.25, 10), boneMat);
+            thumbBone.position.set(-0.1, -0.08, 0.05);
+            thumbBone.rotation.z = 0.72;
+            rightThumbPivot.add(thumbJoint, thumbBone);
+            animRefs.rightThumbPivot = rightThumbPivot;
+
+            rightElbowPivot.add(rForearm, rPalm, rightThumbPivot);
+            group.add(rightElbowPivot);
+            animRefs.rightElbowPivot = rightElbowPivot;
+
+            // 6. Lengan Kiri (Layar Kanan): SENDI PELURU (Bahu) + SENDI GESER (Pergelangan)
+            const leftShoulderPivot = new THREE.Group();
+            leftShoulderPivot.position.set(1.35, 1.85, 0);
+            const lShoulder = new THREE.Mesh(new THREE.SphereGeometry(0.23, 20, 20), jointBallMat);
+            leftShoulderPivot.add(lShoulder);
+
+            const lUpperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.1, 1.2, 14), boneMat);
+            lUpperArm.position.set(0.08, -0.65, 0);
+            lUpperArm.rotation.z = 0.08;
+            const lElbow = new THREE.Mesh(new THREE.SphereGeometry(0.14, 16, 16), jointHingeMat);
+            lElbow.position.set(0.14, -1.3, 0);
+            const lForearm = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.085, 1.12, 14), boneMat);
+            lForearm.position.set(0.18, -1.88, 0.05);
+
+            // Pivot Pergelangan Tangan (Sendi Geser)
+            const leftWristPivot = new THREE.Group();
+            leftWristPivot.position.set(0.2, -2.46, 0.07);
+            const lWristJoint = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.14, 0.14), jointGlideMat);
+            const lPalm = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.28, 0.1), boneMat);
+            lPalm.position.set(0, -0.2, 0);
+            for (let f = 0; f < 4; f++) {
+                const finger = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.022, 0.24, 8), boneMat);
+                finger.position.set(-0.095 + f * 0.064, -0.44, 0);
+                leftWristPivot.add(finger);
+            }
+            leftWristPivot.add(lWristJoint, lPalm);
+            animRefs.leftWristPivot = leftWristPivot;
+
+            leftShoulderPivot.add(lUpperArm, lElbow, lForearm, leftWristPivot);
+            group.add(leftShoulderPivot);
+            animRefs.leftShoulderPivot = leftShoulderPivot;
+
+            // 7. Kaki Kanan & Kiri (Pinggul + Femur + Sendi Engsel Lutut Bergerak)
+            [-0.55, 0.55].forEach((xPos, idx) => {
+                const hip = new THREE.Mesh(new THREE.SphereGeometry(0.2, 18, 18), jointBallMat);
+                hip.position.set(xPos, -1.05, 0);
+                const femur = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.11, 1.45, 14), boneMat);
+                femur.position.set(xPos, -1.82, 0);
+
+                const kneePivot = new THREE.Group();
+                kneePivot.position.set(xPos, -2.58, 0.02);
+                const knee = new THREE.Mesh(new THREE.SphereGeometry(0.17, 16, 16), jointHingeMat);
+                const tibia = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.09, 1.35, 14), boneMat);
+                tibia.position.set(0, -0.72, -0.02);
+                const foot = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.16, 0.56), boneMat);
+                foot.position.set(0, -1.44, 0.14);
+                kneePivot.add(knee, tibia, foot);
+
+                group.add(hip, femur, kneePivot);
+                if (idx === 1) animRefs.rightKneePivot = kneePivot;
+            });
+
+            group.position.y = 0.35;
+            moduleGroups.rangka = group;
+            scene.add(group);
+        }
+
+        /**
+         * =====================================================================
+         * MODUL 2: SISTEM PERNAPASAN (Animasi Napas + Partikel Udara)
+         * =====================================================================
+         */
+        function buildModulePernapasan() {
+            const group = new THREE.Group();
+
+            // 1. Rongga Hidung & Faring (Melengkung lembut)
+            const nasalCurve = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(0, 2.75, 0.85),
+                new THREE.Vector3(0, 2.85, 0.25),
+                new THREE.Vector3(0, 2.35, 0),
+                new THREE.Vector3(0, 1.95, 0)
+            ]);
+            const nasalMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.3 });
+            const nasalTube = new THREE.Mesh(new THREE.TubeGeometry(nasalCurve, 24, 0.2, 16, false), nasalMat);
+            group.add(nasalTube);
+
+            // Siluet kepala transparan tipis agar siswa paham posisi hidung
+            const headSilhouetteMat = new THREE.MeshStandardMaterial({
+                color: 0xc7d2fe,
+                transparent: true,
+                opacity: 0.22,
+                depthWrite: false
+            });
+            const headSilhouette = new THREE.Mesh(new THREE.SphereGeometry(0.95, 28, 28), headSilhouetteMat);
+            headSilhouette.position.set(0, 2.85, 0.15);
+            group.add(headSilhouette);
+
+            // 2. Laring (Kotak Pita Suara) & Trakea (Pipa tenggorokan bercincin)
+            const larynxMat = new THREE.MeshStandardMaterial({ color: 0x8b5cf6, emissive: 0x6d28d9, emissiveIntensity: 0.25, roughness: 0.28 });
+            const larynx = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.24, 0.32, 20), larynxMat);
+            larynx.position.set(0, 2.08, 0.02);
+            group.add(larynx);
+
+            const tracheaMat = new THREE.MeshStandardMaterial({ color: 0x818cf8, roughness: 0.35 });
+            const trachea = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 1.45, 20), tracheaMat);
+            trachea.position.set(0, 1.35, 0);
+            group.add(trachea);
+
+            const ringMat = new THREE.MeshStandardMaterial({ color: 0xe0e7ff, roughness: 0.25 });
+            for (let i = 0; i < 7; i++) {
+                const ring = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.045, 10, 24), ringMat);
+                ring.rotation.x = Math.PI / 2;
+                ring.position.set(0, 1.9 - i * 0.18, 0);
+                group.add(ring);
+            }
+
+            // 3. Bronkus & Bronkiolus (Cabang pohon udara di dalam paru-paru)
+            const bronchusMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.3 });
+            const leftBronchusCurve = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(0, 0.72, 0),
+                new THREE.Vector3(-0.65, 0.45, 0),
+                new THREE.Vector3(-1.25, 0.05, 0.05)
+            ]);
+            const rightBronchusCurve = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(0, 0.72, 0),
+                new THREE.Vector3(0.65, 0.45, 0),
+                new THREE.Vector3(1.25, 0.05, 0.05)
+            ]);
+            group.add(new THREE.Mesh(new THREE.TubeGeometry(leftBronchusCurve, 20, 0.14, 14, false), bronchusMat));
+            group.add(new THREE.Mesh(new THREE.TubeGeometry(rightBronchusCurve, 20, 0.14, 14, false), bronchusMat));
+
+            // Ranting Bronkiolus & Gugusan Gelembung Alveolus di dalam kedua paru-paru
+            const alveolusMat = new THREE.MeshStandardMaterial({
+                color: 0x10b981,
+                emissive: 0x059669,
+                emissiveIntensity: 0.38,
+                roughness: 0.25
+            });
+            const alveolusGeo = new THREE.SphereGeometry(0.085, 12, 12);
+            [-1, 1].forEach(side => {
+                const branchOffsets = [
+                    [side * 1.15, 0.45, 0.15],
+                    [side * 1.45, -0.35, -0.1],
+                    [side * 1.0, -0.65, 0.2]
+                ];
+                branchOffsets.forEach(pt => {
+                    const c = new THREE.CatmullRomCurve3([
+                        new THREE.Vector3(side * 0.9, 0.25, 0),
+                        new THREE.Vector3(pt[0], pt[1], pt[2])
+                    ]);
+                    group.add(new THREE.Mesh(new THREE.TubeGeometry(c, 12, 0.06, 10, false), bronchusMat));
+                    // Gugusan gelembung alveolus seperti buah anggur di ujung bronkiolus
+                    const clusterOffsets = [[0, 0, 0], [0.09, 0.06, 0.05], [-0.08, 0.05, -0.04], [0.04, -0.08, 0.06]];
+                    clusterOffsets.forEach(off => {
+                        const alv = new THREE.Mesh(alveolusGeo, alveolusMat);
+                        alv.position.set(pt[0] + off[0], pt[1] + off[1], pt[2] + off[2]);
+                        group.add(alv);
+                    });
+                });
+            });
+
+            // 4. Paru-paru Kiri & Kanan (Semi-transparan agar bronkiolus terlihat jelas)
+            const lungMat = new THREE.MeshStandardMaterial({
+                color: 0xf472b6,
+                emissive: 0xdb2777,
+                emissiveIntensity: 0.12,
+                roughness: 0.3,
+                transparent: true,
+                opacity: 0.52,
+                depthWrite: false
+            });
+            registerXRayTarget(lungMat, 0.52, 0.18);
+
+            const lungGeo = new THREE.SphereGeometry(1.15, 32, 32);
+            const leftLung = new THREE.Mesh(lungGeo, lungMat);
+            leftLung.scale.set(0.82, 1.38, 0.72);
+            leftLung.position.set(-1.32, -0.05, 0);
+            group.add(leftLung);
+
+            const rightLung = new THREE.Mesh(lungGeo, lungMat);
+            rightLung.scale.set(0.76, 1.32, 0.72);
+            rightLung.position.set(1.32, -0.05, 0);
+            group.add(rightLung);
+
+            animRefs.leftLung = leftLung;
+            animRefs.rightLung = rightLung;
+
+            // 5. Diafragma (Otot kubah di bawah paru-paru)
+            const diaGeo = new THREE.SphereGeometry(2.15, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.32);
+            const diaMat = new THREE.MeshStandardMaterial({
+                color: 0xf97316,
+                roughness: 0.4,
+                side: THREE.DoubleSide
+            });
+            const diaphragm = new THREE.Mesh(diaGeo, diaMat);
+            diaphragm.position.set(0, -3.15, 0);
+            group.add(diaphragm);
+            animRefs.diaphragm = diaphragm;
+
+            // 6. Partikel Udara (Biru = O2 masuk, Abu-abu = CO2 keluar)
+            animRefs.airPathCurve = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(0, 2.75, 0.85),
+                new THREE.Vector3(0, 2.4, 0.05),
+                new THREE.Vector3(0, 1.4, 0),
+                new THREE.Vector3(0, 0.72, 0),
+                new THREE.Vector3(1.15, 0.05, 0.05)
+            ]);
+
+            const airGeo = new THREE.SphereGeometry(0.11, 12, 12);
+            for (let i = 0; i < 12; i++) {
+                const mat = new THREE.MeshBasicMaterial({ color: 0x0ea5e9 });
+                const p = new THREE.Mesh(airGeo, mat);
+                p.userData = {
+                    offset: i / 12,
+                    side: i % 2 === 0 ? 1 : -1
+                };
+                group.add(p);
+                animRefs.airParticles.push(p);
+            }
+
+            group.visible = false;
+            moduleGroups.pernapasan = group;
+            scene.add(group);
+        }
+
+        /**
+         * =====================================================================
+         * MODUL 3: SISTEM PEREDARAN DARAH (Detak Jantung + Aliran Sel Darah)
+         * =====================================================================
+         */
+        function buildModuleDarah() {
+            const group = new THREE.Group();
+
+            // 1. Jantung di Tengah (Stylized anatomis ramah anak)
+            const heartGroup = new THREE.Group();
+            const heartMat = new THREE.MeshStandardMaterial({
+                color: 0xe11d48,
+                emissive: 0x9f1239,
+                emissiveIntensity: 0.25,
+                roughness: 0.28,
+                transparent: true,
+                opacity: 0.96
+            });
+            registerXRayTarget(heartMat, 0.96, 0.35);
+
+            // Dua bilik/serambi menyatu membentuk jantung
+            const hMain = new THREE.Mesh(new THREE.SphereGeometry(0.85, 28, 28), heartMat);
+            hMain.scale.set(0.95, 1.15, 0.82);
+            hMain.rotation.z = -0.22;
+            const hTopL = new THREE.Mesh(new THREE.SphereGeometry(0.48, 20, 20), heartMat);
+            hTopL.position.set(-0.35, 0.55, 0);
+            const hTopR = new THREE.Mesh(new THREE.SphereGeometry(0.45, 20, 20), heartMat);
+            hTopR.position.set(0.35, 0.52, 0);
+
+            // 4 Ruang Jantung di dalam (Serambi Kanan/Kiri & Bilik Kanan/Kiri — terlihat jelas saat Mode X-Ray!)
+            const chamberBlueMat = new THREE.MeshStandardMaterial({ color: 0x3b82f6, emissive: 0x1d4ed8, emissiveIntensity: 0.45 });
+            const chamberRedMat = new THREE.MeshStandardMaterial({ color: 0xf43f5e, emissive: 0xe11d48, emissiveIntensity: 0.45 });
+            const chGeo = new THREE.SphereGeometry(0.24, 16, 16);
+            const serambiKanan = new THREE.Mesh(chGeo, chamberBlueMat); serambiKanan.position.set(-0.28, 0.36, 0.05);
+            const bilikKanan = new THREE.Mesh(chGeo, chamberBlueMat); bilikKanan.position.set(-0.24, -0.22, 0.05);
+            const serambiKiri = new THREE.Mesh(chGeo, chamberRedMat); serambiKiri.position.set(0.28, 0.36, 0.05);
+            const bilikKiri = new THREE.Mesh(chGeo, chamberRedMat); bilikKiri.position.set(0.24, -0.22, 0.05);
+
+            heartGroup.add(hMain, hTopL, hTopR, serambiKanan, bilikKanan, serambiKiri, bilikKiri);
+            group.add(heartGroup);
+            animRefs.heartGroup = heartGroup;
+
+            // 2. Simbol Sirkulasi Paru-paru (Atas) & Sirkulasi Tubuh (Bawah)
+            const lungNodeMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.3, transparent: true, opacity: 0.85 });
+            const lungNodeL = new THREE.Mesh(new THREE.SphereGeometry(0.52, 20, 20), lungNodeMat);
+            lungNodeL.scale.set(0.8, 1.1, 0.6);
+            lungNodeL.position.set(-0.55, 2.35, 0);
+            const lungNodeR = lungNodeL.clone();
+            lungNodeR.position.x = 0.55;
+            group.add(lungNodeL, lungNodeR);
+
+            const bodyNodeMat = new THREE.MeshStandardMaterial({ color: 0x8b5cf6, roughness: 0.3, transparent: true, opacity: 0.85 });
+            const bodyNode = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.65, 0.65, 24), bodyNodeMat);
+            bodyNode.position.set(0, -2.35, 0);
+            group.add(bodyNode);
+
+            // Jaringan Pembuluh Kapiler halus melingkari organ tubuh bawah
+            const capMat = new THREE.MeshStandardMaterial({ color: 0x14b8a6, emissive: 0x0d9488, emissiveIntensity: 0.45 });
+            for (let c = 0; c < 3; c++) {
+                const capRing = new THREE.Mesh(new THREE.TorusGeometry(0.76 - c * 0.03, 0.035, 8, 28), capMat);
+                capRing.rotation.x = Math.PI / 2 + (c - 1) * 0.22;
+                capRing.position.set(0, -2.35 + (c - 1) * 0.16, 0);
+                group.add(capRing);
+            }
+
+            // 3. Jalur Pembuluh Darah (Merah = Kaya O2, Biru = Kaya CO2)
+            const arteryMat = new THREE.MeshStandardMaterial({
+                color: 0xef4444,
+                roughness: 0.3,
+                transparent: true,
+                opacity: 0.45
+            });
+            const veinMat = new THREE.MeshStandardMaterial({
+                color: 0x2563eb,
+                roughness: 0.3,
+                transparent: true,
+                opacity: 0.45
+            });
+
+            // Jalur 1: Jantung -> Seluruh Tubuh (Arteri / Merah)
+            const pathBodyArtery = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(0.35, 0.5, 0),
+                new THREE.Vector3(1.55, 0.3, 0),
+                new THREE.Vector3(1.75, -1.1, 0),
+                new THREE.Vector3(0.65, -2.35, 0)
+            ]);
+            // Jalur 2: Seluruh Tubuh -> Jantung (Vena / Biru)
+            const pathBodyVein = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(-0.65, -2.35, 0),
+                new THREE.Vector3(-1.75, -1.1, 0),
+                new THREE.Vector3(-1.55, 0.3, 0),
+                new THREE.Vector3(-0.35, 0.5, 0)
+            ]);
+            // Jalur 3: Jantung -> Paru-paru (Biru / CO2)
+            const pathLungOut = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(-0.3, 0.6, 0),
+                new THREE.Vector3(-1.25, 1.5, 0),
+                new THREE.Vector3(-0.55, 2.35, 0)
+            ]);
+            // Jalur 4: Paru-paru -> Jantung (Merah / O2)
+            const pathLungIn = new THREE.CatmullRomCurve3([
+                new THREE.Vector3(0.55, 2.35, 0),
+                new THREE.Vector3(1.25, 1.5, 0),
+                new THREE.Vector3(0.3, 0.6, 0)
+            ]);
+
+            group.add(new THREE.Mesh(new THREE.TubeGeometry(pathBodyArtery, 32, 0.16, 14, false), arteryMat));
+            group.add(new THREE.Mesh(new THREE.TubeGeometry(pathBodyVein, 32, 0.16, 14, false), veinMat));
+            group.add(new THREE.Mesh(new THREE.TubeGeometry(pathLungOut, 24, 0.14, 14, false), veinMat));
+            group.add(new THREE.Mesh(new THREE.TubeGeometry(pathLungIn, 24, 0.14, 14, false), arteryMat));
+
+            // 4. Partikel Sel Darah Mengalir di sepanjang 4 jalur
+            const cellGeo = new THREE.SphereGeometry(0.12, 12, 12);
+            const redCellMat = new THREE.MeshBasicMaterial({ color: 0xfef2f2 });
+            const redCoreMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, emissive: 0xef4444, emissiveIntensity: 0.7 });
+            const blueCoreMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, emissive: 0x3b82f6, emissiveIntensity: 0.7 });
+
+            const circuits = [
+                { curve: pathBodyArtery, mat: redCoreMat, count: 7, speed: 0.28 },
+                { curve: pathBodyVein, mat: blueCoreMat, count: 7, speed: 0.28 },
+                { curve: pathLungOut, mat: blueCoreMat, count: 5, speed: 0.35 },
+                { curve: pathLungIn, mat: redCoreMat, count: 5, speed: 0.35 }
+            ];
+
+            circuits.forEach(c => {
+                for (let i = 0; i < c.count; i++) {
+                    const cell = new THREE.Mesh(cellGeo, c.mat);
+                    cell.userData = {
+                        curve: c.curve,
+                        offset: i / c.count,
+                        speed: c.speed
+                    };
+                    group.add(cell);
+                    animRefs.bloodParticles.push(cell);
+                }
+            });
+
+            group.visible = false;
+            moduleGroups.darah = group;
+            scene.add(group);
+        }
+
+        /**
+         * Mendaftarkan material untuk efek Mode X-Ray / Transparan
+         */
+        function registerXRayTarget(mat, normalOpacity, xrayOpacity) {
+            xrayTargets.push({ mat, normalOpacity, xrayOpacity });
+        }
+
+        /**
+         * Berpindah antar 3 Modul 3D
+         */
+        function switchModule(key) {
+            if (!MODULES_DATA[key]) return;
+            currentModuleKey = key;
+
+            // Keluar dari mode kuis jika sedang aktif
+            if (quizMode) toggleQuizMode();
+            closeInfoCard();
+
+            // Tampilkan hanya grup 3D modul yang dipilih
+            Object.keys(moduleGroups).forEach(k => {
+                moduleGroups[k].visible = (k === key);
+            });
+
+            // Perbarui gaya tab aktif
+            document.querySelectorAll('.module-tab').forEach(btn => {
+                btn.classList.remove('bg-gradient-to-r', 'from-indigo-500', 'to-purple-500', 'text-white', 'shadow-md');
+                btn.classList.add('text-slate-600', 'hover:bg-slate-100');
+            });
+            const activeTab = document.getElementById(`tab-${key}`);
+            if (activeTab) {
+                activeTab.classList.add('bg-gradient-to-r', 'from-indigo-500', 'to-purple-500', 'text-white', 'shadow-md');
+                activeTab.classList.remove('text-slate-600', 'hover:bg-slate-100');
+            }
+
+            // Tampilkan subkontrol khusus modul aktif
+            document.getElementById('subctrl-rangka')?.classList.toggle('hidden', key !== 'rangka');
+            document.getElementById('subctrl-pernapasan')?.classList.toggle('hidden', key !== 'pernapasan');
+            document.getElementById('subctrl-darah')?.classList.toggle('hidden', key !== 'darah');
+
+            // Bangun ulang Pin 3D untuk modul aktif
+            rebuildPinsForCurrentModule();
+            resetCameraView();
+        }
+
+        function setJointFocus(mode) {
+            jointFocus = mode;
+            document.querySelectorAll('.jf-btn').forEach(btn => {
+                const active = btn.id === `jf-${mode}`;
+                btn.classList.toggle('bg-indigo-600', active);
+                btn.classList.toggle('text-white', active);
+                btn.classList.toggle('shadow-sm', active);
+                btn.classList.toggle('text-slate-600', !active);
+                btn.classList.toggle('hover:bg-slate-100', !active);
+            });
+            if (mode !== 'all') {
+                const pin = MODULES_DATA.rangka.pins.find(p => p.id === mode);
+                if (pin) openInfoCard(pin);
+            } else {
+                closeInfoCard();
+                resetCameraView();
+            }
+        }
+
+        function setHeartActivity(mode) {
+            heartSpeedMultiplier = (mode === 'exercise') ? 1.75 : 1.0;
+            document.querySelectorAll('.ha-btn').forEach(btn => {
+                const active = btn.id === `ha-${mode}`;
+                btn.classList.toggle('bg-rose-600', active);
+                btn.classList.toggle('text-white', active);
+                btn.classList.toggle('shadow-sm', active);
+                btn.classList.toggle('text-slate-600', !active);
+                btn.classList.toggle('hover:bg-slate-100', !active);
+            });
+            showToast(mode === 'exercise'
+                ? 'Mode Olahraga (125 BPM): Jantung memompa lebih cepat!'
+                : 'Mode Istirahat (72 BPM): Detak jantung normal & tenang.');
+        }
+
+        /**
+         * Membangun Pin Angka Interaktif untuk modul yang sedang aktif
+         */
+        function rebuildPinsForCurrentModule() {
+            const layer = document.getElementById('pins-layer');
+            layer.innerHTML = '';
+            pinElements = {};
+
+            const pinsData = MODULES_DATA[currentModuleKey].pins;
+            pinsData.forEach(item => {
+                const pin = document.createElement('div');
+                pin.className = 'pin-marker';
+                pin.dataset.id = item.id;
+                pin.innerHTML = `
+                    <div class="pin-tooltip">${item.name}</div>
+                    <div class="pin-dot" style="background: ${item.color};">
+                        <span class="pin-num">${item.number}</span>
+                    </div>
+                `;
+                pin.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    handlePinClick(item);
+                });
+                layer.appendChild(pin);
+                pinElements[item.id] = pin;
+            });
+            updatePinVisibilityMode();
+        }
+
+        /**
+         * Menangani klik pada Pin (Mode Eksplorasi vs Mode Kuis)
+         */
+        function handlePinClick(item) {
+            if (quizMode) {
+                checkQuizAnswer(item);
+            } else {
+                selectPin(item);
+            }
+        }
+
+        /**
+         * Menampilkan Kartu Penjelasan & menggerakkan kamera halus ke organ
+         */
+        function selectPin(item) {
+            selectedPinId = item.id;
+
+            // Sorot pin aktif
+            Object.keys(pinElements).forEach(k => {
+                pinElements[k].classList.toggle('active', k === item.id);
+            });
+
+            // Animasi kamera menyorot halus
+            const targetPos = item.pos.clone();
+            if (currentModuleKey === 'rangka') targetPos.y += 0.35;
+
+            cameraAnim.startPos.copy(camera.position);
+            cameraAnim.startTarget.copy(controls.target);
+            cameraAnim.endTarget.copy(targetPos);
+            cameraAnim.endPos.copy(targetPos).add(item.camOffset);
+            cameraAnim.progress = 0;
+            cameraAnim.active = true;
+
+            // Isi & tampilkan Kartu Penjelasan
+            const badge = document.getElementById('info-badge');
+            badge.textContent = item.number;
+            badge.style.background = item.color;
+
+            document.getElementById('info-nickname').textContent = item.nickname;
+            document.getElementById('info-title').textContent = item.name;
+            document.getElementById('info-function').textContent = item.func;
+            document.getElementById('info-fact').textContent = item.fact;
+
+            const card = document.getElementById('info-card');
+            card.classList.remove('opacity-0', 'translate-y-6', 'pointer-events-none');
+            card.classList.add('opacity-100', 'translate-y-0', 'pointer-events-auto');
+        }
+
+        function closeInfoCard() {
+            selectedPinId = null;
+            Object.keys(pinElements).forEach(k => pinElements[k].classList.remove('active'));
+            const card = document.getElementById('info-card');
+            card.classList.add('opacity-0', 'translate-y-6', 'pointer-events-none');
+            card.classList.remove('opacity-100', 'translate-y-0', 'pointer-events-auto');
+        }
+
+        /**
+         * Reset Kamera ke posisi ideal modul aktif
+         */
+        function resetCameraView() {
+            closeInfoCard();
+            const def = MODULES_DATA[currentModuleKey].defaultCamera;
+            cameraAnim.startPos.copy(camera.position);
+            cameraAnim.startTarget.copy(controls.target);
+            cameraAnim.endPos.copy(def.pos);
+            cameraAnim.endTarget.copy(def.target);
+            cameraAnim.progress = 0;
+            cameraAnim.active = true;
+        }
+
+        /**
+         * Kontrol Play / Pause Animasi
+         */
+        function toggleAnimation() {
+            isPlaying = !isPlaying;
+            document.getElementById('icon-pause').classList.toggle('hidden', !isPlaying);
+            document.getElementById('icon-play').classList.toggle('hidden', isPlaying);
+            document.getElementById('label-play-pause').textContent = isPlaying ? 'Jeda Animasi' : 'Putar Animasi';
+        }
+
+        /**
+         * Kontrol Mode X-Ray / Transparan
+         */
+        function toggleXRay() {
+            isXRay = !isXRay;
+            const btn = document.getElementById('btn-xray');
+            if (isXRay) {
+                btn.classList.add('bg-indigo-600', 'text-white');
+                btn.classList.remove('bg-slate-100', 'text-slate-700');
+            } else {
+                btn.classList.remove('bg-indigo-600', 'text-white');
+                btn.classList.add('bg-slate-100', 'text-slate-700');
+            }
+
+            xrayTargets.forEach(item => {
+                item.mat.transparent = true;
+                item.mat.opacity = isXRay ? item.xrayOpacity : item.normalOpacity;
+                item.mat.needsUpdate = true;
+            });
+        }
+
+        /**
+         * Kontrol Tampilkan / Sembunyikan Pin
+         */
+        function togglePins() {
+            showPins = !showPins;
+            document.getElementById('label-pins').textContent = showPins ? 'Pin: Aktif' : 'Pin: Sembunyi';
+            updatePinVisibilityMode();
+        }
+
+        function updatePinVisibilityMode() {
+            const pinsData = MODULES_DATA[currentModuleKey].pins;
+            pinsData.forEach(item => {
+                const el = pinElements[item.id];
+                if (!el) return;
+                const numSpan = el.querySelector('.pin-num');
+                const tooltip = el.querySelector('.pin-tooltip');
+                if (quizMode) {
+                    numSpan.textContent = '?';
+                    tooltip.style.display = 'none';
+                    el.style.display = 'block';
+                } else {
+                    numSpan.textContent = item.number;
+                    tooltip.style.display = '';
+                    el.style.display = showPins ? 'block' : 'none';
+                }
+            });
+        }
+
+        /**
+         * =====================================================================
+         * MODE KUIS CEPAT (Ceria untuk Guru & Siswa SD)
+         * =====================================================================
+         */
+        function toggleQuizMode() {
+            quizMode = !quizMode;
+            const panel = document.getElementById('quiz-panel');
+            const labelDesk = document.getElementById('quiz-label-desktop');
+
+            if (quizMode) {
+                closeInfoCard();
+                resetCameraView();
+                quizQuestions = [...MODULES_DATA[currentModuleKey].pins].sort(() => Math.random() - 0.5);
+                currentQuizIndex = 0;
+                quizScore = 0;
+
+                if (labelDesk) labelDesk.textContent = 'Keluar Kuis';
+                panel.classList.remove('opacity-0', '-translate-y-4', 'pointer-events-none');
+                panel.classList.add('opacity-100', 'translate-y-0', 'pointer-events-auto');
+                showQuizQuestion();
+            } else {
+                if (labelDesk) labelDesk.textContent = 'Mode Kuis';
+                panel.classList.add('opacity-0', '-translate-y-4', 'pointer-events-none');
+                panel.classList.remove('opacity-100', 'translate-y-0', 'pointer-events-auto');
+            }
+            updatePinVisibilityMode();
+        }
+
+        function showQuizQuestion() {
+            quizAnswered = false;
+            const q = quizQuestions[currentQuizIndex];
+            document.getElementById('quiz-progress').textContent = `Soal ${currentQuizIndex + 1} / ${quizQuestions.length}`;
+            document.getElementById('quiz-score').textContent = quizScore;
+            document.getElementById('quiz-question').textContent = q.quiz;
+            document.getElementById('quiz-feedback').classList.add('hidden');
+            document.getElementById('btn-next-quiz').classList.add('hidden');
+        }
+
+        function checkQuizAnswer(clickedItem) {
+            if (quizAnswered) return;
+            const currentQ = quizQuestions[currentQuizIndex];
+            const feedback = document.getElementById('quiz-feedback');
+            const nextBtn = document.getElementById('btn-next-quiz');
+
+            feedback.classList.remove('hidden', 'bg-emerald-100', 'text-emerald-800', 'bg-rose-100', 'text-rose-800', 'animate-shake');
+
+            if (clickedItem.id === currentQ.id) {
+                quizAnswered = true;
+                quizScore += 20;
+                document.getElementById('quiz-score').textContent = quizScore;
+                feedback.classList.add('bg-emerald-100', 'text-emerald-800');
+                feedback.innerHTML = `🎉 <strong>Hebat! Benar sekali!</strong> Itu adalah <strong>${currentQ.name}</strong>.`;
+                nextBtn.textContent = (currentQuizIndex === quizQuestions.length - 1) ? 'Lihat Skor Akhir' : 'Soal Berikutnya →';
+                nextBtn.classList.remove('hidden');
+            } else {
+                feedback.classList.add('bg-rose-100', 'text-rose-800', 'animate-shake');
+                feedback.innerHTML = `😊 <strong>Hampir tepat!</strong> Yang kamu klik adalah <strong>${clickedItem.name}</strong>. Yuk coba cari lagi!`;
+            }
+        }
+
+        function nextQuizQuestion() {
+            currentQuizIndex++;
+            if (currentQuizIndex >= quizQuestions.length) {
+                document.getElementById('quiz-progress').textContent = 'Kuis Selesai!';
+                document.getElementById('quiz-question').textContent = `Luar biasa! Skor akhir kalian adalah ${quizScore} dari ${quizQuestions.length * 20} poin! 🌟`;
+                const feedback = document.getElementById('quiz-feedback');
+                feedback.classList.remove('hidden', 'bg-rose-100', 'text-rose-800');
+                feedback.classList.add('bg-emerald-100', 'text-emerald-800');
+                feedback.textContent = 'Klik tombol di bawah untuk mengulang kuis atau pindah ke modul tubuh lainnya.';
+
+                const nextBtn = document.getElementById('btn-next-quiz');
+                nextBtn.textContent = 'Main Lagi';
+                nextBtn.classList.remove('hidden');
+                currentQuizIndex = -1;
+                quizScore = 0;
+                quizQuestions = [...MODULES_DATA[currentModuleKey].pins].sort(() => Math.random() - 0.5);
+            } else {
+                showQuizQuestion();
+            }
+        }
+
+        /**
+         * Tombol Layar Penuh (Fullscreen) untuk Proyektor Kelas
+         */
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(() => {
+                    showToast('Mode layar penuh tidak didukung di jendela pratinjau ini.');
+                });
+            } else {
+                document.exitFullscreen();
+            }
+        }
+
+        function showToast(msg) {
+            const box = document.getElementById('toast-box');
+            box.textContent = msg;
+            box.classList.remove('opacity-0');
+            setTimeout(() => box.classList.add('opacity-0'), 2600);
+        }
+
+        /**
+         * Event Listeners (Resize & Interaksi Manual Kamera)
+         */
+        function setupListeners() {
+            window.addEventListener('resize', () => {
+                const c = document.getElementById('canvas-container');
+                camera.aspect = c.clientWidth / c.clientHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(c.clientWidth, c.clientHeight);
+            });
+
+            renderer.domElement.addEventListener('pointerdown', () => {
+                cameraAnim.active = false;
+            });
+        }
+
+        /**
+         * Proyeksi posisi 3D Pin ke layar 2D setiap frame
+         */
+        function updatePinsScreenPositions() {
+            const w = window.innerWidth;
+            const h = window.innerHeight;
+            const v = new THREE.Vector3();
+            const pinsData = MODULES_DATA[currentModuleKey].pins;
+
+            pinsData.forEach(item => {
+                const el = pinElements[item.id];
+                if (!el) return;
+                if (!quizMode && !showPins) return;
+
+                v.copy(item.pos);
+                if (currentModuleKey === 'rangka') v.y += 0.35;
+
+                v.project(camera);
+                if (v.z > 1) {
+                    el.style.opacity = '0';
+                    el.style.pointerEvents = 'none';
+                    return;
+                }
+
+                el.style.left = `${(v.x * 0.5 + 0.5) * w}px`;
+                el.style.top = `${(-v.y * 0.5 + 0.5) * h}px`;
+                el.style.opacity = '1';
+                el.style.pointerEvents = 'auto';
+            });
+        }
+
+        /**
+         * Loop Animasi Utama (60 FPS)
+         */
+        function animate() {
+            requestAnimationFrame(animate);
+            const delta = clock.getDelta();
+            if (isPlaying) animTime += delta;
+
+            // 1. Animasi Modul Rangka & Sendi (5 Jenis Sendi + Rahang)
+            if (currentModuleKey === 'rangka' && isPlaying) {
+                const active = (id) => (jointFocus === 'all' || jointFocus === id);
+                // Sendi Putar (Leher menengok kiri-kanan) & Rahang membuka-menutup lembut
+                if (animRefs.headPivot) {
+                    animRefs.headPivot.rotation.y = active('putar') ? Math.sin(animTime * 1.45) * 0.52 : 0;
+                    animRefs.headPivot.rotation.x = active('putar') ? Math.sin(animTime * 0.9) * 0.08 : 0;
+                }
+                if (animRefs.jawPivot) {
+                    animRefs.jawPivot.rotation.x = active('putar') ? Math.max(0, Math.sin(animTime * 2.4)) * 0.22 : 0;
+                }
+                // Sendi Engsel (Siku & Lutut menekuk 1 arah)
+                if (animRefs.rightElbowPivot) {
+                    animRefs.rightElbowPivot.rotation.x = active('engsel') ? (-0.55 - Math.sin(animTime * 2.2) * 0.55) : -0.15;
+                }
+                if (animRefs.rightKneePivot) {
+                    animRefs.rightKneePivot.rotation.x = active('engsel') ? (Math.max(0, Math.sin(animTime * 2.0)) * 0.65) : 0;
+                }
+                // Sendi Peluru (Bahu mengayun bebas ke segala arah)
+                if (animRefs.leftShoulderPivot) {
+                    animRefs.leftShoulderPivot.rotation.z = active('peluru') ? (0.38 + Math.sin(animTime * 1.6) * 0.36) : 0.1;
+                    animRefs.leftShoulderPivot.rotation.x = active('peluru') ? (Math.cos(animTime * 1.6) * 0.32) : 0;
+                }
+                // Sendi Pelana (Ibu Jari bergerak 2 arah)
+                if (animRefs.rightThumbPivot) {
+                    animRefs.rightThumbPivot.rotation.z = active('pelana') ? (Math.sin(animTime * 2.8) * 0.42) : 0;
+                    animRefs.rightThumbPivot.rotation.y = active('pelana') ? (Math.cos(animTime * 2.8) * 0.35) : 0;
+                }
+                // Sendi Geser (Pergelangan Tangan bergeser lembut)
+                if (animRefs.leftWristPivot) {
+                    animRefs.leftWristPivot.rotation.z = active('geser') ? (Math.sin(animTime * 2.6) * 0.32) : 0;
+                    animRefs.leftWristPivot.rotation.x = active('geser') ? (Math.cos(animTime * 2.6) * 0.24) : 0;
+                }
+            }
+
+            // 2. Animasi Modul Sistem Pernapasan
+            if (currentModuleKey === 'pernapasan' && isPlaying) {
+                const breath = Math.sin(animTime * 1.8); // -1 (ekspirasi) ke +1 (inspirasi)
+                const scaleFactor = 1 + breath * 0.085;
+                if (animRefs.leftLung && animRefs.rightLung) {
+                    animRefs.leftLung.scale.set(0.82 * scaleFactor, 1.38 * scaleFactor, 0.72 * scaleFactor);
+                    animRefs.rightLung.scale.set(0.76 * scaleFactor, 1.32 * scaleFactor, 0.72 * scaleFactor);
+                }
+                if (animRefs.diaphragm) {
+                    // Diafragma turun saat inspirasi (+), naik saat ekspirasi (-)
+                    animRefs.diaphragm.position.y = -3.15 - breath * 0.16;
+                }
+
+                // Partikel udara: biru masuk saat breath > 0, abu-abu keluar saat breath < 0
+                const isInhaling = Math.cos(animTime * 1.8) >= 0;
+                const phaseLabel = document.getElementById('breath-phase-label');
+                const phaseDot = document.getElementById('breath-phase-dot');
+                if (phaseLabel && phaseDot) {
+                    phaseLabel.textContent = isInhaling
+                        ? 'Inspirasi — Menghirup O₂ (Diafragma Turun, Paru Mengembang)'
+                        : 'Ekspirasi — Menghembuskan CO₂ (Diafragma Naik, Paru Mengempis)';
+                    phaseLabel.className = isInhaling
+                        ? 'text-xs sm:text-sm font-extrabold text-sky-700'
+                        : 'text-xs sm:text-sm font-extrabold text-amber-700';
+                    phaseDot.className = isInhaling
+                        ? 'w-3 h-3 rounded-full bg-sky-500 animate-pulse shrink-0'
+                        : 'w-3 h-3 rounded-full bg-amber-500 animate-pulse shrink-0';
+                }
+                animRefs.airParticles.forEach(p => {
+                    const speed = 0.28;
+                    let t = (animTime * speed + p.userData.offset) % 1;
+                    if (!isInhaling) t = 1 - t;
+                    const pos = animRefs.airPathCurve.getPoint(t);
+                    p.position.set(pos.x * p.userData.side, pos.y, pos.z);
+                    p.material.color.setHex(isInhaling ? 0x0ea5e9 : 0x94a3b8);
+                });
+            }
+
+            // 3. Animasi Modul Sistem Peredaran Darah
+            if (currentModuleKey === 'darah' && isPlaying) {
+                // Detak Jantung ritmis (lub-dub) sesuai aktivitas (Istirahat vs Olahraga)
+                if (animRefs.heartGroup) {
+                    const beat = Math.pow(Math.abs(Math.sin(animTime * 3.6 * heartSpeedMultiplier)), 6);
+                    const s = 1 + beat * 0.16;
+                    animRefs.heartGroup.scale.set(s, s, s);
+                }
+                // Partikel sel darah mengalir di sepanjang jalur Arteri & Vena
+                animRefs.bloodParticles.forEach(cell => {
+                    const t = (animTime * cell.userData.speed * heartSpeedMultiplier + cell.userData.offset) % 1;
+                    const pos = cell.userData.curve.getPoint(t);
+                    cell.position.copy(pos);
+                });
+            }
+
+            // 4. Transisi Kamera Halus
+            if (cameraAnim.active) {
+                cameraAnim.progress += 0.05;
+                const ease = 1 - Math.pow(1 - Math.min(cameraAnim.progress, 1), 3);
+                camera.position.lerpVectors(cameraAnim.startPos, cameraAnim.endPos, ease);
+                controls.target.lerpVectors(cameraAnim.startTarget, cameraAnim.endTarget, ease);
+                if (cameraAnim.progress >= 1) cameraAnim.active = false;
+            }
+
+            controls.update();
+            renderer.render(scene, camera);
+            updatePinsScreenPositions();
+        }
+    </script>
+    <script src="assets/lab-shared.js"></script>
+</body>
+</html>

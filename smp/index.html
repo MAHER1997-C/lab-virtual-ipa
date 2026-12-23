@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal Lab Virtual 3D IPA SMP/MTs — 4 Seri &amp; 12 Modul (Integrasi Al-Qur'an)</title>
+    <meta name="description" content="Media ajar interaktif 3D 360° IPA SMP/MTs (Fase D • Kelas 7, 8, dan 9). Lengkap dengan animasi 3D, integrasi ayat Al-Qur'an, efek suara tematik offline, dan kuis cepat.">
+    <meta name="theme-color" content="#0f766e">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+    <link rel="apple-touch-icon" href="assets/icon.svg">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <script>
+        tailwind.config = {
+            theme: { extend: { fontFamily: { sans: ['Plus Jakarta Sans', 'sans-serif'] } } }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background:
+                radial-gradient(circle at 8% 10%, rgba(20, 184, 166, 0.20) 0%, transparent 42%),
+                radial-gradient(circle at 92% 14%, rgba(99, 102, 241, 0.20) 0%, transparent 44%),
+                radial-gradient(circle at 50% 96%, rgba(16, 185, 129, 0.14) 0%, transparent 48%),
+                #f8fafc;
+            min-height: 100vh;
+            color: #0f172a;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(22px) saturate(160%);
+            -webkit-backdrop-filter: blur(22px) saturate(160%);
+            border: 1.5px solid rgba(255, 255, 255, 0.85);
+            box-shadow: 0 20px 44px -12px rgba(15, 118, 110, 0.10), 0 4px 12px rgba(15, 23, 42, 0.04);
+        }
+        .series-card {
+            transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease;
+        }
+        .series-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 28px 56px -14px rgba(15, 118, 110, 0.18), 0 8px 20px rgba(15, 23, 42, 0.06);
+        }
+        .series-card:hover .series-cover-img { transform: scale(1.06); }
+        .series-cover-img { transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+    </style>
+</head>
+<body class="antialiased selection:bg-teal-100 selection:text-teal-900">
+
+    <!-- Navbar -->
+    <header class="sticky top-0 z-30 border-b border-white/60 bg-white/75 backdrop-blur-xl">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-teal-500 via-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-lg shadow-teal-500/25 shrink-0">
+                    <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-slate-900 leading-tight">Lab Virtual 3D IPA SMP/MTs</h1>
+                    <p class="text-[11px] sm:text-xs font-semibold text-teal-700">Portal Media Ajar 360° • Fase D • Integrasi Al-Qur'an</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <span id="offline-badge" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                    <span id="offline-badge-text">Siap Offline (PWA)</span>
+                </span>
+                <button id="btn-install-pwa" type="button" class="hidden items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-teal-600 to-blue-600 text-white text-xs sm:text-sm font-bold shadow-md hover:brightness-110 active:scale-95 transition-all">
+                    <span>📲</span><span>Pasang Aplikasi</span>
+                </button>
+                <a href="Katalog Akses &amp; Panduan Guru - Lab Virtual 3D IPA SMP MTs (1 Tautan).pdf" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-bold transition-all">
+                    <span>📘</span><span class="hidden sm:inline">Panduan Guru</span>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 py-7 sm:py-10 space-y-8">
+
+        <!-- Hero & Progres -->
+        <section class="glass-card rounded-3xl p-6 sm:p-8 relative overflow-hidden">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                <div class="lg:col-span-7 space-y-3">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-50 text-teal-700 text-xs font-extrabold tracking-wide">
+                        ✨ 4 SERI LENGKAP • 12 MODUL 3D • 📖 INTEGRASI AL-QUR'AN
+                    </span>
+                    <h2 class="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 leading-tight">
+                        Eksplorasi Sains SMP/MTs Jadi <span class="text-transparent bg-clip-text bg-gradient-to-r from-teal-600 to-indigo-600">Hidup, Mendalam &amp; Islami</span>
+                    </h2>
+                    <p class="text-sm sm:text-base text-slate-600 leading-relaxed">
+                        Dari struktur sel &amp; DNA, sistem saraf &amp; ginjal, model atom &amp; kristal, hingga gelombang, optik, dan induksi Faraday—lengkap dengan <strong>Tadabbur Ayat Al-Qur'an</strong>, <strong>Efek Suara Tematik</strong>, <strong>Mode Proyektor</strong>, dan <strong>Kuis Interaktif</strong>.
+                    </p>
+                </div>
+
+                <div class="lg:col-span-5">
+                    <div class="rounded-2xl bg-gradient-to-br from-slate-900 via-teal-950 to-slate-900 text-white p-5 shadow-xl space-y-4">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-[11px] font-bold uppercase tracking-wider text-teal-300">Progres Eksplorasi Kelas</p>
+                                <h3 class="text-lg font-extrabold" id="progress-headline">0 / 12 Modul Dijelajahi</h3>
+                            </div>
+                            <div class="text-right">
+                                <p class="text-[11px] font-bold uppercase tracking-wider text-amber-300">Bintang Kuis</p>
+                                <p class="text-lg font-black text-amber-400" id="progress-stars">★ 0 / 36</p>
+                            </div>
+                        </div>
+                        <div class="w-full h-2.5 rounded-full bg-white/15 overflow-hidden">
+                            <div id="progress-bar" class="h-full rounded-full bg-gradient-to-r from-teal-400 via-sky-400 to-indigo-400 transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                        <div class="flex items-center justify-between text-xs text-slate-300">
+                            <span id="progress-sub">Mulai eksplorasi modul pertamamu!</span>
+                            <button id="btn-reset-progress" type="button" class="text-[11px] font-bold text-slate-400 hover:text-white underline decoration-dotted">Reset</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Filter Kelas -->
+        <section class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-xs font-extrabold uppercase tracking-wider text-slate-500 mr-1">Filter Kelas:</span>
+                <button data-grade="all" class="grade-filter px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-teal-600 text-white shadow-sm transition-all">Semua (7–9 SMP/MTs)</button>
+                <button data-grade="7" class="grade-filter px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white/80 text-slate-600 hover:bg-white transition-all">Kelas 7</button>
+                <button data-grade="8" class="grade-filter px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white/80 text-slate-600 hover:bg-white transition-all">Kelas 8</button>
+                <button data-grade="9" class="grade-filter px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white/80 text-slate-600 hover:bg-white transition-all">Kelas 9</button>
+            </div>
+            <p class="text-xs font-semibold text-slate-500">Klik nama modul untuk langsung membuka praktikum 3D</p>
+        </section>
+
+        <!-- Grid 4 Seri -->
+        <section id="series-grid" class="grid grid-cols-1 md:grid-cols-2 gap-6"></section>
+
+        <!-- Tips Cepat Guru -->
+        <section class="glass-card rounded-3xl p-6 grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div class="flex items-start gap-3.5">
+                <div class="w-10 h-10 rounded-2xl bg-teal-100 text-teal-700 flex items-center justify-center text-lg shrink-0">📖</div>
+                <div>
+                    <h4 class="text-sm font-extrabold text-slate-900">Terintegrasi Nilai Al-Qur'an</h4>
+                    <p class="text-xs text-slate-600 leading-relaxed mt-1">Setiap modul dilengkapi ayat Al-Qur'an, terjemahan, dan refleksi tadabbur ilmiah langsung di dalam simulasi 3D.</p>
+                </div>
+            </div>
+            <div class="flex items-start gap-3.5">
+                <div class="w-10 h-10 rounded-2xl bg-indigo-100 text-indigo-700 flex items-center justify-center text-lg shrink-0">📽️</div>
+                <div>
+                    <h4 class="text-sm font-extrabold text-slate-900">Ramah Proyektor &amp; Kuis</h4>
+                    <p class="text-xs text-slate-600 leading-relaxed mt-1">Tersedia tombol <strong>Perbesar Teks</strong>, panel kuis samping kanan anti-tumpuk, serta pintasan keyboard (<kbd class="px-1.5 py-0.5 rounded bg-slate-100 font-bold">F</kbd>, <kbd class="px-1.5 py-0.5 rounded bg-slate-100 font-bold">Spasi</kbd>, <kbd class="px-1.5 py-0.5 rounded bg-slate-100 font-bold">1–3</kbd>).</p>
+                </div>
+            </div>
+            <div class="flex items-start gap-3.5">
+                <div class="w-10 h-10 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-lg shrink-0">📡</div>
+                <div>
+                    <h4 class="text-sm font-extrabold text-slate-900">Mode Offline &amp; Efek Suara</h4>
+                    <p class="text-xs text-slate-600 leading-relaxed mt-1">Setelah dibuka sekali atau dipasang ke perangkat, seluruh 12 modul 3D &amp; efek suaranya tetap lancar tanpa internet.</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="max-w-6xl mx-auto px-4 sm:px-6 py-6 text-center text-xs text-slate-500">
+        Lab Virtual 3D IPA SMP/MTs • MaheerStudio • Paket Media Ajar Interaktif 360° (4 Seri — 12 Modul)
+    </footer>
+
+    <script>
+        const STORAGE_KEY = 'ipa_smp_lab_progress_v1';
+
+        const SERIES_CATALOG = [
+            {
+                id: 'biologi_mikro',
+                number: 'Seri 1',
+                title: 'Biologi Mikro & Genetika',
+                grades: ['7', '9'],
+                gradeLabel: 'Kelas 7 & 9 SMP/MTs',
+                surah: 'QS. Al-Furqan: 2 • Al-Qiyamah: 4',
+                file: 'lab_virtual_3d_ipa_smp_biologi_mikro_genetika_integrasi_al_qur_an.html',
+                cover: 'assets/cover-smp-1.jpg',
+                icon: '🧬',
+                gradient: 'from-teal-500 via-emerald-500 to-cyan-600',
+                description: 'Bedah 3D organel sel hewan & tumbuhan (Mode X-Ray), putaran DNA Double Helix, dan tahapan pembelahan sel Mitosis.',
+                modules: [
+                    { key: 'sel', name: '1. Struktur Sel (Hewan & Tumbuhan)', tag: 'Organel & Mode X-Ray' },
+                    { key: 'dna', name: '2. DNA Double Helix', tag: 'Pasangan Basa A-T & G-C' },
+                    { key: 'mitosis', name: '3. Pembelahan Sel (Mitosis)', tag: 'Slider Profase–Telofase' }
+                ]
+            },
+            {
+                id: 'sistem_organ',
+                number: 'Seri 2',
+                title: 'Sistem Organ Lanjutan',
+                grades: ['8', '9'],
+                gradeLabel: 'Kelas 8 & 9 SMP/MTs',
+                surah: 'QS. At-Tin: 4 • An-Nahl: 78',
+                file: 'lab_virtual_3d_ipa_smp_sistem_organ_lanjutan_integrasi_al_qur_an.html',
+                cover: 'assets/cover-smp-2.jpg',
+                icon: '🧠',
+                gradient: 'from-indigo-500 via-purple-500 to-rose-500',
+                description: 'Simulasi aliran makanan di saluran pencernaan, filtrasi nefron pada irisan ginjal 3D, serta penjalaran impuls listrik neuron.',
+                modules: [
+                    { key: 'pencernaan', name: '1. Sistem Pencernaan', tag: 'Aliran Bolus & Enzim' },
+                    { key: 'ginjal', name: '2. Sistem Ekskresi (Ginjal)', tag: 'Filtrasi Nefron & X-Ray' },
+                    { key: 'saraf', name: '3. Sistem Saraf (Neuron)', tag: 'Impuls Listrik & Sinapsis' }
+                ]
+            },
+            {
+                id: 'materi_atom',
+                number: 'Seri 3',
+                title: 'Materi, Atom & Molekul',
+                grades: ['7', '8', '9'],
+                gradeLabel: 'Kelas 7, 8 & 9 SMP/MTs',
+                surah: "QS. Saba': 3 • Al-Qamar: 49",
+                file: 'lab_virtual_3d_ipa_smp_materi_atom_molekul_integrasi_al_qur_an.html',
+                cover: 'assets/cover-smp-3.jpg',
+                icon: '⚛️',
+                gradient: 'from-blue-600 via-indigo-600 to-violet-600',
+                description: 'Visualisasi model atom Bohr interaktif (Hidrogen–Neon), geometri ikatan molekul 3D (H₂O, CO₂, CH₄), dan kisi kristal ionik.',
+                modules: [
+                    { key: 'atom', name: '1. Struktur Atom Bohr', tag: 'Proton, Neutron & Kulit Elektron' },
+                    { key: 'molekul', name: '2. Ikatan Molekul 3D', tag: 'H₂O, CO₂, CH₄ & O₂' },
+                    { key: 'kristal', name: '3. Struktur Kisi Kristal', tag: 'NaCl & Intan (Karbon)' }
+                ]
+            },
+            {
+                id: 'gelombang_optik',
+                number: 'Seri 4',
+                title: 'Gelombang, Optik & Gaya',
+                grades: ['8', '9'],
+                gradeLabel: 'Kelas 8 & 9 SMP/MTs',
+                surah: 'QS. An-Nur: 40 • Al-Hadid: 25',
+                file: 'lab_virtual_3d_ipa_smp_gelombang_optik_gaya_integrasi_al_qur_an.html',
+                cover: 'assets/cover-smp-4.jpg',
+                icon: '🌊',
+                gradient: 'from-amber-500 via-orange-500 to-indigo-600',
+                description: 'Uji amplitudo & frekuensi gelombang transversal/longitudinal, pembiasan sinar pada lensa cembung-cekung, dan induksi Faraday.',
+                modules: [
+                    { key: 'gelombang', name: '1. Gelombang Mekanik', tag: 'Transversal, Longitudinal & Frekuensi' },
+                    { key: 'optik', name: '2. Optik & Lensa', tag: 'Lensa Cembung, Cekung & Fokus' },
+                    { key: 'faraday', name: '3. Induksi Elektromagnetik', tag: 'Hukum Faraday & Galvanometer' }
+                ]
+            }
+        ];
+
+        function loadProgress() {
+            try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); }
+            catch (e) { return {}; }
+        }
+
+        let currentGradeFilter = 'all';
+
+        function renderDashboard() {
+            const progress = loadProgress();
+            let visitedCount = 0;
+            let totalStars = 0;
+            const totalModules = 12;
+
+            SERIES_CATALOG.forEach(s => {
+                s.modules.forEach(m => {
+                    const p = progress[`${s.id}:${m.key}`];
+                    if (p && p.visited) visitedCount++;
+                    if (p && p.stars) totalStars += p.stars;
+                });
+            });
+
+            document.getElementById('progress-headline').textContent = `${visitedCount} / ${totalModules} Modul Dijelajahi`;
+            document.getElementById('progress-stars').textContent = `★ ${totalStars} / ${totalModules * 3}`;
+            const pct = Math.round((visitedCount / totalModules) * 100);
+            document.getElementById('progress-bar').style.width = `${pct}%`;
+            document.getElementById('progress-sub').textContent = visitedCount === 0
+                ? 'Mulai eksplorasi modul pertamamu!'
+                : visitedCount === totalModules
+                    ? 'Luar biasa! Semua 12 modul sudah dijelajahi!'
+                    : `${pct}% paket telah dijelajahi. Lanjutkan!`;
+
+            const grid = document.getElementById('series-grid');
+            grid.innerHTML = '';
+
+            const filtered = SERIES_CATALOG.filter(s => currentGradeFilter === 'all' || s.grades.includes(currentGradeFilter));
+
+            filtered.forEach(series => {
+                const card = document.createElement('article');
+                card.className = 'glass-card series-card rounded-3xl overflow-hidden flex flex-col justify-between';
+
+                const modulesHtml = series.modules.map(m => {
+                    const p = progress[`${series.id}:${m.key}`];
+                    const stars = p ? (p.stars || 0) : 0;
+                    const visited = p && p.visited;
+                    const starStr = stars > 0
+                        ? `<span class="text-amber-500 font-bold text-xs">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</span>`
+                        : visited
+                            ? `<span class="text-[11px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">Dibuka</span>`
+                            : `<span class="text-[11px] font-semibold text-slate-400">Buka →</span>`;
+
+                    return `
+                        <a href="${series.file}?modul=${m.key}"
+                           class="group flex items-center justify-between gap-2 p-3 rounded-2xl bg-slate-50/90 hover:bg-teal-50/90 transition-all">
+                            <div class="min-w-0">
+                                <p class="text-xs sm:text-sm font-bold text-slate-800 group-hover:text-teal-700 truncate">${m.name}</p>
+                                <p class="text-[11px] text-slate-500 truncate">${m.tag}</p>
+                            </div>
+                            <div class="shrink-0">${starStr}</div>
+                        </a>
+                    `;
+                }).join('');
+
+                card.innerHTML = `
+                    <div>
+                        <a href="${series.file}" class="block relative h-48 sm:h-52 overflow-hidden bg-gradient-to-br ${series.gradient}">
+                            <img src="${series.cover}" alt="Ilustrasi 3D ${series.title}" loading="lazy"
+                                class="series-cover-img w-full h-full object-cover">
+                            <div class="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-900/20 to-transparent"></div>
+                            <div class="absolute top-3.5 left-3.5 right-3.5 flex items-center justify-between gap-2">
+                                <span class="px-3 py-1 rounded-full bg-white/90 backdrop-blur-md text-slate-900 text-[11px] font-extrabold shadow-sm">
+                                    ${series.number} • ${series.gradeLabel}
+                                </span>
+                                <span class="w-9 h-9 rounded-2xl bg-white/90 backdrop-blur-md flex items-center justify-center text-lg shadow-sm">
+                                    ${series.icon}
+                                </span>
+                            </div>
+                            <div class="absolute bottom-3.5 left-4 right-4 text-white">
+                                <span class="inline-block text-[10.5px] font-bold text-emerald-200 mb-0.5">📖 ${series.surah}</span>
+                                <h3 class="text-xl sm:text-2xl font-black tracking-tight drop-shadow-sm">${series.title}</h3>
+                            </div>
+                        </a>
+                        <div class="p-5 space-y-4">
+                            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">${series.description}</p>
+                            <div class="space-y-2">${modulesHtml}</div>
+                        </div>
+                    </div>
+                    <div class="px-5 pb-5">
+                        <a href="${series.file}" class="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-gradient-to-r ${series.gradient} text-white text-sm font-extrabold shadow-lg hover:brightness-110 active:scale-[0.98] transition-all">
+                            <span>Buka ${series.number}: ${series.title}</span>
+                            <span>→</span>
+                        </a>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        document.querySelectorAll('.grade-filter').forEach(btn => {
+            btn.addEventListener('click', () => {
+                currentGradeFilter = btn.dataset.grade;
+                document.querySelectorAll('.grade-filter').forEach(b => {
+                    const active = b.dataset.grade === currentGradeFilter;
+                    b.classList.toggle('bg-teal-600', active);
+                    b.classList.toggle('text-white', active);
+                    b.classList.toggle('shadow-sm', active);
+                    b.classList.toggle('bg-white/80', !active);
+                    b.classList.toggle('text-slate-600', !active);
+                });
+                renderDashboard();
+            });
+        });
+
+        document.getElementById('btn-reset-progress').addEventListener('click', () => {
+            if (confirm('Reset seluruh progres eksplorasi dan bintang kuis di perangkat ini?')) {
+                localStorage.removeItem(STORAGE_KEY);
+                renderDashboard();
+            }
+        });
+
+        let deferredPrompt = null;
+        const installBtn = document.getElementById('btn-install-pwa');
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            installBtn.classList.remove('hidden');
+            installBtn.classList.add('inline-flex');
+        });
+        installBtn.addEventListener('click', async () => {
+            if (!deferredPrompt) return;
+            deferredPrompt.prompt();
+            await deferredPrompt.userChoice;
+            deferredPrompt = null;
+            installBtn.classList.add('hidden');
+            installBtn.classList.remove('inline-flex');
+        });
+
+        function updateNetworkBadge() {
+            const badge = document.getElementById('offline-badge');
+            const text = document.getElementById('offline-badge-text');
+            if (!badge || !text) return;
+            text.textContent = navigator.onLine ? 'Siap Offline (PWA)' : 'Mode Offline Aktif';
+        }
+        window.addEventListener('online', updateNetworkBadge);
+        window.addEventListener('offline', updateNetworkBadge);
+        updateNetworkBadge();
+
+        if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
+            navigator.serviceWorker.register('./sw.js').catch(() => {});
+        }
+
+        renderDashboard();
+    </script>
+</body>
+</html>

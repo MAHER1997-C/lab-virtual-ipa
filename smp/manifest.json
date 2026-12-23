@@ -1,0 +1,21 @@
+{
+  "name": "Lab Virtual 3D IPA SMP/MTs",
+  "short_name": "Lab IPA SMP",
+  "description": "Paket Media Ajar Interaktif 360° — 4 Seri Lengkap (12 Modul Praktikum 3D Terintegrasi Al-Qur'an) untuk Kelas 7, 8, dan 9 SMP/MTs.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f8fafc",
+  "theme_color": "#0f766e",
+  "lang": "id",
+  "categories": ["education", "science"],
+  "icons": [
+    {
+      "src": "assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

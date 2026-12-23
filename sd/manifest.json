@@ -1,0 +1,21 @@
+{
+  "name": "Lab Virtual 3D IPAS SD",
+  "short_name": "Lab IPAS 3D",
+  "description": "Paket Media Ajar Interaktif 360° — 4 Seri Lengkap (13 Modul Praktikum 3D) untuk IPAS Kelas 4, 5, dan 6 SD.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f0f9ff",
+  "theme_color": "#4f46e5",
+  "lang": "id",
+  "categories": ["education", "science"],
+  "icons": [
+    {
+      "src": "assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

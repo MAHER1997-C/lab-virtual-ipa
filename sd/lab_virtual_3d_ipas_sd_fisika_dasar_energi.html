@@ -1,0 +1,2615 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Lab Virtual 3D IPAS SD: Fisika Dasar &amp; Energi</title>
+    <meta name="theme-color" content="#2563eb">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+    <link rel="stylesheet" href="assets/lab-ui.css">
+
+    <!-- Font Inter untuk keterbacaan tinggi di proyektor kelas & layar HP -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Three.js r128 & OrbitControls via jsdelivr CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Latar belakang studio edukasi terang lembut (biru langit sangat muda ke putih bersih) */
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at 50% 35%, #ffffff 0%, #f0f9ff 48%, #dbeafe 100%);
+            color: #0f172a;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        /* Kontainer Kanvas Three.js */
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            touch-action: none;
+        }
+
+        /* Kartu Glassmorphism bersih, tanpa garis tepi kaku, bayangan halus */
+        .studio-card {
+            background: rgba(255, 255, 255, 0.86);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            box-shadow: 0 16px 40px rgba(30, 58, 138, 0.10), 0 4px 12px rgba(15, 23, 42, 0.05);
+        }
+
+        .studio-pill {
+            background: rgba(255, 255, 255, 0.90);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            box-shadow: 0 8px 24px rgba(30, 58, 138, 0.10), 0 2px 6px rgba(15, 23, 42, 0.04);
+        }
+
+        /* Range Slider kustom modern */
+        input[type="range"].lab-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 7px;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #bae6fd, #c7d2fe);
+            outline: none;
+            cursor: pointer;
+        }
+
+        input[type="range"].lab-slider.temp-slider {
+            background: linear-gradient(90deg, #38bdf8 0%, #60a5fa 30%, #fbbf24 68%, #ef4444 100%);
+        }
+
+        input[type="range"].lab-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #2563eb;
+            box-shadow: 0 2px 10px rgba(37, 99, 235, 0.45), 0 0 0 3px #ffffff;
+            cursor: pointer;
+            transition: transform 0.15s ease;
+        }
+
+        input[type="range"].lab-slider::-webkit-slider-thumb:hover {
+            transform: scale(1.18);
+        }
+
+        input[type="range"].lab-slider::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            border: 3px solid #ffffff;
+            border-radius: 50%;
+            background: #2563eb;
+            box-shadow: 0 2px 10px rgba(37, 99, 235, 0.45);
+            cursor: pointer;
+        }
+
+        /* Pin / Hotspot 3D Interaktif */
+        .pin-marker {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            pointer-events: auto;
+            cursor: pointer;
+            z-index: 15;
+            transition: opacity 0.2s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .pin-dot {
+            width: 32px;
+            height: 32px;
+            border-radius: 9999px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            font-weight: 800;
+            color: #ffffff;
+            box-shadow: 0 6px 18px rgba(15, 23, 42, 0.22), 0 0 0 3.5px rgba(255, 255, 255, 0.96);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .pin-marker:hover .pin-dot,
+        .pin-marker.active .pin-dot {
+            transform: scale(1.24);
+            box-shadow: 0 8px 24px rgba(37, 99, 235, 0.38), 0 0 0 4px #ffffff;
+        }
+
+        .pin-tooltip {
+            position: absolute;
+            left: 50%;
+            bottom: calc(100% + 8px);
+            transform: translateX(-50%) translateY(4px);
+            white-space: nowrap;
+            padding: 5px 12px;
+            border-radius: 9999px;
+            font-size: 12px;
+            font-weight: 700;
+            background: rgba(15, 23, 42, 0.92);
+            color: #ffffff;
+            box-shadow: 0 8px 20px rgba(15, 23, 42, 0.2);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+        }
+
+        .pin-marker:hover .pin-tooltip,
+        .pin-marker.active .pin-tooltip {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* Sembunyikan Scrollbar */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* Animasi Kuis & Konfeti */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-6px); }
+            40% { transform: translateX(6px); }
+            60% { transform: translateX(-4px); }
+            80% { transform: translateX(4px); }
+        }
+        .animate-shake { animation: shake 0.38s ease-in-out; }
+
+        .confetti-piece {
+            position: fixed;
+            width: 9px;
+            height: 9px;
+            border-radius: 3px;
+            pointer-events: none;
+            z-index: 60;
+            animation: confettiFall 1.15s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+        }
+        @keyframes confettiFall {
+            0% { transform: translate(0, 0) rotate(0deg) scale(1); opacity: 1; }
+            100% { transform: translate(var(--tx), var(--ty)) rotate(360deg) scale(0.35); opacity: 0; }
+        }
+
+        /* Animasi Badge Perubahan Wujud & Status Uji */
+        @keyframes popBadge {
+            0% { transform: translate(-50%, -8px) scale(0.9); opacity: 0; }
+            100% { transform: translate(-50%, 0) scale(1); opacity: 1; }
+        }
+        .phase-badge-show {
+            animation: popBadge 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Kontainer Kanvas Three.js -->
+    <div id="canvas-container"></div>
+
+    <!-- Lapisan Overlay Pin 3D -->
+    <div id="pins-layer" class="fixed inset-0 pointer-events-none z-10 overflow-hidden"></div>
+
+    <!-- Header Mengambang: Judul, Tab 3 Modul, & Tombol Aksi -->
+    <header class="fixed top-3 left-3 right-3 sm:top-4 sm:left-5 sm:right-5 z-30 flex flex-col xl:flex-row items-center justify-between gap-2.5 pointer-events-none">
+
+        <!-- Kiri: Brand & Tombol Mobile -->
+        <div class="w-full xl:w-auto flex items-center justify-between gap-2 pointer-events-auto">
+            <div class="studio-card rounded-2xl px-3.5 py-2 sm:px-4 sm:py-2.5 flex items-center gap-3">
+                <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-blue-500 via-indigo-500 to-cyan-500 flex items-center justify-center shadow-md shadow-blue-500/25 shrink-0">
+                    <!-- Ikon Energi / Petir SVG -->
+                    <svg class="w-5 h-5 sm:w-6 sm:h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-xs sm:text-sm font-extrabold tracking-tight text-slate-800 leading-tight">Lab Virtual 3D IPAS SD</h1>
+                    <p class="text-[11px] font-bold text-blue-600 leading-tight">Seri 4: Fisika Dasar &amp; Energi • Kelas 4 &amp; 6</p>
+                </div>
+            </div>
+
+            <!-- Tombol Aksi Mobile -->
+            <div class="flex items-center gap-1.5 xl:hidden">
+                <button onclick="toggleQuizMode()" id="btn-quiz-mobile" class="studio-pill active:scale-95 transition-all rounded-2xl px-3 py-2.5 text-xs font-extrabold text-amber-600 flex items-center gap-1.5">
+                    <span>★</span>
+                    <span id="quiz-label-mobile">Kuis</span>
+                </button>
+                <button onclick="toggleFullscreen()" title="Layar Penuh" class="studio-pill active:scale-95 transition-all rounded-2xl p-2.5 text-slate-700">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Tengah: 3 Tab Switcher Modul -->
+        <nav class="w-full xl:w-auto flex justify-center pointer-events-auto">
+            <div class="studio-card rounded-2xl p-1.5 flex items-center gap-1 overflow-x-auto no-scrollbar max-w-full">
+                <button onclick="switchModule('wujudzat')" id="tab-wujudzat" class="module-tab shrink-0 px-3.5 py-2 sm:px-4 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>
+                    <span>1. Partikel Wujud Zat</span>
+                </button>
+                <button onclick="switchModule('listrik')" id="tab-listrik" class="module-tab shrink-0 px-3.5 py-2 sm:px-4 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                    <span>2. Rangkaian Listrik</span>
+                </button>
+                <button onclick="switchModule('magnet')" id="tab-magnet" class="module-tab shrink-0 px-3.5 py-2 sm:px-4 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+                    <span>3. Sifat Magnet</span>
+                </button>
+            </div>
+        </nav>
+
+        <!-- Kanan Desktop: Mode Kuis & Layar Penuh -->
+        <div class="hidden xl:flex items-center gap-2 pointer-events-auto">
+            <button onclick="toggleQuizMode()" id="btn-quiz-desktop" class="studio-pill hover:bg-white active:scale-95 transition-all rounded-2xl px-4 py-2.5 text-sm font-extrabold text-amber-600 flex items-center gap-2">
+                <svg class="w-4 h-4 text-amber-500" fill="currentColor" viewBox="0 0 20 20">
+                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                </svg>
+                <span id="quiz-label-desktop">Mode Kuis</span>
+            </button>
+            <button onclick="toggleFullscreen()" title="Layar Penuh untuk Proyektor" class="studio-pill hover:bg-white active:scale-95 transition-all rounded-2xl px-3.5 py-2.5 text-sm font-bold text-slate-700 flex items-center gap-1.5">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+                </svg>
+                <span>Layar Penuh</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Badge Status Real-Time (Atas Tengah, muncul saat bukan Mode Kuis) -->
+    <div id="live-status-badge" class="fixed top-28 xl:top-24 left-1/2 -translate-x-1/2 z-20 studio-card rounded-2xl px-4 py-2 flex items-center gap-2.5 max-w-[94vw] pointer-events-none transition-all duration-300">
+        <span id="status-dot" class="w-3 h-3 rounded-full bg-sky-500 shrink-0"></span>
+        <div class="text-xs sm:text-sm leading-tight">
+            <span id="status-title" class="font-extrabold text-slate-800">Wujud Cair (Air) • 25°C</span>
+            <span id="status-sub" class="block sm:inline font-medium text-slate-600 sm:ml-1.5 text-[11px] sm:text-xs">— Volume tetap, bentuk mengikuti wadah.</span>
+        </div>
+    </div>
+
+    <!-- Badge Edukasi Perubahan Wujud Zat & Uji Magnet (Live Pop-up) -->
+    <div id="phase-change-badge" class="hidden fixed top-[156px] xl:top-[136px] left-1/2 -translate-x-1/2 z-20 px-4 py-1.5 rounded-full text-xs sm:text-sm font-extrabold text-white shadow-lg pointer-events-none flex items-center gap-2 whitespace-nowrap max-w-[92vw] truncate">
+        <span id="phase-change-icon">🔥</span>
+        <span id="phase-change-text">Mencair (Padat → Cair)</span>
+    </div>
+
+    <!-- Banner Mode Kuis Cepat -->
+    <section id="quiz-panel" class="fixed top-28 xl:top-24 left-3 right-3 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 sm:w-[560px] z-30 studio-card rounded-3xl p-4 sm:p-5 transition-all duration-300 opacity-0 -translate-y-4 pointer-events-none">
+        <div class="flex items-center justify-between gap-2 mb-2">
+            <div class="flex items-center gap-2">
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-gradient-to-r from-amber-400 to-orange-500 text-white shadow-sm">MODE KUIS CEPAT</span>
+                <span id="quiz-progress" class="text-xs font-bold text-slate-500">Soal 1 / 4</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+                <span class="text-xs font-semibold text-slate-500">Skor:</span>
+                <span id="quiz-score" class="px-2.5 py-0.5 rounded-xl bg-emerald-100 text-emerald-700 font-extrabold text-sm">0</span>
+            </div>
+        </div>
+
+        <p id="quiz-question" class="text-sm sm:text-base font-extrabold text-slate-800 leading-snug mb-2.5">
+            Klik pin (?) pada bagian yang sesuai dengan pertanyaan!
+        </p>
+
+        <div id="quiz-feedback" class="hidden rounded-2xl p-3 text-xs sm:text-sm font-bold mb-2.5"></div>
+
+        <div class="flex items-center justify-between gap-2">
+            <span id="quiz-hint" class="text-[11px] font-semibold text-slate-500">Klik langsung pin (?) pada objek 3D.</span>
+            <button id="btn-next-quiz" onclick="nextQuizQuestion()" class="hidden px-4 py-2 rounded-xl bg-gradient-to-r from-blue-500 to-indigo-500 text-white text-xs sm:text-sm font-bold shadow-md hover:brightness-110 active:scale-95 transition-all">
+                Soal Berikutnya →
+            </button>
+        </div>
+    </section>
+
+    <!-- Kartu Penjelasan Organ / Komponen (Info Card) -->
+    <section id="info-card" class="fixed z-30 bottom-28 left-3 right-3 sm:left-auto sm:right-5 sm:top-28 sm:bottom-auto sm:w-80 md:w-96 studio-card rounded-3xl p-5 transition-all duration-300 opacity-0 translate-y-6 pointer-events-none">
+        <div class="flex items-start justify-between gap-3 mb-3">
+            <div class="flex items-center gap-3">
+                <div id="info-badge" class="w-10 h-10 rounded-2xl flex items-center justify-center text-white font-extrabold text-base shadow-md shrink-0">1</div>
+                <div>
+                    <span id="info-category" class="inline-block text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-600 mb-1">Komponen</span>
+                    <h2 id="info-title" class="text-lg font-extrabold text-slate-800 leading-tight">Nama Bagian</h2>
+                </div>
+            </div>
+            <button onclick="closeInfoCard()" title="Tutup Info" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 hover:text-slate-800 transition-colors shrink-0">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+
+        <div class="space-y-2.5 text-sm">
+            <div class="bg-slate-50/95 rounded-2xl p-3.5">
+                <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-blue-600 mb-1">Penjelasan</h3>
+                <p id="info-function" class="text-slate-700 text-xs sm:text-sm leading-relaxed font-medium"></p>
+            </div>
+
+            <div class="bg-gradient-to-br from-amber-50 to-orange-50/80 rounded-2xl p-3.5">
+                <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-amber-600 mb-1">Fakta Seru!</h3>
+                <p id="info-fact" class="text-slate-700 text-xs sm:text-sm leading-relaxed font-medium"></p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Panel Kontrol Bawah (Dock Adaptif per Modul) -->
+    <footer class="fixed bottom-3 left-3 right-3 sm:bottom-4 z-20 flex justify-center pointer-events-none">
+        <div class="studio-card rounded-2xl px-2.5 py-2 sm:px-3.5 sm:py-2.5 flex flex-wrap items-center justify-center gap-2 max-w-full pointer-events-auto">
+
+            <!-- Kontrol Khusus Modul 1: Partikel Wujud Zat -->
+            <div id="ctrl-wujudzat" class="flex flex-wrap items-center justify-center gap-2">
+                <div class="flex items-center gap-2 bg-slate-100/90 rounded-xl px-3 py-1.5">
+                    <label for="slider-temp" class="text-[11px] sm:text-xs font-bold text-slate-700 whitespace-nowrap">Suhu:</label>
+                    <input id="slider-temp" type="range" min="-20" max="120" step="1" value="25" class="lab-slider temp-slider w-24 sm:w-32">
+                    <span id="val-temp" class="text-xs font-extrabold text-blue-600 w-11 text-right">25°C</span>
+                </div>
+                <div class="flex items-center gap-1">
+                    <button id="btn-preset-es" onclick="setTemperaturePreset(-10)" class="px-2.5 py-1.5 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-700 text-[11px] sm:text-xs font-extrabold active:scale-95 transition-all">❄️ Es (-10°C)</button>
+                    <button id="btn-preset-air" onclick="setTemperaturePreset(25)" class="px-2.5 py-1.5 rounded-xl bg-blue-600 text-white text-[11px] sm:text-xs font-extrabold shadow-sm active:scale-95 transition-all">💧 Air (25°C)</button>
+                    <button id="btn-preset-uap" onclick="setTemperaturePreset(110)" class="px-2.5 py-1.5 rounded-xl bg-orange-100 hover:bg-orange-200 text-orange-700 text-[11px] sm:text-xs font-extrabold active:scale-95 transition-all">☁️ Uap (110°C)</button>
+                </div>
+            </div>
+
+            <!-- Kontrol Khusus Modul 2: Rangkaian Listrik -->
+            <div id="ctrl-listrik" class="hidden flex flex-wrap items-center justify-center gap-2">
+                <!-- Mode Seri / Paralel -->
+                <div class="flex items-center bg-slate-100 rounded-xl p-1 gap-1">
+                    <button id="btn-mode-seri" onclick="setCircuitType('seri')" class="px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-extrabold transition-all bg-blue-600 text-white shadow-sm">Seri</button>
+                    <button id="btn-mode-paralel" onclick="setCircuitType('paralel')" class="px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-extrabold transition-all text-slate-600 hover:bg-white">Paralel</button>
+                </div>
+
+                <!-- Saklar Utama -->
+                <button id="btn-main-switch" onclick="toggleMainSwitch()" class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-[11px] sm:text-xs font-extrabold shadow-sm active:scale-95 transition-all">
+                    ⚡ Saklar Utama: ON
+                </button>
+
+                <!-- Simulasi Lepas / Pasang Lampu 1 -->
+                <button id="btn-bulb1-remove" onclick="toggleBulb1Removed()" class="px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-800 text-[11px] sm:text-xs font-extrabold active:scale-95 transition-all">
+                    💡 Lepas Lampu 1
+                </button>
+
+                <!-- Saklar Cabang Khusus Mode Paralel -->
+                <div id="parallel-switches" class="hidden flex items-center gap-1.5">
+                    <button id="btn-sw1" onclick="toggleBranchSwitch(1)" class="px-2.5 py-1.5 rounded-xl bg-sky-100 text-sky-800 text-[11px] font-extrabold active:scale-95 transition-all">S1: ON</button>
+                    <button id="btn-sw2" onclick="toggleBranchSwitch(2)" class="px-2.5 py-1.5 rounded-xl bg-sky-100 text-sky-800 text-[11px] font-extrabold active:scale-95 transition-all">S2: ON</button>
+                </div>
+            </div>
+
+            <!-- Kontrol Khusus Modul 3: Sifat Magnet -->
+            <div id="ctrl-magnet" class="hidden flex flex-wrap items-center justify-center gap-2">
+                <div class="flex items-center gap-2 bg-slate-100/90 rounded-xl px-3 py-1.5">
+                    <label for="slider-mag-dist" class="text-[11px] sm:text-xs font-bold text-slate-700 whitespace-nowrap">Jarak:</label>
+                    <input id="slider-mag-dist" type="range" min="0" max="100" step="1" value="45" class="lab-slider w-20 sm:w-28">
+                    <span id="val-mag-dist" class="text-[11px] font-extrabold text-blue-600 w-9 text-right">45%</span>
+                </div>
+                <button id="btn-flip-magnet" onclick="flipMagnet2()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] sm:text-xs font-extrabold shadow-sm active:scale-95 transition-all">
+                    🔄 Balik Kutub
+                </button>
+                <div class="flex items-center bg-slate-100 rounded-xl p-1 gap-1" title="Uji Benda Magnetis vs Non-Magnetis">
+                    <button id="btn-test-paku" onclick="triggerMagnetTest('paku')" class="px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-extrabold transition-all bg-white text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 shadow-sm">🔩 Uji Paku</button>
+                    <button id="btn-test-pensil" onclick="triggerMagnetTest('pensil')" class="px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-extrabold transition-all text-slate-600 hover:bg-amber-50 hover:text-amber-700">✏️ Uji Pensil</button>
+                </div>
+                <button id="btn-toggle-field" onclick="toggleFieldLines()" class="px-2.5 py-1.5 rounded-xl bg-cyan-100 hover:bg-cyan-200 text-cyan-800 text-[11px] sm:text-xs font-extrabold active:scale-95 transition-all">
+                    Garis Gaya: ON
+                </button>
+                <button id="btn-toggle-filings" onclick="toggleIronFilings()" class="px-2.5 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-[11px] sm:text-xs font-extrabold active:scale-95 transition-all">
+                    Serbuk Besi: OFF
+                </button>
+            </div>
+
+            <!-- Pemisah Halus -->
+            <div class="hidden sm:block w-px h-6 bg-slate-200 mx-0.5"></div>
+
+            <!-- Kontrol Global: Jeda/Putar, Toggle Pin, Reset Kamera -->
+            <div class="flex items-center gap-1.5">
+                <button id="btn-play-pause" onclick="toggleAnimation()" title="Jeda / Putar Animasi" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm active:scale-95 transition-all flex items-center gap-1">
+                    <span id="label-play-pause">⏸ Jeda</span>
+                </button>
+                <button id="btn-pins" onclick="togglePins()" title="Tampilkan / Sembunyikan Pin" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold active:scale-95 transition-all">
+                    <span id="label-pins">Pin: ON</span>
+                </button>
+                <button onclick="resetCameraView()" title="Reset Kamera 360°" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold active:scale-95 transition-all">
+                    ↺ Reset
+                </button>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Pesan Toast Ringan (Pengganti alert) -->
+    <div id="toast-box" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-slate-900/95 text-white text-xs font-bold shadow-lg opacity-0 pointer-events-none transition-opacity duration-300"></div>
+
+    <!-- Fallback jika WebGL tidak tersedia -->
+    <div id="webgl-error" class="hidden fixed inset-0 z-50 flex items-center justify-center p-6 bg-slate-900/80">
+        <div class="studio-card rounded-3xl p-6 max-w-md text-center">
+            <h2 class="text-lg font-extrabold text-rose-600 mb-2">WebGL Tidak Tersedia</h2>
+            <p class="text-sm text-slate-600">Browser Anda saat ini belum mendukung tampilan 3D WebGL. Silakan gunakan Chrome, Edge, atau Safari versi terbaru.</p>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * =====================================================================
+         * DATA EDUKASI 3 MODUL IPAS SD: FISIKA DASAR & ENERGI (KELAS 4 & 6)
+         * =====================================================================
+         */
+        const MODULES_DATA = {
+            wujudzat: {
+                title: 'Partikel Wujud Zat',
+                defaultCamera: { pos: new THREE.Vector3(0.8, 2.8, 9.2), target: new THREE.Vector3(0, 1.0, 0) },
+                pins: [
+                    {
+                        id: 'padat', number: 1, name: 'Wujud Padat (Es)', category: 'Susunan Partikel Rapat', color: '#0ea5e9',
+                        pos: new THREE.Vector3(0, 0.72, 0.85), camOffset: new THREE.Vector3(1.6, 0.9, 4.1),
+                        desc: 'Pada zat padat (suhu di bawah 0°C), partikel tersusun sangat rapat dan teratur dalam kisi kristal. Gaya tarik antarpartikelnya sangat kuat sehingga bentuk dan volumenya selalu tetap.',
+                        fact: 'Meski es batu terlihat diam membeku, partikel-partikel di dalamnya sebenarnya tetap bergetar sangat kecil di tempatnya!',
+                        quiz: 'Klik pin bagian bawah partikel yang menunjukkan susunan rapat dan teratur pada Wujud Padat (Es)!'
+                    },
+                    {
+                        id: 'cair', number: 2, name: 'Wujud Cair (Air)', category: 'Partikel Mengalir Lembut', color: '#2563eb',
+                        pos: new THREE.Vector3(-0.95, 1.45, 0.7), camOffset: new THREE.Vector3(-1.9, 1.0, 4.2),
+                        desc: 'Pada zat cair (0°C – 99°C), jarak antarpartikel agak renggang sehingga dapat bergerak saling bergeser dan mengalir. Volume zat cair tetap, tetapi bentuknya selalu mengikuti bentuk wadahnya.',
+                        fact: 'Jika kamu memindahkan air dari botol ke gelas, bentuknya berubah seperti gelas tetapi volumenya tetap sama!',
+                        quiz: 'Klik pin pada area tengah tabung yang menjelaskan sifat Wujud Cair (Air) yang mengalir mengikuti wadah!'
+                    },
+                    {
+                        id: 'gas', number: 3, name: 'Wujud Gas (Uap)', category: 'Partikel Bebas & Cepat', color: '#f97316',
+                        pos: new THREE.Vector3(0.3, 2.85, 0.55), camOffset: new THREE.Vector3(1.8, 1.1, 4.4),
+                        desc: 'Pada zat gas (100°C ke atas), jarak antarpartikel sangat berjauhan dan bergerak sangat cepat ke segala arah. Gas tidak memiliki bentuk maupun volume tetap, dan selalu memenuhi seluruh ruangan wadah.',
+                        fact: 'Uap air yang keluar dari ceret mendidih sebenarnya adalah gas yang bergerak sangat cepat hingga memenuhi udara dapur!',
+                        quiz: 'Klik pin di bagian atas tabung tempat partikel Wujud Gas (Uap) memantul bebas memenuhi ruang!'
+                    },
+                    {
+                        id: 'perubahan', number: 4, name: 'Perubahan Wujud Zat', category: 'Mencair • Membeku • Menguap • Mengembun', color: '#8b5cf6',
+                        pos: new THREE.Vector3(-1.45, 2.35, 0.25), camOffset: new THREE.Vector3(-2.4, 1.2, 4.6),
+                        desc: 'Menyerap kalor (dipanaskan) menyebabkan es MENCAIR (0°C) dan air MENGUAP (100°C). Melepas kalor (didinginkan) menyebabkan uap MENGEMBUN (100°C) dan air MEMBEKU (0°C). Geser slider suhu untuk melihatnya langsung!',
+                        fact: 'Selain 4 perubahan utama, kapur barus di lemari bisa langsung berubah dari padat menjadi gas — proses itu disebut Menyublim!',
+                        quiz: 'Klik pin pada dinding tabung kaca yang menjelaskan proses perubahan wujud zat (Mencair, Membeku, Menguap, Mengembun)!'
+                    },
+                    {
+                        id: 'pemanas', number: 5, name: 'Pemanas / Pendingin (Kalor)', category: 'Sumber Energi Panas', color: '#ea580c',
+                        pos: new THREE.Vector3(0, -0.35, 1.75), camOffset: new THREE.Vector3(2.1, 0.9, 4.4),
+                        desc: 'Kalor adalah energi panas yang berpindah karena perbedaan suhu. Menambah kalor mempercepat gerakan partikel sehingga wujud zat berubah dari padat → cair → gas.',
+                        fact: 'Air murni membeku tepat pada suhu 0°C dan mendidih berubah menjadi uap gas pada suhu 100°C di permukaan laut!',
+                        quiz: 'Klik alas di bawah tabung yang menyala biru saat dingin dan merah-oranye saat memanaskan zat!'
+                    },
+                    {
+                        id: 'termometer', number: 6, name: 'Termometer', category: 'Alat Pengukur Suhu', color: '#ef4444',
+                        pos: new THREE.Vector3(2.35, 1.9, 0.2), camOffset: new THREE.Vector3(2.6, 1.0, 4.2),
+                        desc: 'Termometer digunakan untuk mengukur derajat panas atau dinginnya suatu zat secara tepat dalam satuan derajat Celcius (°C).',
+                        fact: 'Cairan merah di dalam termometer memuai (naik ke atas) saat suhu memanas, dan menyusut (turun) saat suhu mendingin!',
+                        quiz: 'Klik alat pengukur suhu di sebelah kanan tabung yang tinggi cairannya ikut naik-turun!'
+                    }
+                ]
+            },
+            listrik: {
+                title: 'Rangkaian Listrik (Seri & Paralel)',
+                defaultCamera: { pos: new THREE.Vector3(0, 6.2, 8.6), target: new THREE.Vector3(0, 0.2, 0) },
+                pins: [
+                    {
+                        id: 'baterai', number: 1, name: 'Baterai (Sumber Energi)', category: 'Sumber Arus Listrik', color: '#2563eb',
+                        pos: new THREE.Vector3(-2.6, 0.95, 0), camOffset: new THREE.Vector3(-1.4, 2.8, 4.4),
+                        desc: 'Baterai menyimpan energi kimia yang diubah menjadi energi listrik. Arus listrik mengalir dari kutub positif (+) menuju kutub negatif (-) selama rangkaian tertutup.',
+                        fact: 'Menyusun dua baterai secara berurutan (+ ketemu -) akan menggandakan tegangan listriknya sehingga lampu menyala lebih terang!',
+                        quiz: 'Klik komponen sumber energi listrik yang memiliki kutub positif (+) dan negatif (-)!'
+                    },
+                    {
+                        id: 'saklar', number: 2, name: 'Saklar Listrik', category: 'Pemutus & Penyambung Arus', color: '#10b981',
+                        pos: new THREE.Vector3(0, 0.85, 1.65), camOffset: new THREE.Vector3(0.2, 2.6, 4.2),
+                        desc: 'Saklar berfungsi memutus dan menyambungkan aliran arus listrik. Saat saklar ON (tertutup), arus mengalir menyalakan lampu. Saat OFF (terbuka), arus terhenti dan lampu padam.',
+                        fact: 'Mematikan saklar lampu saat siang hari adalah cara sederhana yang hebat untuk menghemat energi listrik!',
+                        quiz: 'Klik bagian yang berfungsi memutus dan menyambungkan arus listrik pada papan praktikum!'
+                    },
+                    {
+                        id: 'kabel', number: 3, name: 'Kabel Konduktor', category: 'Penghantar Listrik', color: '#0ea5e9',
+                        pos: new THREE.Vector3(-1.35, 0.45, -1.6), camOffset: new THREE.Vector3(-0.6, 3.0, 4.6),
+                        desc: 'Kabel berisi kawat tembaga (konduktor) yang sangat baik menghantarkan arus listrik dari baterai ke lampu, dibungkus lapisan plastik (isolator) agar aman disentuh.',
+                        fact: 'Tembaga dipilih sebagai bahan isi kabel karena menghantarkan listrik dengan sangat baik, lentur, dan tidak mudah berkarat!',
+                        quiz: 'Klik kabel penghantar berlapis plastik (konduktor) yang menghubungkan baterai dengan lampu!'
+                    },
+                    {
+                        id: 'lampu1', number: 4, name: 'Lampu 1', category: 'Beban / Pengubah Energi', color: '#f59e0b',
+                        pos: new THREE.Vector3(0.35, 1.45, -0.55), camOffset: new THREE.Vector3(1.2, 2.6, 4.2),
+                        desc: 'Bohlam mengubah energi listrik menjadi energi cahaya dan sedikit panas. Coba klik "Lepas Lampu 1" untuk menguji perbedaan rangkaian Seri dan Paralel!',
+                        fact: 'Pada rangkaian Seri, jika Lampu 1 dilepas maka arus terputus di semua jalur sehingga Lampu 2 ikut padam. Pada Paralel, Lampu 2 tetap menyala terang!',
+                        quiz: 'Klik bohlam pertama (Lampu 1) yang bisa diuji lepas-pasang pada papan praktikum!'
+                    },
+                    {
+                        id: 'lampu2', number: 5, name: 'Lampu 2', category: 'Beban / Pengubah Energi', color: '#eab308',
+                        pos: new THREE.Vector3(2.35, 1.45, -0.55), camOffset: new THREE.Vector3(1.6, 2.6, 4.2),
+                        desc: 'Lampu kedua pada rangkaian. Di rangkaian Seri nyalanya lebih redup karena tegangan dibagi dua. Di rangkaian Paralel, Lampu 2 mendapat tegangan penuh langsung dari baterai sehingga menyala sangat terang!',
+                        fact: 'Lampu-lampu di rumah kita dipasang secara Paralel agar jika satu lampu kamar dimatikan atau putus, lampu di ruangan lain tetap menyala!',
+                        quiz: 'Klik bohlam kedua (Lampu 2) yang tetap menyala terang pada rangkaian Paralel meski Lampu 1 dilepas!'
+                    },
+                    {
+                        id: 'arus', number: 6, name: 'Aliran Arus Listrik', category: 'Lintasan Energi (+ ke -)', color: '#ec4899',
+                        pos: new THREE.Vector3(2.85, 0.55, 0.65), camOffset: new THREE.Vector3(1.8, 2.8, 4.4),
+                        desc: 'Titik-titik cahaya kuning menggambarkan aliran arus listrik konvensional dari kutub positif (+) baterai melewati lampu menuju kutub negatif (-). Arus hanya bisa mengalir pada rangkaian tertutup!',
+                        fact: 'Di rangkaian Paralel, arus listrik bercabang di titik sambungan sehingga tiap lampu memiliki jalur mandiri!',
+                        quiz: 'Klik pin yang menunjukkan titik-titik cahaya Aliran Arus Listrik di sepanjang kabel!'
+                    }
+                ]
+            },
+            magnet: {
+                title: 'Sifat Magnet',
+                defaultCamera: { pos: new THREE.Vector3(0, 4.6, 9.6), target: new THREE.Vector3(0, 0.35, 0.15) },
+                pins: [
+                    {
+                        id: 'kutub_u', number: 1, name: 'Kutub Utara (U)', category: 'Kutub Magnet Merah', color: '#dc2626',
+                        pos: new THREE.Vector3(-2.6, 1.15, 0), camOffset: new THREE.Vector3(-1.4, 2.4, 4.6),
+                        desc: 'Setiap magnet selalu memiliki dua kutub: Utara (U) dan Selatan (S). Jika magnet digantung bebas, Kutub Utara selalu menunjuk ke arah utara Bumi.',
+                        fact: 'Jika sebuah magnet batang dipotong menjadi dua, setiap potongannya tetap akan otomatis memiliki kutub Utara dan Selatan baru!',
+                        quiz: 'Klik bagian magnet berwarna merah dengan tanda huruf U (Kutub Utara)!'
+                    },
+                    {
+                        id: 'kutub_s', number: 2, name: 'Kutub Selatan (S)', category: 'Kutub Magnet Biru', color: '#2563eb',
+                        pos: new THREE.Vector3(-0.9, 1.15, 0), camOffset: new THREE.Vector3(-0.6, 2.4, 4.6),
+                        desc: 'Kutub Selatan (S) berwarna biru. Gaya tarik magnet paling kuat berada di kedua ujung kutubnya, sedangkan bagian tengahnya paling lemah.',
+                        fact: 'Bumi kita sendiri sebenarnya adalah sebuah magnet raksasa yang membuat jarum kompas selalu bisa menunjukkan arah!',
+                        quiz: 'Klik bagian magnet berwarna biru dengan tanda huruf S (Kutub Selatan)!'
+                    },
+                    {
+                        id: 'medan', number: 3, name: 'Garis Gaya & Medan Magnet', category: 'Daerah Pengaruh Magnet', color: '#06b6d4',
+                        pos: new THREE.Vector3(0, 2.15, 0), camOffset: new THREE.Vector3(0.4, 2.2, 5.2),
+                        desc: 'Medan magnet adalah ruang di sekitar magnet yang masih dipengaruhi gaya magnet. Garis gaya magnet keluar dari Kutub Utara (U) dan masuk ke Kutub Selatan (S). Coba aktifkan Serbuk Besi 3D!',
+                        fact: 'Meski tak terlihat mata telanjang, pola garis gaya magnet bisa kita amati langsung dengan menaburkan serbuk besi di sekitar magnet!',
+                        quiz: 'Klik kurva lengkung bercahaya di sekitar magnet yang menggambarkan arah medan magnet!'
+                    },
+                    {
+                        id: 'interaksi', number: 4, name: 'Zona Interaksi Kutub', category: 'Tarik-Menarik vs Tolak-Menolak', color: '#8b5cf6',
+                        pos: new THREE.Vector3(0.35, 0.9, 0.35), camOffset: new THREE.Vector3(0.8, 2.2, 4.8),
+                        desc: 'Dua kutub BERBEDA (U bertemu S) akan saling TARIK-MENARIK. Dua kutub SAMA (U bertemu U atau S bertemu S) akan saling TOLAK-MENOLAK.',
+                        fact: 'Kereta super cepat Maglev di Jepang dan Tiongkok menggunakan sifat tolak-menolak magnet untuk melayang di atas rel tanpa menyentuhnya!',
+                        quiz: 'Klik zona di antara kedua magnet tempat terjadinya gaya tarik-menarik atau tolak-menolak!'
+                    },
+                    {
+                        id: 'uji_benda', number: 5, name: 'Benda Magnetis & Non-Magnetis', category: 'Uji Paku Besi vs Pensil Kayu', color: '#10b981',
+                        pos: new THREE.Vector3(-1.35, 0.65, 1.38), camOffset: new THREE.Vector3(-0.6, 2.2, 4.3),
+                        desc: 'Magnet hanya dapat menarik benda MAGNETIS (terbuat dari besi, baja, nikel, atau kobalt) seperti Paku Besi. Benda NON-MAGNETIS seperti Pensil Kayu, plastik, atau kertas tidak tertarik oleh magnet.',
+                        fact: 'Uang koin logam di Indonesia ada yang terbuat dari aluminium (non-magnetis) sehingga tidak menempel pada magnet!',
+                        quiz: 'Klik area uji di depan meja untuk membedakan benda magnetis (Paku Besi) dan non-magnetis (Pensil Kayu)!'
+                    }
+                ]
+            }
+        };
+
+        // Variabel Global Three.js
+        let scene, camera, renderer, controls;
+        let activeModuleGroup = null;
+        let currentModuleKey = 'wujudzat';
+        let clock = new THREE.Clock();
+        let pinElements = {};
+
+        // State Umum
+        let isPlaying = true;
+        let showPins = true;
+        let animTime = 0;
+        let phaseBadgeTimer = null;
+
+        // State Modul 1: Partikel Wujud Zat
+        let stateZat = {
+            temp: 25,
+            prevPhase: 'cair',
+            particles: [],          // { mesh, pos, vel, gridPos, phase }
+            heaterMat: null,
+            heaterGlow: null,
+            mercuryMesh: null,
+            mercuryMat: null,
+            iceBlock: null,
+            waterBody: null,
+            waterSurface: null,
+            steamWisps: []
+        };
+
+        // State Modul 2: Rangkaian Listrik
+        let stateListrik = {
+            type: 'seri',           // 'seri' | 'paralel'
+            mainOn: true,
+            bulb1Removed: false,
+            sw1On: true,
+            sw2On: true,
+            // Referensi objek 3D
+            mainLever: null,
+            sw1Lever: null,
+            sw2Lever: null,
+            bulb1Group: null,
+            bulb1GlassMat: null,
+            bulb1FilamentMat: null,
+            bulb1Glow: null,
+            bulb1Light: null,
+            bulb1CurrentBright: 0,
+            bulb2GlassMat: null,
+            bulb2FilamentMat: null,
+            bulb2Glow: null,
+            bulb2Light: null,
+            bulb2CurrentBright: 0,
+            currentDots: []         // { mesh, curve, offset, branch }
+        };
+
+        // State Modul 3: Sifat Magnet
+        let stateMagnet = {
+            distSlider: 45,         // 0 (dekat) hingga 100 (jauh)
+            magnet2Flipped: false,  // false = S ketemu U (Tarik), true = S ketemu S (Tolak)
+            showField: true,
+            showFilings: false,
+            magnet1Group: null,
+            magnet2Group: null,
+            magnet2VisualX: 2.2,
+            fieldGroup: null,
+            fieldParticles: [],     // { mesh, curve, offset }
+            filingsGroup: null,
+            filingsList: [],        // { mesh, x, z }
+            forceArrowsGroup: null,
+            // Uji Benda Magnetis vs Non-Magnetis
+            testObject: 'paku',     // 'paku' | 'pensil'
+            testTriggered: false,
+            nailGroup: null,
+            pencilGroup: null,
+            nailZ: 1.48,
+            nailGlow: null
+        };
+
+        // Animasi Kamera Halus
+        let cameraAnim = {
+            active: false,
+            startPos: new THREE.Vector3(),
+            endPos: new THREE.Vector3(),
+            startTarget: new THREE.Vector3(),
+            endTarget: new THREE.Vector3(),
+            progress: 0
+        };
+
+        // State Mode Kuis Cepat
+        let quizMode = false;
+        let quizQuestions = [];
+        let currentQuizIndex = 0;
+        let quizScore = 0;
+        let quizAnswered = false;
+
+        /**
+         * Inisialisasi utama saat halaman selesai dimuat
+         */
+        window.onload = function () {
+            try {
+                initScene();
+                setupEventListeners();
+                switchModule('wujudzat');
+                animate();
+            } catch (err) {
+                console.error('Gagal menginisialisasi WebGL:', err);
+                document.getElementById('webgl-error').classList.remove('hidden');
+            }
+        };
+
+        /**
+         * Setup Scene, Camera, Renderer (Soft Shadow), Pencahayaan Studio, & OrbitControls
+         */
+        function initScene() {
+            const container = document.getElementById('canvas-container');
+            scene = new THREE.Scene();
+
+            camera = new THREE.PerspectiveCamera(44, container.clientWidth / container.clientHeight, 0.1, 100);
+            camera.position.set(0.8, 2.8, 9.2);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.06;
+            container.appendChild(renderer.domElement);
+
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.065;
+            controls.enablePan = true;
+            controls.minDistance = 4.0;
+            controls.maxDistance = 18.0;
+            controls.maxPolarAngle = Math.PI * 0.85;
+
+            // Pencahayaan studio cerah & merata untuk proyektor kelas
+            const hemiLight = new THREE.HemisphereLight(0xffffff, 0xcbd5e1, 0.95);
+            scene.add(hemiLight);
+
+            const keyLight = new THREE.DirectionalLight(0xffffff, 0.92);
+            keyLight.position.set(6, 11, 8);
+            keyLight.castShadow = true;
+            keyLight.shadow.mapSize.width = 1024;
+            keyLight.shadow.mapSize.height = 1024;
+            keyLight.shadow.camera.near = 1;
+            keyLight.shadow.camera.far = 30;
+            keyLight.shadow.camera.left = -7;
+            keyLight.shadow.camera.right = 7;
+            keyLight.shadow.camera.top = 7;
+            keyLight.shadow.camera.bottom = -7;
+            keyLight.shadow.bias = -0.001;
+            scene.add(keyLight);
+
+            const fillLight = new THREE.DirectionalLight(0xbae6fd, 0.45);
+            fillLight.position.set(-7, 5, -6);
+            scene.add(fillLight);
+        }
+
+        /**
+         * =====================================================================
+         * MANAJEMEN MEMORI BERSIH (DISPOSE GEOMETRI, MATERIAL, & TEKSTUR)
+         * =====================================================================
+         */
+        function disposeObject3D(obj) {
+            if (!obj) return;
+            obj.traverse(child => {
+                if (child.geometry) {
+                    child.geometry.dispose();
+                }
+                if (child.material) {
+                    const mats = Array.isArray(child.material) ? child.material : [child.material];
+                    mats.forEach(mat => {
+                        if (mat.map) mat.map.dispose();
+                        mat.dispose();
+                    });
+                }
+            });
+        }
+
+        function clearActiveModule() {
+            if (activeModuleGroup) {
+                scene.remove(activeModuleGroup);
+                disposeObject3D(activeModuleGroup);
+                activeModuleGroup = null;
+            }
+            stateZat.particles = [];
+            stateZat.steamWisps = [];
+            stateZat.iceBlock = null;
+            stateZat.waterBody = null;
+            stateZat.waterSurface = null;
+            stateZat.heaterGlow = null;
+            stateListrik.currentDots = [];
+            stateListrik.bulb1Light = null;
+            stateListrik.bulb2Light = null;
+            stateMagnet.fieldParticles = [];
+            stateMagnet.fieldGroup = null;
+            stateMagnet.filingsGroup = null;
+            stateMagnet.filingsList = [];
+            stateMagnet.forceArrowsGroup = null;
+            stateMagnet.nailGroup = null;
+            stateMagnet.pencilGroup = null;
+            stateMagnet.nailGlow = null;
+        }
+
+        function showPhaseBadge(icon, text, bgClass) {
+            const badge = document.getElementById('phase-change-badge');
+            const iconEl = document.getElementById('phase-change-icon');
+            const textEl = document.getElementById('phase-change-text');
+            if (!badge || quizMode) return;
+            iconEl.textContent = icon;
+            textEl.textContent = text;
+            badge.className = `fixed top-[156px] xl:top-[136px] left-1/2 -translate-x-1/2 z-20 px-4 py-1.5 rounded-full text-xs sm:text-sm font-extrabold text-white shadow-lg pointer-events-none flex items-center gap-2 whitespace-nowrap max-w-[92vw] truncate phase-badge-show ${bgClass}`;
+            if (phaseBadgeTimer) clearTimeout(phaseBadgeTimer);
+            phaseBadgeTimer = setTimeout(() => {
+                badge.classList.add('hidden');
+            }, 4200);
+        }
+
+        function hidePhaseBadge() {
+            const badge = document.getElementById('phase-change-badge');
+            if (badge) badge.classList.add('hidden');
+            if (phaseBadgeTimer) {
+                clearTimeout(phaseBadgeTimer);
+                phaseBadgeTimer = null;
+            }
+        }
+
+        /**
+         * Helper: Membuat Glow Sprite bercahaya (untuk bohlam & pemanas)
+         */
+        function createGlowSprite(colorHex, size) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 128;
+            canvas.height = 128;
+            const ctx = canvas.getContext('2d');
+            const grad = ctx.createRadialGradient(64, 64, 4, 64, 64, 64);
+            grad.addColorStop(0, colorHex);
+            grad.addColorStop(0.35, colorHex + 'aa');
+            grad.addColorStop(1, colorHex + '00');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, 128, 128);
+            const tex = new THREE.CanvasTexture(canvas);
+            const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+            const sprite = new THREE.Sprite(mat);
+            sprite.scale.set(size, size, 1);
+            return sprite;
+        }
+
+        /**
+         * Helper: Membuat tekstur label teks tajam (tanda +, -, U, S)
+         */
+        function createLabelTexture(text, bgColor, textColor = '#ffffff') {
+            const canvas = document.createElement('canvas');
+            canvas.width = 128;
+            canvas.height = 128;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = bgColor;
+            ctx.fillRect(0, 0, 128, 128);
+            ctx.fillStyle = textColor;
+            ctx.font = '800 76px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(text, 64, 68);
+            return new THREE.CanvasTexture(canvas);
+        }
+
+        /**
+         * =====================================================================
+         * MODUL 1: PARTIKEL WUJUD ZAT (PADAT, CAIR, GAS)
+         * =====================================================================
+         */
+        function buildModuleWujudZat() {
+            const group = new THREE.Group();
+
+            // 1. Alas Pemanas / Pendingin (Kalor) dengan tombol pengatur & cincin LED
+            const baseBody = new THREE.Mesh(
+                new THREE.CylinderGeometry(1.98, 2.18, 0.56, 40),
+                new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.38, metalness: 0.35 })
+            );
+            baseBody.position.y = -0.3;
+            baseBody.receiveShadow = true;
+            baseBody.castShadow = true;
+            group.add(baseBody);
+
+            // Kenop pengatur suhu 3D di depan alas
+            const dialBase = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.18, 0.2, 0.14, 20),
+                new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.3, metalness: 0.5 })
+            );
+            dialBase.rotation.x = Math.PI / 2;
+            dialBase.position.set(0, -0.32, 2.08);
+            group.add(dialBase);
+
+            // Pelat pemanas/pendingin bercahaya di atas alas
+            const heaterMat = new THREE.MeshStandardMaterial({
+                color: 0x38bdf8,
+                emissive: 0x0284c7,
+                emissiveIntensity: 0.7,
+                roughness: 0.28
+            });
+            stateZat.heaterMat = heaterMat;
+            const heaterPlate = new THREE.Mesh(new THREE.CylinderGeometry(1.54, 1.54, 0.08, 36), heaterMat);
+            heaterPlate.position.y = 0.01;
+            group.add(heaterPlate);
+
+            // Aura cahaya pemanas/pendingin
+            const heaterGlow = createGlowSprite('#38bdf8', 3.4);
+            heaterGlow.position.set(0, 0.22, 0);
+            heaterGlow.material.opacity = 0.45;
+            group.add(heaterGlow);
+            stateZat.heaterGlow = heaterGlow;
+
+            // 2. Tabung / Beaker Kaca Transparan
+            const beakerRadius = 1.42;
+            const beakerHeight = 3.6;
+            const glassMat = new THREE.MeshPhongMaterial({
+                color: 0xe0f2fe,
+                specular: 0xffffff,
+                shininess: 110,
+                transparent: true,
+                opacity: 0.22,
+                depthWrite: false,
+                side: THREE.DoubleSide
+            });
+            const beakerWall = new THREE.Mesh(new THREE.CylinderGeometry(beakerRadius, beakerRadius, beakerHeight, 44, 1, true), glassMat);
+            beakerWall.position.y = beakerHeight / 2 + 0.05;
+            group.add(beakerWall);
+
+            // Bibir atas & alas bawah beaker agar terlihat tegas di proyektor
+            const rimMat = new THREE.MeshStandardMaterial({ color: 0x93c5fd, roughness: 0.2, metalness: 0.12, transparent: true, opacity: 0.78 });
+            const topRim = new THREE.Mesh(new THREE.TorusGeometry(beakerRadius, 0.048, 14, 48), rimMat);
+            topRim.rotation.x = Math.PI / 2;
+            topRim.position.y = beakerHeight + 0.05;
+            const botRim = new THREE.Mesh(new THREE.TorusGeometry(beakerRadius, 0.042, 12, 48), rimMat);
+            botRim.rotation.x = Math.PI / 2;
+            botRim.position.y = 0.06;
+            group.add(topRim, botRim);
+
+            // Garis skala takaran pada beaker
+            const tickMat = new THREE.MeshBasicMaterial({ color: 0x64748b, transparent: true, opacity: 0.45 });
+            for (let i = 1; i <= 4; i++) {
+                const tick = new THREE.Mesh(new THREE.TorusGeometry(beakerRadius + 0.01, 0.012, 8, 24, Math.PI * 0.22), tickMat);
+                tick.rotation.x = Math.PI / 2;
+                tick.rotation.z = -Math.PI * 0.11;
+                tick.position.y = i * 0.75;
+                group.add(tick);
+            }
+
+            // 2b. Efek Visual Wujud Zat 3D (Blok Kristal Es, Badan Air Transparan, & Kepulan Uap)
+            const iceBlock = new THREE.Mesh(
+                new THREE.BoxGeometry(1.42, 1.72, 1.42),
+                new THREE.MeshPhongMaterial({
+                    color: 0xbae6fd,
+                    emissive: 0x0284c7,
+                    emissiveIntensity: 0.12,
+                    specular: 0xffffff,
+                    shininess: 140,
+                    transparent: true,
+                    opacity: 0.26,
+                    depthWrite: false
+                })
+            );
+            iceBlock.position.set(0, 0.94, 0);
+            iceBlock.visible = false;
+            group.add(iceBlock);
+            stateZat.iceBlock = iceBlock;
+
+            const waterBody = new THREE.Mesh(
+                new THREE.CylinderGeometry(1.36, 1.36, 1.76, 36),
+                new THREE.MeshPhongMaterial({
+                    color: 0x38bdf8,
+                    emissive: 0x0369a1,
+                    emissiveIntensity: 0.12,
+                    shininess: 90,
+                    transparent: true,
+                    opacity: 0.22,
+                    depthWrite: false
+                })
+            );
+            waterBody.position.y = 0.96;
+            group.add(waterBody);
+            stateZat.waterBody = waterBody;
+
+            const waterSurface = new THREE.Mesh(
+                new THREE.CircleGeometry(1.36, 36),
+                new THREE.MeshPhongMaterial({
+                    color: 0x7dd3fc,
+                    specular: 0xffffff,
+                    shininess: 120,
+                    transparent: true,
+                    opacity: 0.35,
+                    side: THREE.DoubleSide,
+                    depthWrite: false
+                })
+            );
+            waterSurface.rotation.x = -Math.PI / 2;
+            waterSurface.position.y = 1.84;
+            group.add(waterSurface);
+            stateZat.waterSurface = waterSurface;
+
+            // Kepulan uap (muncul saat Gas >= 100°C)
+            stateZat.steamWisps = [];
+            const wispGeo = new THREE.SphereGeometry(0.28, 12, 12);
+            for (let w = 0; w < 8; w++) {
+                const wMat = new THREE.MeshBasicMaterial({
+                    color: 0xffedd5,
+                    transparent: true,
+                    opacity: 0.22,
+                    depthWrite: false
+                });
+                const wisp = new THREE.Mesh(wispGeo, wMat);
+                wisp.position.set(
+                    (Math.random() - 0.5) * 1.4,
+                    0.8 + Math.random() * 2.6,
+                    (Math.random() - 0.5) * 1.4
+                );
+                wisp.visible = false;
+                wisp.userData = { speed: 0.65 + Math.random() * 0.55, phase: w * 0.85, baseScale: 0.75 + Math.random() * 0.55 };
+                group.add(wisp);
+                stateZat.steamWisps.push(wisp);
+            }
+
+            // 3. 36 Bola Partikel / Molekul 3D Mengkilap (Kisi 3 x 4 x 3)
+            const pGeo = new THREE.SphereGeometry(0.19, 20, 20);
+            const pMat = new THREE.MeshStandardMaterial({
+                color: 0x0284c7,
+                emissive: 0x0369a1,
+                emissiveIntensity: 0.18,
+                roughness: 0.18,
+                metalness: 0.15
+            });
+
+            stateZat.particles = [];
+            let idx = 0;
+            for (let iy = 0; iy < 4; iy++) {
+                for (let ix = -1; ix <= 1; ix++) {
+                    for (let iz = -1; iz <= 1; iz++) {
+                        const mesh = new THREE.Mesh(pGeo, pMat.clone());
+                        mesh.castShadow = true;
+                        const gridPos = new THREE.Vector3(ix * 0.44, 0.3 + iy * 0.42, iz * 0.44);
+                        mesh.position.copy(gridPos);
+                        group.add(mesh);
+
+                        stateZat.particles.push({
+                            mesh,
+                            pos: gridPos.clone(),
+                            vel: new THREE.Vector3(
+                                (Math.random() - 0.5) * 2.4,
+                                (Math.random() - 0.5) * 2.4,
+                                (Math.random() - 0.5) * 2.4
+                            ),
+                            gridPos,
+                            phase: idx * 0.73
+                        });
+                        idx++;
+                    }
+                }
+            }
+
+            // 4. Termometer 3D di Samping Kanan
+            const thermoGroup = new THREE.Group();
+            thermoGroup.position.set(2.35, 0.1, 0);
+
+            const backBoard = new THREE.Mesh(
+                new THREE.BoxGeometry(0.58, 3.35, 0.14),
+                new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35 })
+            );
+            backBoard.position.y = 1.65;
+            backBoard.castShadow = true;
+            thermoGroup.add(backBoard);
+
+            // Tabung kaca termometer
+            const tTube = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.085, 0.085, 2.82, 16),
+                new THREE.MeshPhongMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.48 })
+            );
+            tTube.position.set(0, 1.75, 0.11);
+            thermoGroup.add(tTube);
+
+            // Pentol bawah air raksa
+            const mercuryMat = new THREE.MeshStandardMaterial({
+                color: 0xef4444,
+                emissive: 0xdc2626,
+                emissiveIntensity: 0.35,
+                roughness: 0.2
+            });
+            stateZat.mercuryMat = mercuryMat;
+            const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.185, 18, 18), mercuryMat);
+            bulb.position.set(0, 0.35, 0.11);
+            thermoGroup.add(bulb);
+
+            // Batang kolom air raksa yang skalanya naik-turun sesuai suhu
+            const colGeo = new THREE.CylinderGeometry(0.054, 0.054, 1.0, 14);
+            colGeo.translate(0, 0.5, 0); // Pivot di bawah agar scale.y tumbuh ke atas
+            const mercuryMesh = new THREE.Mesh(colGeo, mercuryMat);
+            mercuryMesh.position.set(0, 0.42, 0.11);
+            thermoGroup.add(mercuryMesh);
+            stateZat.mercuryMesh = mercuryMesh;
+
+            // Garis skala di papan termometer (termasuk penanda 0°C biru & 100°C oranye)
+            const scaleMarkMat = new THREE.MeshBasicMaterial({ color: 0x475569 });
+            const zeroMarkMat = new THREE.MeshBasicMaterial({ color: 0x0284c7 });
+            const boilMarkMat = new THREE.MeshBasicMaterial({ color: 0xea580c });
+            for (let s = 0; s < 8; s++) {
+                const isZero = s === 1;
+                const isBoil = s === 6;
+                const mark = new THREE.Mesh(
+                    new THREE.BoxGeometry((isZero || isBoil) ? 0.22 : 0.14, (isZero || isBoil) ? 0.036 : 0.025, 0.02),
+                    isZero ? zeroMarkMat : (isBoil ? boilMarkMat : scaleMarkMat)
+                );
+                mark.position.set(0.18, 0.62 + s * 0.34, 0.08);
+                thermoGroup.add(mark);
+            }
+            group.add(thermoGroup);
+
+            stateZat.prevPhase = getPhaseFromTemp(stateZat.temp);
+            activeModuleGroup = group;
+            scene.add(group);
+            updateWujudZatVisuals(false);
+        }
+
+        function getPhaseFromTemp(t) {
+            if (t < 0) return 'padat';
+            if (t < 100) return 'cair';
+            return 'gas';
+        }
+
+        function updateTempPresetButtons(t) {
+            const btnEs = document.getElementById('btn-preset-es');
+            const btnAir = document.getElementById('btn-preset-air');
+            const btnUap = document.getElementById('btn-preset-uap');
+            if (!btnEs || !btnAir || !btnUap) return;
+
+            const phase = getPhaseFromTemp(t);
+            btnEs.className = phase === 'padat'
+                ? 'px-2.5 py-1.5 rounded-xl bg-sky-500 text-white text-[11px] sm:text-xs font-extrabold shadow-sm active:scale-95 transition-all'
+                : 'px-2.5 py-1.5 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-700 text-[11px] sm:text-xs font-extrabold active:scale-95 transition-all';
+            btnAir.className = phase === 'cair'
+                ? 'px-2.5 py-1.5 rounded-xl bg-blue-600 text-white text-[11px] sm:text-xs font-extrabold shadow-sm active:scale-95 transition-all'
+                : 'px-2.5 py-1.5 rounded-xl bg-blue-100 hover:bg-blue-200 text-blue-700 text-[11px] sm:text-xs font-extrabold active:scale-95 transition-all';
+            btnUap.className = phase === 'gas'
+                ? 'px-2.5 py-1.5 rounded-xl bg-orange-500 text-white text-[11px] sm:text-xs font-extrabold shadow-sm active:scale-95 transition-all'
+                : 'px-2.5 py-1.5 rounded-xl bg-orange-100 hover:bg-orange-200 text-orange-700 text-[11px] sm:text-xs font-extrabold active:scale-95 transition-all';
+        }
+
+        function setTemperaturePreset(val) {
+            stateZat.temp = val;
+            document.getElementById('slider-temp').value = val;
+            document.getElementById('val-temp').textContent = `${val}°C`;
+            updateWujudZatVisuals(true);
+        }
+
+        function updateWujudZatVisuals(checkPhaseTransition = true) {
+            const t = stateZat.temp;
+            const norm = (t - (-20)) / 140; // 0.0 (-20°C) sampai 1.0 (120°C)
+            const newPhase = getPhaseFromTemp(t);
+
+            // Deteksi Perubahan Wujud saat melewati 0°C atau 100°C
+            if (checkPhaseTransition && currentModuleKey === 'wujudzat' && stateZat.prevPhase && stateZat.prevPhase !== newPhase) {
+                const prev = stateZat.prevPhase;
+                if (prev === 'padat' && newPhase === 'cair') {
+                    showPhaseBadge('🔥', 'MENCAIR • Padat → Cair (Melewati 0°C, Menyerap Kalor)', 'bg-gradient-to-r from-sky-500 to-blue-600');
+                } else if (prev === 'cair' && newPhase === 'padat') {
+                    showPhaseBadge('❄️', 'MEMBEKU • Cair → Padat (Di bawah 0°C, Melepas Kalor)', 'bg-gradient-to-r from-cyan-500 to-sky-600');
+                } else if (prev === 'cair' && newPhase === 'gas') {
+                    showPhaseBadge('♨️', 'MENGUAP • Cair → Gas (Melewati 100°C, Menyerap Kalor)', 'bg-gradient-to-r from-amber-500 to-orange-600');
+                } else if (prev === 'gas' && newPhase === 'cair') {
+                    showPhaseBadge('💧', 'MENGEMBUN • Gas → Cair (Di bawah 100°C, Melepas Kalor)', 'bg-gradient-to-r from-indigo-500 to-blue-600');
+                } else if (prev === 'padat' && newPhase === 'gas') {
+                    showPhaseBadge('♨️', 'MENCAIR → MENGUAP • Es berubah jadi Air lalu Uap Gas!', 'bg-gradient-to-r from-orange-500 to-rose-500');
+                } else if (prev === 'gas' && newPhase === 'padat') {
+                    showPhaseBadge('❄️', 'MENGEMBUN → MEMBEKU • Uap mendingin jadi Air lalu Es!', 'bg-gradient-to-r from-blue-600 to-sky-500');
+                }
+            }
+            stateZat.prevPhase = newPhase;
+            updateTempPresetButtons(t);
+
+            // Tinggi air raksa termometer (0.22 sampai 2.57)
+            if (stateZat.mercuryMesh) {
+                stateZat.mercuryMesh.scale.y = 0.22 + norm * 2.35;
+            }
+
+            // Tampilan visual 3D fase Es / Air / Uap
+            if (stateZat.iceBlock) stateZat.iceBlock.visible = (newPhase === 'padat');
+            if (stateZat.waterBody) stateZat.waterBody.visible = (newPhase === 'cair');
+            if (stateZat.waterSurface) stateZat.waterSurface.visible = (newPhase === 'cair');
+            stateZat.steamWisps.forEach(w => { w.visible = (newPhase === 'gas'); });
+
+            // Warna alas pemanas/pendingin & warna partikel
+            let pColor, pEmissive, hColor, hEmissive, glowColor;
+            let statusTitle, statusSub, dotClass;
+
+            if (t < 0) {
+                pColor = 0x38bdf8; pEmissive = 0x0284c7;
+                hColor = 0x38bdf8; hEmissive = 0x0ea5e9; glowColor = 0x38bdf8;
+                statusTitle = `Wujud Padat (Es) • ${t}°C`;
+                statusSub = '— Bentuk & volume TETAP. Partikel rapat bergetar di tempat.';
+                dotClass = 'w-3 h-3 rounded-full bg-sky-400 shrink-0';
+            } else if (t < 100) {
+                pColor = 0x0284c7; pEmissive = 0x0369a1;
+                hColor = t > 50 ? 0xf59e0b : 0x60a5fa;
+                hEmissive = t > 50 ? 0xd97706 : 0x2563eb;
+                glowColor = t > 50 ? 0xf59e0b : 0x60a5fa;
+                statusTitle = `Wujud Cair (Air) • ${t}°C`;
+                statusSub = '— Volume TETAP, bentuk mengikuti wadah. Partikel mengalir lembut.';
+                dotClass = 'w-3 h-3 rounded-full bg-blue-600 shrink-0';
+            } else {
+                pColor = 0xfb923c; pEmissive = 0xea580c;
+                hColor = 0xef4444; hEmissive = 0xdc2626; glowColor = 0xef4444;
+                statusTitle = `Wujud Gas (Uap) • ${t}°C`;
+                statusSub = '— Bentuk & volume BERUBAH mengisi seluruh tabung. Partikel bergerak cepat!';
+                dotClass = 'w-3 h-3 rounded-full bg-orange-500 animate-pulse shrink-0';
+            }
+
+            if (stateZat.heaterMat) {
+                stateZat.heaterMat.color.setHex(hColor);
+                stateZat.heaterMat.emissive.setHex(hEmissive);
+            }
+            if (stateZat.heaterGlow) {
+                stateZat.heaterGlow.material.color.setHex(glowColor);
+            }
+
+            stateZat.particles.forEach(p => {
+                p.mesh.material.color.setHex(pColor);
+                p.mesh.material.emissive.setHex(pEmissive);
+            });
+
+            if (currentModuleKey === 'wujudzat') {
+                document.getElementById('status-dot').className = dotClass;
+                document.getElementById('status-title').textContent = statusTitle;
+                document.getElementById('status-sub').textContent = statusSub;
+            }
+        }
+
+        /**
+         * =====================================================================
+         * MODUL 2: RANGKAIAN LISTRIK (SERI & PARALEL)
+         * =====================================================================
+         */
+        function buildModuleListrik() {
+            const group = new THREE.Group();
+            const isParallel = stateListrik.type === 'paralel';
+
+            // 1. Papan Praktikum Kayu/Akrilik Bersih
+            const board = new THREE.Mesh(
+                new THREE.BoxGeometry(7.6, 0.34, 4.6),
+                new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.6 })
+            );
+            board.position.y = -0.17;
+            board.receiveShadow = true;
+            group.add(board);
+
+            // Bingkai tepi papan halus
+            const trim = new THREE.Mesh(
+                new THREE.BoxGeometry(7.76, 0.24, 4.76),
+                new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.55 })
+            );
+            trim.position.y = -0.22;
+            group.add(trim);
+
+            // 2. Tempat Baterai (2 Baterai dengan aksen emas, tanda + dan -) di sisi kiri
+            const holder = new THREE.Mesh(
+                new THREE.BoxGeometry(1.46, 0.24, 2.26),
+                new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.45 })
+            );
+            holder.position.set(-2.6, 0.12, 0);
+            holder.castShadow = true;
+            group.add(holder);
+
+            const batBodyMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.32, metalness: 0.22 });
+            const batBandMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.28, metalness: 0.45 });
+            const batTopMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.25, metalness: 0.65 });
+            const plusTex = createLabelTexture('+', '#ef4444');
+            const minusTex = createLabelTexture('−', '#1e293b');
+
+            [-0.46, 0.46].forEach(zOff => {
+                const bat = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 1.0, 22), batBodyMat);
+                bat.rotation.z = Math.PI / 2;
+                bat.position.set(-2.6, 0.44, zOff);
+                bat.castShadow = true;
+                const band = new THREE.Mesh(new THREE.CylinderGeometry(0.286, 0.286, 0.22, 22), batBandMat);
+                band.rotation.z = Math.PI / 2;
+                band.position.set(-2.24, 0.44, zOff);
+                const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.12, 14), batTopMat);
+                cap.rotation.z = Math.PI / 2;
+                cap.position.set(-2.05, 0.44, zOff);
+                group.add(bat, band, cap);
+            });
+
+            // Label + dan - di atas kotak baterai
+            const plusBox = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.42), new THREE.MeshBasicMaterial({ map: plusTex }));
+            plusBox.rotation.x = -Math.PI / 2;
+            plusBox.position.set(-2.6, 0.75, -1.05);
+            const minusBox = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.42), new THREE.MeshBasicMaterial({ map: minusTex }));
+            minusBox.rotation.x = -Math.PI / 2;
+            minusBox.position.set(-2.6, 0.75, 1.05);
+            group.add(plusBox, minusBox);
+
+            // 3. Saklar Utama 3D di sisi depan tengah (z = 1.65) dengan penjepit kuningan
+            const swBase = new THREE.Mesh(
+                new THREE.BoxGeometry(1.16, 0.2, 0.58),
+                new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4 })
+            );
+            swBase.position.set(0, 0.1, 1.65);
+            swBase.castShadow = true;
+            group.add(swBase);
+
+            const clipMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.65, roughness: 0.25 });
+            [-0.36, 0.36].forEach(cx => {
+                const clip = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.16, 0.22), clipMat);
+                clip.position.set(cx, 0.22, 1.65);
+                group.add(clip);
+            });
+
+            const mainLeverPivot = new THREE.Group();
+            mainLeverPivot.position.set(-0.35, 0.24, 1.65);
+            const leverBar = new THREE.Mesh(
+                new THREE.BoxGeometry(0.75, 0.08, 0.12),
+                clipMat
+            );
+            leverBar.position.x = 0.35;
+            const leverKnob = new THREE.Mesh(
+                new THREE.SphereGeometry(0.125, 16, 16),
+                new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.28 })
+            );
+            leverKnob.position.x = 0.72;
+            mainLeverPivot.add(leverBar, leverKnob);
+            group.add(mainLeverPivot);
+            stateListrik.mainLever = mainLeverPivot;
+
+            // 4. Dua Lampu Bohlam Mini dalam Fiting + PointLight nyata untuk beda kecerahan Seri vs Paralel
+            const makeBulb = (x, z) => {
+                const socket = new THREE.Group();
+                socket.position.set(x, 0, z);
+
+                const base = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.46, 0.54, 0.24, 24),
+                    new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.4 })
+                );
+                base.position.y = 0.12;
+                base.castShadow = true;
+                socket.add(base);
+
+                // Sekrup terminal fiting kiri-kanan
+                [-0.44, 0.44].forEach(tx => {
+                    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.12, 12), clipMat);
+                    post.position.set(tx, 0.24, 0);
+                    socket.add(post);
+                });
+
+                // Bagian Bohlam (bisa dilepas pada Lampu 1)
+                const bulbUnit = new THREE.Group();
+                const screw = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.22, 0.22, 0.28, 18),
+                    new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.75, roughness: 0.22 })
+                );
+                screw.position.y = 0.34;
+
+                const filMat = new THREE.MeshStandardMaterial({ color: 0x64748b, emissive: 0xfef08a, emissiveIntensity: 0 });
+                const filament = new THREE.Mesh(new THREE.TorusGeometry(0.115, 0.026, 8, 18), filMat);
+                filament.position.y = 0.72;
+
+                const glassMat = new THREE.MeshPhongMaterial({
+                    color: 0xe2e8f0,
+                    emissive: 0xfde047,
+                    emissiveIntensity: 0,
+                    transparent: true,
+                    opacity: 0.54,
+                    shininess: 120
+                });
+                const glass = new THREE.Mesh(new THREE.SphereGeometry(0.42, 24, 24), glassMat);
+                glass.position.y = 0.82;
+
+                const glow = createGlowSprite('#fde047', 2.8);
+                glow.position.y = 0.82;
+                glow.visible = false;
+
+                const light = new THREE.PointLight(0xfef08a, 0, 5.2, 1.8);
+                light.position.y = 0.9;
+
+                bulbUnit.add(screw, filament, glass, glow, light);
+                socket.add(bulbUnit);
+                return { socket, bulbUnit, glassMat, filMat, glow, light };
+            };
+
+            const b1Pos = isParallel ? [0.35, -0.55] : [0.25, -1.35];
+            const b2Pos = isParallel ? [2.35, -0.55] : [2.25, -1.35];
+
+            const b1 = makeBulb(b1Pos[0], b1Pos[1]);
+            const b2 = makeBulb(b2Pos[0], b2Pos[1]);
+            group.add(b1.socket, b2.socket);
+
+            stateListrik.bulb1Group = b1.bulbUnit;
+            stateListrik.bulb1GlassMat = b1.glassMat;
+            stateListrik.bulb1FilamentMat = b1.filMat;
+            stateListrik.bulb1Glow = b1.glow;
+            stateListrik.bulb1Light = b1.light;
+            stateListrik.bulb1CurrentBright = 0;
+
+            stateListrik.bulb2GlassMat = b2.glassMat;
+            stateListrik.bulb2FilamentMat = b2.filMat;
+            stateListrik.bulb2Glow = b2.glow;
+            stateListrik.bulb2Light = b2.light;
+            stateListrik.bulb2CurrentBright = 0;
+
+            // Update posisi pin Lampu 1, Lampu 2, & Aliran Arus sesuai layout Seri/Paralel
+            MODULES_DATA.listrik.pins[3].pos.set(b1Pos[0], 1.45, b1Pos[1]);
+            MODULES_DATA.listrik.pins[4].pos.set(b2Pos[0], 1.45, b2Pos[1]);
+            MODULES_DATA.listrik.pins[5].pos.set(isParallel ? 2.35 : 2.95, 0.55, isParallel ? 0.15 : 0.25);
+
+            // 5. Kabel Penghantar & Jalur Aliran Arus Listrik
+            const redWireMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.4 });
+            const blueWireMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.4 });
+            const dotGeo = new THREE.SphereGeometry(0.085, 10, 10);
+            const dotMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+
+            stateListrik.currentDots = [];
+            stateListrik.sw1Lever = null;
+            stateListrik.sw2Lever = null;
+
+            const addWireAndDots = (points, mat, branchName, dotCount) => {
+                const curve = new THREE.CatmullRomCurve3(points, false, 'catmullrom', 0.12);
+                const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 36, 0.055, 10, false), mat);
+                tube.castShadow = true;
+                group.add(tube);
+
+                for (let i = 0; i < dotCount; i++) {
+                    const dot = new THREE.Mesh(dotGeo, dotMat);
+                    dot.userData = { curve, offset: i / dotCount, branch: branchName };
+                    group.add(dot);
+                    stateListrik.currentDots.push(dot);
+                }
+            };
+
+            if (!isParallel) {
+                // RANGKAIAN SERI: Satu lintasan tertutup tunggal
+                const path1 = [
+                    new THREE.Vector3(-2.6, 0.14, -1.05),
+                    new THREE.Vector3(-2.6, 0.14, -1.55),
+                    new THREE.Vector3(0.25, 0.14, -1.35)
+                ];
+                const path2 = [
+                    new THREE.Vector3(0.25, 0.14, -1.35),
+                    new THREE.Vector3(2.25, 0.14, -1.35)
+                ];
+                const path3 = [
+                    new THREE.Vector3(2.25, 0.14, -1.35),
+                    new THREE.Vector3(2.95, 0.14, -1.35),
+                    new THREE.Vector3(2.95, 0.14, 1.65),
+                    new THREE.Vector3(0.45, 0.14, 1.65)
+                ];
+                const path4 = [
+                    new THREE.Vector3(-0.45, 0.14, 1.65),
+                    new THREE.Vector3(-2.6, 0.14, 1.65),
+                    new THREE.Vector3(-2.6, 0.14, 1.05)
+                ];
+                addWireAndDots(path1, redWireMat, 'series', 5);
+                addWireAndDots(path2, redWireMat, 'series', 4);
+                addWireAndDots(path3, blueWireMat, 'series', 7);
+                addWireAndDots(path4, blueWireMat, 'series', 5);
+            } else {
+                // RANGKAIAN PARALEL: Rel atas (+) dan rel bawah (-) dengan 2 cabang independen
+                // Rel Utama Positif (Baterai -> Node Cabang 1)
+                addWireAndDots([
+                    new THREE.Vector3(-2.6, 0.14, -1.05),
+                    new THREE.Vector3(-2.6, 0.14, -1.65),
+                    new THREE.Vector3(0.35, 0.14, -1.65)
+                ], redWireMat, 'main', 6);
+
+                // Rel Atas Cabang 1 -> Cabang 2
+                addWireAndDots([
+                    new THREE.Vector3(0.35, 0.14, -1.65),
+                    new THREE.Vector3(2.35, 0.14, -1.65)
+                ], redWireMat, 'branch2', 4);
+
+                // Cabang 1 (Rel Atas -> Lampu 1 -> Saklar 1 -> Rel Bawah)
+                addWireAndDots([
+                    new THREE.Vector3(0.35, 0.14, -1.65),
+                    new THREE.Vector3(0.35, 0.14, -0.55),
+                    new THREE.Vector3(0.35, 0.14, 0.65),
+                    new THREE.Vector3(0.35, 0.14, 1.65)
+                ], redWireMat, 'branch1', 6);
+
+                // Cabang 2 (Rel Atas -> Lampu 2 -> Saklar 2 -> Rel Bawah)
+                addWireAndDots([
+                    new THREE.Vector3(2.35, 0.14, -1.65),
+                    new THREE.Vector3(2.35, 0.14, -0.55),
+                    new THREE.Vector3(2.35, 0.14, 0.65),
+                    new THREE.Vector3(2.35, 0.14, 1.65)
+                ], redWireMat, 'branch2', 6);
+
+                // Rel Bawah Cabang 2 -> Saklar Utama
+                addWireAndDots([
+                    new THREE.Vector3(2.35, 0.14, 1.65),
+                    new THREE.Vector3(0.45, 0.14, 1.65)
+                ], blueWireMat, 'branch2', 4);
+
+                // Rel Utama Negatif (Saklar Utama -> Baterai)
+                addWireAndDots([
+                    new THREE.Vector3(-0.45, 0.14, 1.65),
+                    new THREE.Vector3(-2.6, 0.14, 1.65),
+                    new THREE.Vector3(-2.6, 0.14, 1.05)
+                ], blueWireMat, 'main', 5);
+
+                // Titik sambungan cabang (Junction Posts) kuningan agar siswa melihat percabangan arus
+                const juncGeo = new THREE.CylinderGeometry(0.1, 0.1, 0.2, 14);
+                [[0.35, -1.65], [2.35, -1.65], [0.35, 1.65], [2.35, 1.65]].forEach(([jx, jz]) => {
+                    const post = new THREE.Mesh(juncGeo, clipMat);
+                    post.position.set(jx, 0.14, jz);
+                    group.add(post);
+                });
+
+                // Mini Saklar Cabang 1 & 2 di papan 3D
+                const makeMiniSwitch = (x, z) => {
+                    const b = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.16, 0.55), new THREE.MeshStandardMaterial({ color: 0x334155 }));
+                    b.position.set(x, 0.08, z);
+                    const piv = new THREE.Group();
+                    piv.position.set(x, 0.18, z - 0.18);
+                    const bar = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, 0.36), new THREE.MeshStandardMaterial({ color: 0x38bdf8 }));
+                    bar.position.z = 0.18;
+                    piv.add(bar);
+                    group.add(b, piv);
+                    return piv;
+                };
+                stateListrik.sw1Lever = makeMiniSwitch(0.35, 0.65);
+                stateListrik.sw2Lever = makeMiniSwitch(2.35, 0.65);
+            }
+
+            activeModuleGroup = group;
+            scene.add(group);
+            updateCircuitState();
+        }
+
+        function setCircuitType(type) {
+            stateListrik.type = type;
+            document.getElementById('btn-mode-seri').className = type === 'seri'
+                ? 'px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-extrabold transition-all bg-blue-600 text-white shadow-sm'
+                : 'px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-extrabold transition-all text-slate-600 hover:bg-white';
+            document.getElementById('btn-mode-paralel').className = type === 'paralel'
+                ? 'px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-extrabold transition-all bg-blue-600 text-white shadow-sm'
+                : 'px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-extrabold transition-all text-slate-600 hover:bg-white';
+            document.getElementById('parallel-switches').classList.toggle('hidden', type !== 'paralel');
+
+            clearActiveModule();
+            buildModuleListrik();
+            rebuildPins();
+        }
+
+        function toggleMainSwitch() {
+            stateListrik.mainOn = !stateListrik.mainOn;
+            const btn = document.getElementById('btn-main-switch');
+            btn.textContent = stateListrik.mainOn ? '⚡ Saklar Utama: ON' : '⚡ Saklar Utama: OFF';
+            btn.className = stateListrik.mainOn
+                ? 'px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-[11px] sm:text-xs font-extrabold shadow-sm active:scale-95 transition-all'
+                : 'px-3 py-1.5 rounded-xl bg-slate-500 hover:bg-slate-600 text-white text-[11px] sm:text-xs font-extrabold shadow-sm active:scale-95 transition-all';
+            updateCircuitState();
+        }
+
+        function toggleBulb1Removed() {
+            stateListrik.bulb1Removed = !stateListrik.bulb1Removed;
+            const btn = document.getElementById('btn-bulb1-remove');
+            btn.textContent = stateListrik.bulb1Removed ? '💡 Pasang Lampu 1' : '💡 Lepas Lampu 1';
+            btn.className = stateListrik.bulb1Removed
+                ? 'px-3 py-1.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-[11px] sm:text-xs font-extrabold shadow-sm active:scale-95 transition-all'
+                : 'px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-800 text-[11px] sm:text-xs font-extrabold active:scale-95 transition-all';
+            updateCircuitState();
+        }
+
+        function toggleBranchSwitch(num) {
+            if (num === 1) {
+                stateListrik.sw1On = !stateListrik.sw1On;
+                const b = document.getElementById('btn-sw1');
+                b.textContent = stateListrik.sw1On ? 'S1: ON' : 'S1: OFF';
+                b.className = stateListrik.sw1On
+                    ? 'px-2.5 py-1.5 rounded-xl bg-sky-100 text-sky-800 text-[11px] font-extrabold active:scale-95 transition-all'
+                    : 'px-2.5 py-1.5 rounded-xl bg-slate-200 text-slate-600 text-[11px] font-extrabold active:scale-95 transition-all';
+            } else {
+                stateListrik.sw2On = !stateListrik.sw2On;
+                const b = document.getElementById('btn-sw2');
+                b.textContent = stateListrik.sw2On ? 'S2: ON' : 'S2: OFF';
+                b.className = stateListrik.sw2On
+                    ? 'px-2.5 py-1.5 rounded-xl bg-sky-100 text-sky-800 text-[11px] font-extrabold active:scale-95 transition-all'
+                    : 'px-2.5 py-1.5 rounded-xl bg-slate-200 text-slate-600 text-[11px] font-extrabold active:scale-95 transition-all';
+            }
+            updateCircuitState();
+        }
+
+        function getCircuitFlows() {
+            const isParallel = stateListrik.type === 'paralel';
+            if (!isParallel) {
+                const active = stateListrik.mainOn && !stateListrik.bulb1Removed;
+                // Seri: tegangan terbagi 2 bohlam sehingga nyala jauh lebih redup (0.38)
+                return { b1Lit: active, b2Lit: active, mainFlow: active, branch1Flow: active, branch2Flow: active, brightness: 0.38 };
+            } else {
+                const branch1Flow = stateListrik.mainOn && stateListrik.sw1On && !stateListrik.bulb1Removed;
+                const branch2Flow = stateListrik.mainOn && stateListrik.sw2On;
+                const mainFlow = branch1Flow || branch2Flow;
+                // Paralel: tiap cabang mendapat tegangan penuh baterai (1.0)
+                return { b1Lit: branch1Flow, b2Lit: branch2Flow, mainFlow, branch1Flow, branch2Flow, brightness: 1.0 };
+            }
+        }
+
+        function applyBulbVisual(glassMat, filMat, glow, light, level, isParallel) {
+            if (!glassMat || !filMat || !glow) return;
+            const lit = level > 0.02;
+            glassMat.emissive.setHex(isParallel ? 0xfef08a : 0xf59e0b);
+            glassMat.emissiveIntensity = level * (isParallel ? 1.35 : 0.72);
+            glassMat.color.setHex(lit ? (isParallel ? 0xfefce8 : 0xfde68a) : 0xe2e8f0);
+            filMat.emissive.setHex(isParallel ? 0xffffff : 0xfbbf24);
+            filMat.emissiveIntensity = level * (isParallel ? 2.6 : 1.15);
+            glow.visible = lit;
+            glow.material.opacity = Math.min(1, level * (isParallel ? 1.0 : 0.52));
+            const s = isParallel ? (1.6 + level * 1.9) : (1.1 + level * 1.35);
+            glow.scale.set(s, s, 1);
+            if (light) {
+                light.color.setHex(isParallel ? 0xfef08a : 0xf59e0b);
+                light.intensity = level * (isParallel ? 1.45 : 0.45);
+            }
+        }
+
+        function updateCircuitState() {
+            const flow = getCircuitFlows();
+
+            // Status Badge Real-time dengan penjelasan MENGAPA
+            if (currentModuleKey === 'listrik') {
+                const dot = document.getElementById('status-dot');
+                const title = document.getElementById('status-title');
+                const sub = document.getElementById('status-sub');
+
+                if (stateListrik.type === 'seri') {
+                    if (!stateListrik.mainOn) {
+                        dot.className = 'w-3 h-3 rounded-full bg-slate-400 shrink-0';
+                        title.textContent = 'Rangkaian Seri • Saklar OFF';
+                        sub.textContent = '— Arus terputus di semua jalur karena saklar utama terbuka!';
+                    } else if (stateListrik.bulb1Removed) {
+                        dot.className = 'w-3 h-3 rounded-full bg-rose-500 animate-pulse shrink-0';
+                        title.textContent = 'Rangkaian Seri • Arus Terputus di Semua Jalur!';
+                        sub.textContent = '— Lampu 1 dilepas memutus 1-satunya lintasan, sehingga Lampu 2 ikut PADAM total.';
+                        showPhaseBadge('⚠️', 'SERI TERPUTUS: Arus terputus di semua jalur! Lampu 2 ikut padam.', 'bg-gradient-to-r from-rose-500 to-red-600');
+                    } else {
+                        dot.className = 'w-3 h-3 rounded-full bg-amber-400 animate-pulse shrink-0';
+                        title.textContent = 'Rangkaian Seri • Menyala Redup (Tegangan Terbagi)';
+                        sub.textContent = '— Kedua lampu berbagi tegangan dalam 1 jalur, sehingga nyala lebih redup dari Paralel.';
+                    }
+                } else {
+                    if (!stateListrik.mainOn) {
+                        dot.className = 'w-3 h-3 rounded-full bg-slate-400 shrink-0';
+                        title.textContent = 'Rangkaian Paralel • Saklar Utama OFF';
+                        sub.textContent = '— Sumber utama diputus sehingga seluruh cabang padam.';
+                    } else if (stateListrik.bulb1Removed && flow.b2Lit) {
+                        dot.className = 'w-3 h-3 rounded-full bg-emerald-500 animate-pulse shrink-0';
+                        title.textContent = 'Rangkaian Paralel • Lampu 2 Tetap Menyala Terang!';
+                        sub.textContent = '— Lampu 2 tetap menyala terang karena punya jalur cabang sendiri!';
+                        showPhaseBadge('💡', 'PARALEL MANDIRI: Lampu 2 tetap menyala terang karena punya jalur cabang sendiri!', 'bg-gradient-to-r from-emerald-500 to-teal-600');
+                    } else if (flow.b1Lit || flow.b2Lit) {
+                        dot.className = 'w-3 h-3 rounded-full bg-emerald-500 animate-pulse shrink-0';
+                        title.textContent = 'Rangkaian Paralel • Menyala Sangat Terang';
+                        sub.textContent = '— Setiap lampu mendapat tegangan penuh langsung dari baterai & bisa diatur mandiri.';
+                    } else {
+                        dot.className = 'w-3 h-3 rounded-full bg-slate-400 shrink-0';
+                        title.textContent = 'Rangkaian Paralel • Semua Cabang OFF';
+                        sub.textContent = '— Nyalakan S1 atau S2 untuk mengalirkan arus listrik ke cabang lampu.';
+                    }
+                }
+            }
+        }
+
+        /**
+         * =====================================================================
+         * MODUL 3: SIFAT MAGNET (TARIK-MENARIK, TOLAK-MENOLAK, & UJI BENDA)
+         * =====================================================================
+         */
+        function buildModuleMagnet() {
+            const group = new THREE.Group();
+
+            // 1. Meja Lab & Rel Halus
+            const table = new THREE.Mesh(
+                new THREE.BoxGeometry(8.8, 0.35, 4.4),
+                new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.55 })
+            );
+            table.position.set(0, -0.18, 0.2);
+            table.receiveShadow = true;
+            group.add(table);
+
+            const railMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.35, metalness: 0.3 });
+            const rail1 = new THREE.Mesh(new THREE.BoxGeometry(7.6, 0.08, 0.14), railMat);
+            rail1.position.set(0, 0.04, -0.58);
+            const rail2 = rail1.clone();
+            rail2.position.z = 0.58;
+            group.add(rail1, rail2);
+
+            // Alas zona uji benda (depan Magnet 1)
+            const testPad = new THREE.Mesh(
+                new THREE.BoxGeometry(2.6, 0.04, 1.35),
+                new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.6 })
+            );
+            testPad.position.set(-1.35, 0.02, 1.48);
+            testPad.receiveShadow = true;
+            group.add(testPad);
+
+            // Helper: Membuat 1 Magnet Batang 3D (Merah = U, Biru = S) dengan label U dan S tajam
+            const makeBarMagnet = () => {
+                const mGroup = new THREE.Group();
+                const texU = createLabelTexture('U', '#dc2626');
+                const texS = createLabelTexture('S', '#2563eb');
+                const redPlain = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.28, metalness: 0.22 });
+                const bluePlain = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.28, metalness: 0.22 });
+                const redLabel = new THREE.MeshStandardMaterial({ map: texU, roughness: 0.28 });
+                const blueLabel = new THREE.MeshStandardMaterial({ map: texS, roughness: 0.28 });
+
+                // Sisi Utara (kiri lokal: x = -0.65)
+                const northMats = [redPlain, redPlain, redLabel, redPlain, redLabel, redLabel];
+                const northBox = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.62, 0.85), northMats);
+                northBox.position.set(-0.65, 0.35, 0);
+                northBox.castShadow = true;
+
+                // Sisi Selatan (kanan lokal: x = +0.65)
+                const southMats = [bluePlain, bluePlain, blueLabel, bluePlain, blueLabel, blueLabel];
+                const southBox = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.62, 0.85), southMats);
+                southBox.position.set(0.65, 0.35, 0);
+                southBox.castShadow = true;
+
+                mGroup.add(northBox, southBox);
+                return mGroup;
+            };
+
+            // Magnet 1 (Tetap di sisi kiri: U di kiri, S di kanan menghadap Magnet 2)
+            const mag1 = makeBarMagnet();
+            mag1.position.set(-1.95, 0, 0);
+            group.add(mag1);
+            stateMagnet.magnet1Group = mag1;
+
+            // Magnet 2 (Bergerak di sisi kanan: default U di kiri menghadap S Magnet 1 => TARIK-MENARIK)
+            const mag2 = makeBarMagnet();
+            mag2.position.set(2.2, 0, 0);
+            mag2.rotation.y = stateMagnet.magnet2Flipped ? Math.PI : 0;
+            group.add(mag2);
+            stateMagnet.magnet2Group = mag2;
+            stateMagnet.magnet2VisualX = 2.2;
+
+            // 2. Objek Mini-Test 3D: Paku Besi (Magnetis) & Pensil Kayu (Non-Magnetis)
+            // --- Paku Besi 3D ---
+            const nailGroup = new THREE.Group();
+            const ironMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.85, roughness: 0.22 });
+            const nailHead = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.05, 16), ironMat);
+            nailHead.rotation.x = Math.PI / 2;
+            nailHead.position.set(0, 0.14, 0.42);
+            const nailShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.72, 14), ironMat);
+            nailShaft.rotation.x = Math.PI / 2;
+            nailShaft.position.set(0, 0.14, 0.04);
+            const nailTip = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.18, 14), ironMat);
+            nailTip.rotation.x = -Math.PI / 2;
+            nailTip.position.set(0, 0.14, -0.41);
+            nailHead.castShadow = nailShaft.castShadow = nailTip.castShadow = true;
+
+            const nailGlow = createGlowSprite('#10b981', 1.35);
+            nailGlow.position.set(0, 0.18, -0.15);
+            nailGlow.visible = false;
+            nailGroup.add(nailHead, nailShaft, nailTip, nailGlow);
+            nailGroup.position.set(-1.25, 0.02, 1.48);
+            group.add(nailGroup);
+            stateMagnet.nailGroup = nailGroup;
+            stateMagnet.nailGlow = nailGlow;
+            stateMagnet.nailZ = 1.48;
+
+            // --- Pensil Kayu 3D ---
+            const pencilGroup = new THREE.Group();
+            const pBody = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.075, 0.075, 1.05, 6),
+                new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.45 })
+            );
+            pBody.rotation.z = Math.PI / 2;
+            pBody.position.set(0, 0.1, 0);
+            const pFerrule = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.078, 0.078, 0.14, 14),
+                new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.7, roughness: 0.25 })
+            );
+            pFerrule.rotation.z = Math.PI / 2;
+            pFerrule.position.set(0.58, 0.1, 0);
+            const pEraser = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.076, 0.076, 0.14, 14),
+                new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.65 })
+            );
+            pEraser.rotation.z = Math.PI / 2;
+            pEraser.position.set(0.71, 0.1, 0);
+            const pCone = new THREE.Mesh(
+                new THREE.ConeGeometry(0.075, 0.24, 14),
+                new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.6 })
+            );
+            pCone.rotation.z = Math.PI / 2;
+            pCone.position.set(-0.64, 0.1, 0);
+            const pLead = new THREE.Mesh(
+                new THREE.ConeGeometry(0.028, 0.09, 12),
+                new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4 })
+            );
+            pLead.rotation.z = Math.PI / 2;
+            pLead.position.set(-0.75, 0.1, 0);
+            pBody.castShadow = pCone.castShadow = true;
+            pencilGroup.add(pBody, pFerrule, pEraser, pCone, pLead);
+            pencilGroup.position.set(-1.35, 0.04, 1.52);
+            pencilGroup.visible = (stateMagnet.testObject === 'pensil');
+            nailGroup.visible = (stateMagnet.testObject === 'paku');
+            group.add(pencilGroup);
+            stateMagnet.pencilGroup = pencilGroup;
+
+            // 3. Serbuk Besi 3D (Iron Filings) yang sejajar arah medan magnet
+            const filingsGroup = new THREE.Group();
+            const fGeo = new THREE.BoxGeometry(0.16, 0.025, 0.032);
+            const fMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.75, roughness: 0.35 });
+            stateMagnet.filingsList = [];
+            for (let gx = -3.6; gx <= 3.6; gx += 0.48) {
+                for (let gz = -1.65; gz <= 1.15; gz += 0.42) {
+                    // Hindari menumpuk persis di dalam rel/badan magnet
+                    if (Math.abs(gz) < 0.62 && gx > -3.4 && gx < 3.4) continue;
+                    const shard = new THREE.Mesh(fGeo, fMat);
+                    const jx = gx + (Math.random() - 0.5) * 0.14;
+                    const jz = gz + (Math.random() - 0.5) * 0.12;
+                    shard.position.set(jx, 0.018, jz);
+                    filingsGroup.add(shard);
+                    stateMagnet.filingsList.push({ mesh: shard, x: jx, z: jz });
+                }
+            }
+            filingsGroup.visible = stateMagnet.showFilings;
+            group.add(filingsGroup);
+            stateMagnet.filingsGroup = filingsGroup;
+
+            activeModuleGroup = group;
+            scene.add(group);
+            rebuildMagneticFieldLines();
+            updateIronFilingsOrientation();
+            updateMagnetStatusUI();
+        }
+
+        function updateIronFilingsOrientation() {
+            if (!stateMagnet.filingsList.length) return;
+            const m2x = stateMagnet.magnet2VisualX;
+            const flipped = stateMagnet.magnet2Flipped;
+            // Kutub Magnet 1: U di (-3.2, 0) [+1], S di (-0.7, 0) [-1]
+            // Kutub Magnet 2: jika tidak dibalik U di (m2x - 1.25) [+1], S di (m2x + 1.25) [-1]
+            const poles = [
+                { x: -3.2, z: 0, q: 1 },
+                { x: -0.7, z: 0, q: -1 },
+                { x: m2x - 1.25, z: 0, q: flipped ? -1 : 1 },
+                { x: m2x + 1.25, z: 0, q: flipped ? 1 : -1 }
+            ];
+            stateMagnet.filingsList.forEach(item => {
+                let bx = 0, bz = 0;
+                for (let i = 0; i < poles.length; i++) {
+                    const dx = item.x - poles[i].x;
+                    const dz = item.z - poles[i].z;
+                    const r2 = dx * dx + dz * dz + 0.18;
+                    const inv = poles[i].q / (r2 * Math.sqrt(r2));
+                    bx += dx * inv;
+                    bz += dz * inv;
+                }
+                item.mesh.rotation.y = -Math.atan2(bz, bx);
+            });
+        }
+
+        /**
+         * Membangun ulang kurva Garis Gaya Magnet 3D & Panah Gaya Tarik/Tolak
+         */
+        function rebuildMagneticFieldLines() {
+            if (!activeModuleGroup || currentModuleKey !== 'magnet') return;
+
+            if (stateMagnet.fieldGroup) {
+                activeModuleGroup.remove(stateMagnet.fieldGroup);
+                disposeObject3D(stateMagnet.fieldGroup);
+            }
+            if (stateMagnet.forceArrowsGroup) {
+                activeModuleGroup.remove(stateMagnet.forceArrowsGroup);
+                disposeObject3D(stateMagnet.forceArrowsGroup);
+            }
+            stateMagnet.fieldParticles = [];
+
+            const fGroup = new THREE.Group();
+            fGroup.visible = stateMagnet.showField;
+
+            const isRepel = stateMagnet.magnet2Flipped; // true = S ketemu S (Tolak), false = S ketemu U (Tarik)
+            const m1Right = -1.95 + 1.3;                // ujung kanan Magnet 1 (-0.65)
+            const m2Left = stateMagnet.magnet2VisualX - 1.3;
+            const midX = (m1Right + m2Left) / 2;
+
+            const lineColor = isRepel ? 0xf97316 : 0x06b6d4;
+            const lineMat = new THREE.MeshBasicMaterial({ color: lineColor, transparent: true, opacity: 0.68 });
+            const pGeo = new THREE.SphereGeometry(0.068, 10, 10);
+            const pMat = new THREE.MeshBasicMaterial({ color: isRepel ? 0xef4444 : 0x10b981 });
+
+            const offsets = [
+                { y: 0.0, z: 0.0, bendY: 0.2, bendZ: 0 },
+                { y: 0.25, z: 0.22, bendY: 0.85, bendZ: 0.55 },
+                { y: 0.25, z: -0.22, bendY: 0.85, bendZ: -0.55 },
+                { y: 0.05, z: 0.35, bendY: 0.25, bendZ: 1.05 },
+                { y: 0.05, z: -0.35, bendY: 0.25, bendZ: -1.05 }
+            ];
+
+            if (!isRepel) {
+                // TARIK-MENARIK: Garis gaya menyambung mulus dari U Magnet 2 ke S Magnet 1
+                offsets.forEach((o, idx) => {
+                    const curve = new THREE.CatmullRomCurve3([
+                        new THREE.Vector3(m2Left, 0.35 + o.y * 0.5, o.z),
+                        new THREE.Vector3(midX, 0.35 + o.bendY * 0.65, o.bendZ * 0.65),
+                        new THREE.Vector3(m1Right, 0.35 + o.y * 0.5, o.z)
+                    ]);
+                    fGroup.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.022, 8, false), lineMat));
+
+                    for (let k = 0; k < 2; k++) {
+                        const p = new THREE.Mesh(pGeo, pMat);
+                        p.userData = { curve, offset: (idx * 0.17 + k * 0.5) % 1 };
+                        fGroup.add(p);
+                        stateMagnet.fieldParticles.push(p);
+                    }
+                });
+            } else {
+                // TOLAK-MENOLAK: Garis gaya melengkung menjauh saling membelok di tengah
+                offsets.slice(1).forEach((o, idx) => {
+                    const c1 = new THREE.CatmullRomCurve3([
+                        new THREE.Vector3(m1Right, 0.35 + o.y * 0.4, o.z),
+                        new THREE.Vector3(midX - 0.15, 0.35 + o.bendY * 0.65, o.bendZ * 0.65),
+                        new THREE.Vector3(m1Right - 0.85, 0.35 + o.bendY * 1.45, o.bendZ * 1.35)
+                    ]);
+                    const c2 = new THREE.CatmullRomCurve3([
+                        new THREE.Vector3(m2Left, 0.35 + o.y * 0.4, o.z),
+                        new THREE.Vector3(midX + 0.15, 0.35 + o.bendY * 0.65, o.bendZ * 0.65),
+                        new THREE.Vector3(m2Left + 0.85, 0.35 + o.bendY * 1.45, o.bendZ * 1.35)
+                    ]);
+                    [c1, c2].forEach(c => {
+                        fGroup.add(new THREE.Mesh(new THREE.TubeGeometry(c, 22, 0.022, 8, false), lineMat));
+                        const p = new THREE.Mesh(pGeo, pMat);
+                        p.userData = { curve: c, offset: (idx * 0.25) % 1 };
+                        fGroup.add(p);
+                        stateMagnet.fieldParticles.push(p);
+                    });
+                });
+            }
+
+            // Tambahkan kurva medan luar di atas & samping Magnet 1 dan Magnet 2 (U -> S)
+            const outerLoops = [
+                [new THREE.Vector3(-3.2, 0.42, 0), new THREE.Vector3(-1.95, 1.85, 0), new THREE.Vector3(-0.7, 0.42, 0)],
+                [new THREE.Vector3(-3.2, 0.38, -0.2), new THREE.Vector3(-1.95, 0.55, -1.55), new THREE.Vector3(-0.7, 0.38, -0.2)],
+                [new THREE.Vector3(m2Left + 0.05, 0.42, 0), new THREE.Vector3(stateMagnet.magnet2VisualX, 1.85, 0), new THREE.Vector3(stateMagnet.magnet2VisualX + 1.25, 0.42, 0)],
+                [new THREE.Vector3(m2Left + 0.05, 0.38, -0.2), new THREE.Vector3(stateMagnet.magnet2VisualX, 0.55, -1.55), new THREE.Vector3(stateMagnet.magnet2VisualX + 1.25, 0.38, -0.2)]
+            ];
+            outerLoops.forEach((pts, idx) => {
+                const c = new THREE.CatmullRomCurve3(pts);
+                fGroup.add(new THREE.Mesh(new THREE.TubeGeometry(c, 24, 0.018, 8, false), lineMat));
+                const p = new THREE.Mesh(pGeo, pMat);
+                p.userData = { curve: c, offset: (idx * 0.25) % 1 };
+                fGroup.add(p);
+                stateMagnet.fieldParticles.push(p);
+            });
+
+            stateMagnet.fieldGroup = fGroup;
+            activeModuleGroup.add(fGroup);
+
+            // Panah indikator gaya 3D melayang di atas celah antar magnet
+            const arrowGroup = new THREE.Group();
+            const arrowColor = isRepel ? 0xef4444 : 0x10b981;
+            const arrowMat = new THREE.MeshStandardMaterial({
+                color: arrowColor,
+                emissive: arrowColor,
+                emissiveIntensity: 0.45,
+                roughness: 0.3
+            });
+            const makeArrow = (dirX) => {
+                const a = new THREE.Group();
+                const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.34, 10), arrowMat);
+                shaft.rotation.z = Math.PI / 2;
+                const head = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.22, 12), arrowMat);
+                head.rotation.z = dirX > 0 ? -Math.PI / 2 : Math.PI / 2;
+                head.position.x = dirX * 0.24;
+                a.add(shaft, head);
+                return a;
+            };
+            const leftArrow = makeArrow(isRepel ? -1 : 1);
+            leftArrow.position.set(midX - 0.36, 1.18, 0);
+            const rightArrow = makeArrow(isRepel ? 1 : -1);
+            rightArrow.position.set(midX + 0.36, 1.18, 0);
+            arrowGroup.add(leftArrow, rightArrow);
+            stateMagnet.forceArrowsGroup = arrowGroup;
+            activeModuleGroup.add(arrowGroup);
+
+            updateIronFilingsOrientation();
+        }
+
+        function flipMagnet2() {
+            stateMagnet.magnet2Flipped = !stateMagnet.magnet2Flipped;
+            updateMagnetStatusUI();
+            rebuildMagneticFieldLines();
+        }
+
+        function toggleFieldLines() {
+            stateMagnet.showField = !stateMagnet.showField;
+            const btn = document.getElementById('btn-toggle-field');
+            btn.textContent = stateMagnet.showField ? 'Garis Gaya: ON' : 'Garis Gaya: OFF';
+            btn.className = stateMagnet.showField
+                ? 'px-2.5 py-1.5 rounded-xl bg-cyan-100 hover:bg-cyan-200 text-cyan-800 text-[11px] sm:text-xs font-extrabold active:scale-95 transition-all'
+                : 'px-2.5 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-600 text-[11px] sm:text-xs font-extrabold active:scale-95 transition-all';
+            if (stateMagnet.fieldGroup) {
+                stateMagnet.fieldGroup.visible = stateMagnet.showField;
+            }
+        }
+
+        function toggleIronFilings() {
+            stateMagnet.showFilings = !stateMagnet.showFilings;
+            const btn = document.getElementById('btn-toggle-filings');
+            btn.textContent = stateMagnet.showFilings ? 'Serbuk Besi: ON' : 'Serbuk Besi: OFF';
+            btn.className = stateMagnet.showFilings
+                ? 'px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-[11px] sm:text-xs font-extrabold shadow-sm active:scale-95 transition-all'
+                : 'px-2.5 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-[11px] sm:text-xs font-extrabold active:scale-95 transition-all';
+            if (stateMagnet.filingsGroup) {
+                stateMagnet.filingsGroup.visible = stateMagnet.showFilings;
+            }
+        }
+
+        function triggerMagnetTest(objType) {
+            stateMagnet.testObject = objType;
+            stateMagnet.testTriggered = true;
+
+            const btnPaku = document.getElementById('btn-test-paku');
+            const btnPensil = document.getElementById('btn-test-pensil');
+            if (btnPaku && btnPensil) {
+                btnPaku.className = objType === 'paku'
+                    ? 'px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-extrabold transition-all bg-emerald-600 text-white shadow-sm'
+                    : 'px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-extrabold transition-all text-slate-600 hover:bg-emerald-50 hover:text-emerald-700';
+                btnPensil.className = objType === 'pensil'
+                    ? 'px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-extrabold transition-all bg-amber-500 text-white shadow-sm'
+                    : 'px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-extrabold transition-all text-slate-600 hover:bg-amber-50 hover:text-amber-700';
+            }
+
+            if (stateMagnet.nailGroup) {
+                stateMagnet.nailGroup.visible = (objType === 'paku');
+                // Mulai dari posisi jauh agar terlihat meluncur tertarik mendekat ke magnet!
+                stateMagnet.nailZ = 1.65;
+                stateMagnet.nailGroup.position.z = 1.65;
+            }
+            if (stateMagnet.pencilGroup) {
+                stateMagnet.pencilGroup.visible = (objType === 'pensil');
+            }
+
+            if (objType === 'paku') {
+                showPhaseBadge('🔩', 'BENDA MAGNETIS: Paku Besi tertarik kuat menempel ke kutub magnet!', 'bg-gradient-to-r from-emerald-500 to-teal-600');
+            } else {
+                showPhaseBadge('✏️', 'NON-MAGNETIS: Pensil Kayu tetap diam karena kayu tidak ditarik magnet.', 'bg-gradient-to-r from-amber-500 to-orange-500');
+            }
+        }
+
+        function updateMagnetStatusUI() {
+            if (currentModuleKey !== 'magnet') return;
+            const dot = document.getElementById('status-dot');
+            const title = document.getElementById('status-title');
+            const sub = document.getElementById('status-sub');
+
+            if (!stateMagnet.magnet2Flipped) {
+                dot.className = 'w-3 h-3 rounded-full bg-emerald-500 animate-pulse shrink-0';
+                title.textContent = 'TARIK-MENARIK (Kutub Berbeda: S ↔ U)';
+                sub.textContent = '— Dekatkan jarak agar magnet menempel, atau klik Uji Paku vs Pensil!';
+            } else {
+                dot.className = 'w-3 h-3 rounded-full bg-rose-500 animate-pulse shrink-0';
+                title.textContent = 'TOLAK-MENOLAK (Kutub Sama: S ↔ S)';
+                sub.textContent = '— Dekatkan jarak untuk melihat magnet bergetar & saling mendorong mundur!';
+            }
+        }
+
+        /**
+         * =====================================================================
+         * PERPINDAHAN MODUL, PIN OVERLAY, & INFO CARD
+         * =====================================================================
+         */
+        function switchModule(key) {
+            if (!MODULES_DATA[key]) return;
+            currentModuleKey = key;
+
+            if (quizMode) toggleQuizMode();
+            closeInfoCard();
+            hidePhaseBadge();
+
+            // Bersihkan memori modul sebelumnya & bangun modul baru
+            clearActiveModule();
+            if (key === 'wujudzat') buildModuleWujudZat();
+            else if (key === 'listrik') buildModuleListrik();
+            else if (key === 'magnet') buildModuleMagnet();
+
+            // Perbarui Tab Aktif
+            document.querySelectorAll('.module-tab').forEach(btn => {
+                btn.classList.remove('bg-gradient-to-r', 'from-blue-600', 'to-indigo-600', 'text-white', 'shadow-md');
+                btn.classList.add('text-slate-600', 'hover:bg-slate-100');
+            });
+            const activeTab = document.getElementById(`tab-${key}`);
+            if (activeTab) {
+                activeTab.classList.add('bg-gradient-to-r', 'from-blue-600', 'to-indigo-600', 'text-white', 'shadow-md');
+                activeTab.classList.remove('text-slate-600', 'hover:bg-slate-100');
+            }
+
+            // Tampilkan kontrol khusus modul
+            ['wujudzat', 'listrik', 'magnet'].forEach(k => {
+                document.getElementById(`ctrl-${k}`).classList.toggle('hidden', k !== key);
+            });
+
+            rebuildPins();
+            resetCameraView();
+        }
+
+        function rebuildPins() {
+            const layer = document.getElementById('pins-layer');
+            layer.innerHTML = '';
+            pinElements = {};
+
+            MODULES_DATA[currentModuleKey].pins.forEach(item => {
+                const pin = document.createElement('div');
+                pin.className = 'pin-marker';
+                pin.dataset.id = item.id;
+                pin.innerHTML = `
+                    <div class="pin-tooltip">${item.name}</div>
+                    <div class="pin-dot" style="background: ${item.color};">
+                        <span class="pin-num">${item.number}</span>
+                    </div>
+                `;
+                pin.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    if (quizMode) checkQuizAnswer(item);
+                    else selectPin(item);
+                });
+                layer.appendChild(pin);
+                pinElements[item.id] = pin;
+            });
+            updatePinDisplayMode();
+        }
+
+        function selectPin(item) {
+            Object.keys(pinElements).forEach(k => pinElements[k].classList.toggle('active', k === item.id));
+
+            cameraAnim.startPos.copy(camera.position);
+            cameraAnim.startTarget.copy(controls.target);
+            cameraAnim.endTarget.copy(item.pos);
+            cameraAnim.endPos.copy(item.pos).add(item.camOffset);
+            cameraAnim.progress = 0;
+            cameraAnim.active = true;
+
+            const badge = document.getElementById('info-badge');
+            badge.textContent = item.number;
+            badge.style.background = item.color;
+            document.getElementById('info-category').textContent = item.category;
+            document.getElementById('info-title').textContent = item.name;
+            document.getElementById('info-function').textContent = item.desc;
+            document.getElementById('info-fact').textContent = item.fact;
+
+            const card = document.getElementById('info-card');
+            card.classList.remove('opacity-0', 'translate-y-6', 'pointer-events-none');
+            card.classList.add('opacity-100', 'translate-y-0', 'pointer-events-auto');
+        }
+
+        function closeInfoCard() {
+            Object.keys(pinElements).forEach(k => pinElements[k].classList.remove('active'));
+            const card = document.getElementById('info-card');
+            card.classList.add('opacity-0', 'translate-y-6', 'pointer-events-none');
+            card.classList.remove('opacity-100', 'translate-y-0', 'pointer-events-auto');
+        }
+
+        function resetCameraView() {
+            closeInfoCard();
+            const def = MODULES_DATA[currentModuleKey].defaultCamera;
+            cameraAnim.startPos.copy(camera.position);
+            cameraAnim.startTarget.copy(controls.target);
+            cameraAnim.endPos.copy(def.pos);
+            cameraAnim.endTarget.copy(def.target);
+            cameraAnim.progress = 0;
+            cameraAnim.active = true;
+        }
+
+        /**
+         * =====================================================================
+         * KONTROL GLOBAL & MODE KUIS CEPAT
+         * =====================================================================
+         */
+        function toggleAnimation() {
+            isPlaying = !isPlaying;
+            document.getElementById('label-play-pause').textContent = isPlaying ? '⏸ Jeda' : '▶ Putar';
+        }
+
+        function togglePins() {
+            showPins = !showPins;
+            document.getElementById('label-pins').textContent = showPins ? 'Pin: ON' : 'Pin: OFF';
+            updatePinDisplayMode();
+        }
+
+        function updatePinDisplayMode() {
+            MODULES_DATA[currentModuleKey].pins.forEach(item => {
+                const el = pinElements[item.id];
+                if (!el) return;
+                const numSpan = el.querySelector('.pin-num');
+                const tooltip = el.querySelector('.pin-tooltip');
+                if (quizMode) {
+                    numSpan.textContent = '?';
+                    tooltip.style.display = 'none';
+                    el.style.display = 'block';
+                } else {
+                    numSpan.textContent = item.number;
+                    tooltip.style.display = '';
+                    el.style.display = showPins ? 'block' : 'none';
+                }
+            });
+        }
+
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(() => {
+                    showToast('Mode layar penuh tidak diizinkan pada jendela pratinjau ini.');
+                });
+            } else {
+                document.exitFullscreen();
+            }
+        }
+
+        function showToast(msg) {
+            const box = document.getElementById('toast-box');
+            box.textContent = msg;
+            box.classList.remove('opacity-0');
+            setTimeout(() => box.classList.add('opacity-0'), 2500);
+        }
+
+        function toggleQuizMode() {
+            quizMode = !quizMode;
+            const panel = document.getElementById('quiz-panel');
+            const badge = document.getElementById('live-status-badge');
+            const labelD = document.getElementById('quiz-label-desktop');
+            const labelM = document.getElementById('quiz-label-mobile');
+
+            if (quizMode) {
+                closeInfoCard();
+                hidePhaseBadge();
+                resetCameraView();
+                badge.classList.add('opacity-0', 'pointer-events-none');
+                if (labelD) labelD.textContent = 'Keluar Kuis';
+                if (labelM) labelM.textContent = 'Tutup';
+
+                quizQuestions = [...MODULES_DATA[currentModuleKey].pins].sort(() => Math.random() - 0.5);
+                currentQuizIndex = 0;
+                quizScore = 0;
+
+                panel.classList.remove('opacity-0', '-translate-y-4', 'pointer-events-none');
+                panel.classList.add('opacity-100', 'translate-y-0', 'pointer-events-auto');
+                showQuizQuestion();
+            } else {
+                badge.classList.remove('opacity-0');
+                if (labelD) labelD.textContent = 'Mode Kuis';
+                if (labelM) labelM.textContent = 'Kuis';
+
+                panel.classList.add('opacity-0', '-translate-y-4', 'pointer-events-none');
+                panel.classList.remove('opacity-100', 'translate-y-0', 'pointer-events-auto');
+            }
+            updatePinDisplayMode();
+        }
+
+        function showQuizQuestion() {
+            quizAnswered = false;
+            const q = quizQuestions[currentQuizIndex];
+            document.getElementById('quiz-progress').textContent = `Soal ${currentQuizIndex + 1} / ${quizQuestions.length}`;
+            document.getElementById('quiz-score').textContent = quizScore;
+            document.getElementById('quiz-question').textContent = q.quiz;
+            document.getElementById('quiz-feedback').classList.add('hidden');
+            document.getElementById('btn-next-quiz').classList.add('hidden');
+        }
+
+        function checkQuizAnswer(clickedItem) {
+            if (quizAnswered) return;
+            const currentQ = quizQuestions[currentQuizIndex];
+            const feedback = document.getElementById('quiz-feedback');
+            const nextBtn = document.getElementById('btn-next-quiz');
+
+            feedback.classList.remove('hidden', 'bg-emerald-100', 'text-emerald-800', 'bg-rose-100', 'text-rose-800', 'animate-shake');
+
+            if (clickedItem.id === currentQ.id) {
+                quizAnswered = true;
+                quizScore += 25;
+                document.getElementById('quiz-score').textContent = quizScore;
+                feedback.classList.add('bg-emerald-100', 'text-emerald-800');
+                feedback.innerHTML = `🎉 <strong>Benar sekali!</strong> Itu adalah <strong>${currentQ.name}</strong>.`;
+                nextBtn.textContent = (currentQuizIndex === quizQuestions.length - 1) ? 'Lihat Hasil Akhir' : 'Soal Berikutnya →';
+                nextBtn.classList.remove('hidden');
+                spawnConfettiBurst();
+            } else {
+                feedback.classList.add('bg-rose-100', 'text-rose-800', 'animate-shake');
+                feedback.innerHTML = `😊 <strong>Belum tepat!</strong> Yang kamu klik adalah <strong>${clickedItem.name}</strong>. Coba lagi ya!`;
+            }
+        }
+
+        function nextQuizQuestion() {
+            currentQuizIndex++;
+            if (currentQuizIndex >= quizQuestions.length) {
+                document.getElementById('quiz-progress').textContent = 'Kuis Selesai!';
+                document.getElementById('quiz-question').textContent = `Hebat! Total skor akhir adalah ${quizScore} dari ${quizQuestions.length * 25} poin! 🌟`;
+                const feedback = document.getElementById('quiz-feedback');
+                feedback.classList.remove('hidden', 'bg-rose-100', 'text-rose-800');
+                feedback.classList.add('bg-emerald-100', 'text-emerald-800');
+                feedback.textContent = 'Klik "Main Lagi" untuk mengulang kuis atau pindah ke modul Fisika lainnya.';
+
+                const nextBtn = document.getElementById('btn-next-quiz');
+                nextBtn.textContent = 'Main Lagi ↻';
+                nextBtn.classList.remove('hidden');
+                currentQuizIndex = -1;
+                quizScore = 0;
+                quizQuestions = [...MODULES_DATA[currentModuleKey].pins].sort(() => Math.random() - 0.5);
+                spawnConfettiBurst();
+            } else {
+                showQuizQuestion();
+            }
+        }
+
+        function spawnConfettiBurst() {
+            const colors = ['#2563eb', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6'];
+            const cx = window.innerWidth / 2;
+            const cy = 155;
+            for (let i = 0; i < 20; i++) {
+                const piece = document.createElement('div');
+                piece.className = 'confetti-piece';
+                piece.style.left = `${cx}px`;
+                piece.style.top = `${cy}px`;
+                piece.style.backgroundColor = colors[i % colors.length];
+                const angle = (Math.PI * 2 * i) / 20 + (Math.random() - 0.5) * 0.3;
+                const dist = 65 + Math.random() * 115;
+                piece.style.setProperty('--tx', `${Math.cos(angle) * dist}px`);
+                piece.style.setProperty('--ty', `${Math.sin(angle) * dist + 70}px`);
+                document.body.appendChild(piece);
+                setTimeout(() => piece.remove(), 1180);
+            }
+        }
+
+        /**
+         * =====================================================================
+         * EVENT LISTENERS & PROYEKSI PIN 2D
+         * =====================================================================
+         */
+        function setupEventListeners() {
+            const handleResize = () => {
+                const c = document.getElementById('canvas-container');
+                if (!c) return;
+                camera.aspect = c.clientWidth / c.clientHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(c.clientWidth, c.clientHeight);
+            };
+            window.addEventListener('resize', handleResize);
+            document.addEventListener('fullscreenchange', () => setTimeout(handleResize, 120));
+
+            renderer.domElement.addEventListener('pointerdown', () => {
+                cameraAnim.active = false;
+            });
+
+            // Slider Modul 1: Suhu (-20°C hingga 120°C)
+            document.getElementById('slider-temp').addEventListener('input', (e) => {
+                stateZat.temp = parseInt(e.target.value, 10);
+                document.getElementById('val-temp').textContent = `${stateZat.temp}°C`;
+                updateWujudZatVisuals();
+            });
+
+            // Slider Modul 3: Jarak Magnet (0 - 100%)
+            document.getElementById('slider-mag-dist').addEventListener('input', (e) => {
+                stateMagnet.distSlider = parseInt(e.target.value, 10);
+                document.getElementById('val-mag-dist').textContent = `${stateMagnet.distSlider}%`;
+            });
+        }
+
+        function updatePinsScreenPositions() {
+            const w = window.innerWidth;
+            const h = window.innerHeight;
+            const v = new THREE.Vector3();
+
+            MODULES_DATA[currentModuleKey].pins.forEach(item => {
+                const el = pinElements[item.id];
+                if (!el) return;
+                if (!quizMode && !showPins) return;
+
+                v.copy(item.pos);
+                v.project(camera);
+
+                if (v.z > 1) {
+                    el.style.opacity = '0';
+                    el.style.pointerEvents = 'none';
+                    return;
+                }
+
+                const x = Math.min(w - 22, Math.max(22, (v.x * 0.5 + 0.5) * w));
+                const y = Math.min(h - 22, Math.max(22, (-v.y * 0.5 + 0.5) * h));
+                el.style.left = `${x}px`;
+                el.style.top = `${y}px`;
+                el.style.opacity = '1';
+                el.style.pointerEvents = 'auto';
+            });
+        }
+
+        /**
+         * =====================================================================
+         * LOOP ANIMASI & SIMULASI FISIKA UTAMA (60 FPS)
+         * =====================================================================
+         */
+        function animate() {
+            requestAnimationFrame(animate);
+            const delta = Math.min(clock.getDelta(), 0.05);
+            if (isPlaying) animTime += delta;
+
+            // --- 1. FISIKA MODUL WUJUD ZAT ---
+            if (currentModuleKey === 'wujudzat' && isPlaying) {
+                const t = stateZat.temp;
+                const maxR = 1.15;
+
+                // Efek denyut halus pelat pemanas/pendingin
+                if (stateZat.heaterGlow) {
+                    const pulse = 3.25 + Math.sin(animTime * 3.5) * 0.28;
+                    stateZat.heaterGlow.scale.set(pulse, pulse, 1);
+                }
+
+                // Riak permukaan air saat wujud Cair
+                if (stateZat.waterSurface && stateZat.waterSurface.visible) {
+                    stateZat.waterSurface.position.y = 1.84 + Math.sin(animTime * 3.2) * 0.03;
+                    stateZat.waterSurface.rotation.z = Math.sin(animTime * 1.4) * 0.05;
+                }
+
+                // Kepulan uap naik & memudar saat wujud Gas
+                if (t >= 100) {
+                    stateZat.steamWisps.forEach(w => {
+                        w.position.y += w.userData.speed * delta;
+                        w.position.x += Math.sin(animTime * 2 + w.userData.phase) * 0.25 * delta;
+                        if (w.position.y > 4.05) {
+                            w.position.y = 0.6;
+                            w.position.x = (Math.random() - 0.5) * 1.3;
+                            w.position.z = (Math.random() - 0.5) * 1.3;
+                        }
+                        const progress = (w.position.y - 0.6) / 3.45;
+                        const sc = w.userData.baseScale * (0.7 + progress * 0.8);
+                        w.scale.set(sc, sc, sc);
+                        w.material.opacity = Math.sin(progress * Math.PI) * 0.24;
+                    });
+                }
+
+                stateZat.particles.forEach((p) => {
+                    if (t < 0) {
+                        // PADAT: Terkunci pada kisi kubus rapat, hanya bergetar kecil
+                        const amp = 0.018 + ((t + 20) / 20) * 0.016;
+                        const target = p.gridPos.clone();
+                        target.x += Math.sin(animTime * 24 + p.phase) * amp;
+                        target.y += Math.cos(animTime * 26 + p.phase) * amp;
+                        target.z += Math.sin(animTime * 22 - p.phase) * amp;
+                        p.pos.lerp(target, 0.22);
+                    } else if (t < 100) {
+                        // CAIR: Mengalir lembut di setengah bawah tabung (y: 0.28 - 1.75)
+                        const speedScale = 0.45 + (t / 100) * 0.75;
+                        p.vel.y -= 0.5 * delta; // Gravitasi ringan agar tetap di bawah
+                        p.vel.x += Math.sin(animTime * 2.5 + p.phase) * 0.9 * delta;
+                        p.vel.z += Math.cos(animTime * 2.3 + p.phase) * 0.9 * delta;
+                        p.vel.clampLength(0, 1.4 * speedScale);
+
+                        p.pos.addScaledVector(p.vel, delta * speedScale);
+
+                        if (p.pos.y < 0.28) { p.pos.y = 0.28; p.vel.y = Math.abs(p.vel.y) * 0.65; }
+                        if (p.pos.y > 1.78) { p.pos.y = 1.78; p.vel.y = -Math.abs(p.vel.y) * 0.65; }
+                        const r = Math.hypot(p.pos.x, p.pos.z);
+                        if (r > maxR) {
+                            const nx = p.pos.x / r, nz = p.pos.z / r;
+                            p.pos.x = nx * maxR; p.pos.z = nz * maxR;
+                            p.vel.x -= nx * 1.1; p.vel.z -= nz * 1.1;
+                        }
+                    } else {
+                        // GAS: Memantul cepat ke segala arah mengisi seluruh ruang tabung (y: 0.28 - 3.35)
+                        const gasSpeed = 2.4 + ((t - 100) / 20) * 1.2;
+                        if (p.vel.lengthSq() < 1.2) {
+                            p.vel.set((Math.random() - 0.5) * 4, (Math.random() - 0.5) * 4, (Math.random() - 0.5) * 4);
+                        }
+                        p.vel.normalize().multiplyScalar(gasSpeed);
+                        p.pos.addScaledVector(p.vel, delta);
+
+                        if (p.pos.y < 0.28) { p.pos.y = 0.28; p.vel.y = Math.abs(p.vel.y); }
+                        if (p.pos.y > 3.38) { p.pos.y = 3.38; p.vel.y = -Math.abs(p.vel.y); }
+                        const r = Math.hypot(p.pos.x, p.pos.z);
+                        if (r > maxR) {
+                            const nx = p.pos.x / r, nz = p.pos.z / r;
+                            p.pos.x = nx * maxR; p.pos.z = nz * maxR;
+                            const dot = p.vel.x * nx + p.vel.z * nz;
+                            p.vel.x -= 2 * dot * nx;
+                            p.vel.z -= 2 * dot * nz;
+                        }
+                    }
+                    p.mesh.position.copy(p.pos);
+                });
+            }
+
+            // --- 2. ANIMASI MODUL RANGKAIAN LISTRIK ---
+            if (currentModuleKey === 'listrik') {
+                const flow = getCircuitFlows();
+                const isParallel = stateListrik.type === 'paralel';
+
+                // Animasi halus tuas saklar utama & cabang
+                if (stateListrik.mainLever) {
+                    const tRot = stateListrik.mainOn ? 0 : 0.68;
+                    stateListrik.mainLever.rotation.z += (tRot - stateListrik.mainLever.rotation.z) * 0.22;
+                }
+                if (stateListrik.sw1Lever) {
+                    const tRot = stateListrik.sw1On ? 0 : -0.68;
+                    stateListrik.sw1Lever.rotation.x += (tRot - stateListrik.sw1Lever.rotation.x) * 0.22;
+                }
+                if (stateListrik.sw2Lever) {
+                    const tRot = stateListrik.sw2On ? 0 : -0.68;
+                    stateListrik.sw2Lever.rotation.x += (tRot - stateListrik.sw2Lever.rotation.x) * 0.22;
+                }
+
+                // Animasi halus kecerahan bohlam (Seri redup vs Paralel terang)
+                const targetB1 = flow.b1Lit ? flow.brightness : 0;
+                const targetB2 = flow.b2Lit ? flow.brightness : 0;
+                stateListrik.bulb1CurrentBright += (targetB1 - stateListrik.bulb1CurrentBright) * 0.18;
+                stateListrik.bulb2CurrentBright += (targetB2 - stateListrik.bulb2CurrentBright) * 0.18;
+
+                applyBulbVisual(stateListrik.bulb1GlassMat, stateListrik.bulb1FilamentMat, stateListrik.bulb1Glow, stateListrik.bulb1Light, stateListrik.bulb1CurrentBright, isParallel);
+                applyBulbVisual(stateListrik.bulb2GlassMat, stateListrik.bulb2FilamentMat, stateListrik.bulb2Glow, stateListrik.bulb2Light, stateListrik.bulb2CurrentBright, isParallel);
+
+                // Animasi halus lepas/pasang Lampu 1
+                if (stateListrik.bulb1Group) {
+                    const targetY = stateListrik.bulb1Removed ? 1.15 : 0;
+                    const targetRotZ = stateListrik.bulb1Removed ? -0.35 : 0;
+                    stateListrik.bulb1Group.position.y += (targetY - stateListrik.bulb1Group.position.y) * 0.14;
+                    stateListrik.bulb1Group.rotation.z += (targetRotZ - stateListrik.bulb1Group.rotation.z) * 0.14;
+                }
+
+                if (isPlaying) {
+                    stateListrik.currentDots.forEach(dot => {
+                        const br = dot.userData.branch;
+                        const active = (br === 'series' && flow.mainFlow) ||
+                                       (br === 'main' && flow.mainFlow) ||
+                                       (br === 'branch1' && flow.branch1Flow) ||
+                                       (br === 'branch2' && flow.branch2Flow);
+                        dot.visible = active;
+                        if (active) {
+                            const spd = isParallel ? 0.6 : 0.3;
+                            const t = (animTime * spd + dot.userData.offset) % 1;
+                            dot.position.copy(dot.userData.curve.getPoint(t));
+                        }
+                    });
+                }
+            }
+
+            // --- 3. FISIKA DINAMIS MODUL SIFAT MAGNET ---
+            if (currentModuleKey === 'magnet' && stateMagnet.magnet2Group) {
+                // Hitung target posisi X Magnet 2 dari slider jarak (0% = sangat dekat, 100% = jauh)
+                const desiredX = 0.66 + (stateMagnet.distSlider / 100) * 2.55;
+                let targetX = desiredX;
+                let vibrateZ = 0;
+
+                if (!stateMagnet.magnet2Flipped) {
+                    // TARIK-MENARIK: Jika cukup dekat (< 1.55), langsung tertarik menempel rapat di 0.66!
+                    if (desiredX < 1.55) {
+                        targetX = 0.66;
+                    }
+                } else {
+                    // TOLAK-MENOLAK: Jika dipaksa dekat (< 1.85), tertahan/terdorong mundur & bergetar!
+                    if (desiredX < 1.85) {
+                        const pushBack = (1.85 - desiredX) * 0.65;
+                        targetX = Math.max(1.48, desiredX + pushBack);
+                        if (isPlaying) {
+                            vibrateZ = Math.sin(animTime * 48) * 0.055 * (1.85 - desiredX);
+                        }
+                    }
+                }
+
+                const prevX = stateMagnet.magnet2VisualX;
+                stateMagnet.magnet2VisualX += (targetX - stateMagnet.magnet2VisualX) * 0.16;
+                stateMagnet.magnet2Group.position.set(stateMagnet.magnet2VisualX, 0, vibrateZ);
+
+                // Rotasi halus saat kutub Magnet 2 dibalik
+                const targetRotY = stateMagnet.magnet2Flipped ? Math.PI : 0;
+                stateMagnet.magnet2Group.rotation.y += (targetRotY - stateMagnet.magnet2Group.rotation.y) * 0.16;
+
+                // Bangun ulang garis gaya hanya jika posisi magnet berubah signifikan
+                if (Math.abs(stateMagnet.magnet2VisualX - prevX) > 0.015) {
+                    rebuildMagneticFieldLines();
+                }
+
+                // Animasi panah gaya Tarik/Tolak melayang halus
+                if (stateMagnet.forceArrowsGroup && isPlaying) {
+                    stateMagnet.forceArrowsGroup.position.y = Math.sin(animTime * 4.2) * 0.06;
+                }
+
+                // Animasi Uji Benda: Paku Besi tertarik mendekat ke sisi Selatan Magnet 1 (z = 0.86)
+                if (stateMagnet.nailGroup && stateMagnet.testObject === 'paku') {
+                    const targetNailZ = stateMagnet.testTriggered ? 0.88 : 1.48;
+                    stateMagnet.nailZ += (targetNailZ - stateMagnet.nailZ) * 0.12;
+                    stateMagnet.nailGroup.position.z = stateMagnet.nailZ;
+                    if (stateMagnet.nailGlow) {
+                        const attached = stateMagnet.testTriggered && stateMagnet.nailZ < 1.05;
+                        stateMagnet.nailGlow.visible = attached;
+                        if (attached && isPlaying) {
+                            const s = 1.2 + Math.sin(animTime * 6) * 0.18;
+                            stateMagnet.nailGlow.scale.set(s, s, 1);
+                        }
+                    }
+                }
+
+                // Animasi partikel bergerak sepanjang garis gaya magnet
+                if (isPlaying && stateMagnet.showField) {
+                    stateMagnet.fieldParticles.forEach(p => {
+                        const t = (animTime * 0.55 + p.userData.offset) % 1;
+                        p.position.copy(p.userData.curve.getPoint(t));
+                    });
+                }
+            }
+
+            // Transisi Kamera Halus
+            if (cameraAnim.active) {
+                cameraAnim.progress += 0.05;
+                const ease = 1 - Math.pow(1 - Math.min(cameraAnim.progress, 1), 3);
+                camera.position.lerpVectors(cameraAnim.startPos, cameraAnim.endPos, ease);
+                controls.target.lerpVectors(cameraAnim.startTarget, cameraAnim.endTarget, ease);
+                if (cameraAnim.progress >= 1) cameraAnim.active = false;
+            }
+
+            controls.update();
+            renderer.render(scene, camera);
+            updatePinsScreenPositions();
+        }
+    </script>
+    <script src="assets/lab-shared.js"></script>
+</body>
+</html>
