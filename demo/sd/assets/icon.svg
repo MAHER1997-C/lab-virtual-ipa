@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0ea5e9"/>
+      <stop offset="50%" stop-color="#4f46e5"/>
+      <stop offset="100%" stop-color="#7c3aed"/>
+    </linearGradient>
+    <linearGradient id="liquid" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#34d399"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <circle cx="380" cy="130" r="24" fill="#fde047" opacity="0.9"/>
+  <circle cx="145" cy="145" r="14" fill="#ffffff" opacity="0.5"/>
+  <path d="M196 112h120v28h-20v78l84 134c18 28-2 64-36 64H168c-34 0-54-36-36-64l84-134v-78h-20v-28z" fill="#ffffff" opacity="0.95"/>
+  <path d="M174 282h164l34 54c11 18-2 42-24 42H164c-22 0-35-24-24-42l34-54z" fill="url(#liquid)"/>
+  <circle cx="222" cy="330" r="14" fill="#ffffff" opacity="0.75"/>
+  <circle cx="276" cy="312" r="10" fill="#ffffff" opacity="0.8"/>
+  <circle cx="298" cy="348" r="12" fill="#ffffff" opacity="0.65"/>
+</svg>

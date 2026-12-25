@@ -1,0 +1,4 @@
+# Demo IPAS SD (Cloudflare Pages)
+Folder ini merupakan paket demo publik tersendiri, berasal dari demo yang aktif di https://demo-lab-virtual-ipas-sd.pages.dev/. Halaman index langsung membuka simulasi Tata Surya tanpa daftar modul; deep-link lama demo_bumi_antariksa.html?modul=...&quran=1 tetap tersedia.
+Tiga simulasi gratis: Tata Surya, Gerhana, Siklus Air. Sepuluh modul lainnya hanya ditampilkan sebagai katalog, bukan sebagai simulasi. URL pembayaran terpusat pada assets/demo.js.
+Deploy hanya HTML dan folder assets di direktori ini ke proyek Cloudflare Pages **demo-lab-virtual-ipas-sd**, bukan ke proyek produk berlisensi. Jangan mengunggah root repo atau direktori sd/ sebagai paket demo. Jangan mengubah Worker, D1, atau konfigurasi proyek berbayar. Tidak ada service worker demo; diperlukan koneksi untuk dependensi CDN seperti sebelumnya.
