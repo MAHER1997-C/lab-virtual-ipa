@@ -15,3 +15,7 @@ Preview `gerbang-ipa-uji` teruji untuk ketiga jenjang, termasuk empat URL seri p
 | IPA SMA | `8bae4b01` | `efe0779d` |
 
 PR #1, commit implementasi `a55382c`. Tidak ada perubahan D1.
+
+
+### 27 Desember 2026 · Logo resmi
+Ikon M biru dan sian dari maheer-lab-edu.pages.dev berlaku di SD, SMP dan SMA. Gunakan overlay cloudflare tiap jenjang beserta favicon. Materi dan lisensi tetap. Pertahankan manifest produksi untuk Direct Upload.

@@ -18,9 +18,15 @@ async function handle(req,env){
    const res=await env.ASSETS.fetch(new Request(target,req));
    const h=new Headers(res.headers);h.set('Cache-Control','private, no-store');h.set('Referrer-Policy','no-referrer');h.set('X-Content-Type-Options','nosniff');h.set('X-Frame-Options','SAMEORIGIN');
    if(['/admin','/aktivasi'].includes(to))h.set('Content-Security-Policy',"default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
-   return new Response(res.body,{status:res.status,headers:h})
+   const page=new Response(res.body,{status:res.status,headers:h})
+   if(req.method!=='GET'||!page.ok||!h.get('Content-Type')?.includes('text/html'))return page
+   return new HTMLRewriter()
+     .on('link[rel="icon"]',{element(el){el.remove()}})
+     .on('link[rel="apple-touch-icon"]',{element(el){el.remove()}})
+     .on('head title',{element(el){el.before('<link rel="icon" href="/favicon.svg?v=ms1" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=ms1"><style>.brand::before{content:"";display:inline-block;vertical-align:middle;margin-right:7px;background:url(/favicon.svg?v=ms1) center/contain no-repeat;width:26px;height:26px}header>div:first-child>div:first-child>div:first-child:is(.w-9,.w-10){background:url(\'/favicon.svg?v=ms1\') center/contain no-repeat!important}header>div:first-child>div:first-child>div:first-child:is(.w-9,.w-10)>svg{display:none}</style>',{html:true})}})
+     .transform(page)
  }
- if(read&&['/aktivasi','/akses.js','/akses.css','/room.webp','/sw.js'].includes(path))return asset(path);
+ if(read&&['/favicon.svg','/favicon.ico','/apple-touch-icon.png','/aktivasi','/akses.js','/akses.css','/room.webp','/sw.js'].includes(path))return asset(path);
  if(read&&path==='/api/me')return json(await current()||{});
  if(path.startsWith('/api/')){
   if(req.method!=='POST'||req.headers.get('Origin')!==url.origin||req.headers.get('Content-Type')?.split(';')[0]!=='application/json')return error('Permintaan ditolak.',403);
