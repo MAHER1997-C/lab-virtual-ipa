@@ -346,6 +346,104 @@
         @media(prefers-reduced-motion:reduce) {.w2-meter > div {transition:none}}
     </style>
 
+
+    <style id="water-game-style">
+        :root{--game-sky:#80cbea;--game-lagoon:#b5f0df;--game-navy:#123755;--game-blue:#176bb0;--game-teal:#097a86;--game-gold:#f2b64e;--game-white:#fff;--game-shadow:0 8px 0 #14587518,0 16px 28px #194f5b22;--game-green:#147b4f}
+        #w2-student-hud,#w2-game-pulse,#w2-map-button,#w2-student-brand{display:none}
+        #w2-shell[data-mode="student"]{background:linear-gradient(135deg,#e0f5f2 0%,#d6eefc 100%)}
+        #w2-shell[data-mode="student"] .w2-top{background:var(--game-white)}
+        #w2-shell[data-mode="student"] .w2-main{display:flex;flex-direction:column;max-width:1440px;gap:8px;padding:10px 16px 16px}
+        #w2-shell[data-mode="student"] .w2-left{width:100%}
+        #w2-shell[data-mode="student"] .w2-side{display:contents}
+        #w2-shell[data-mode="student"] .w2-side > :not(#w2-student-panel){display:none!important}
+        #w2-shell[data-mode="student"] .w2-stage{height:clamp(350px,calc(100dvh - 220px),790px);min-height:350px;border:2px solid #fff;border-radius:25px;background:radial-gradient(ellipse at 76% 3%,#f6e8b0 0%,transparent 25%),linear-gradient(165deg,#70bfe8 0%,#c4edf2 56%,#a0dabe 100%);box-shadow:var(--game-shadow);isolation:isolate}
+        #w2-shell[data-mode="student"] .w2-stage-title{display:none}
+        #w2-shell[data-mode="student"] .w2-stage-legend{bottom:9px;left:12px;right:12px}
+        #w2-shell[data-mode="student"] .w2-indicator{background:#fff;color:var(--game-navy);border:0;font-size:11px}
+        #w2-shell[data-mode="student"] #w2-student-hud{display:flex;position:absolute;top:12px;left:12px;right:12px;z-index:13;align-items:flex-start;justify-content:space-between;gap:8px;pointer-events:none}
+        .game-mascot-row{display:flex;align-items:center;gap:9px;min-width:0}
+        .game-mascot{position:relative;flex:none;width:46px;height:48px;background:#249bdc;border:2px solid white;border-radius:58% 42% 58% 42%/66% 46% 54% 34%;transform:rotate(-25deg);box-shadow:inset -6px -8px 0 #0f77b4,0 3px 0 #115a8b50;animation:mascot-float 3.2s ease-in-out infinite}
+        .game-mascot:before,.game-mascot:after{content:'';position:absolute;width:5px;height:8px;background:#103c60;border-radius:50%;top:19px;transform:rotate(25deg)}.game-mascot:before{left:12px}.game-mascot:after{left:25px}
+        .game-mascot i{position:absolute;width:9px;height:5px;border-radius:0 0 9px 9px;background:#103c60;top:30px;left:18px;transform:rotate(25deg)}
+        @keyframes mascot-float{0%,100%{transform:translateY(0) rotate(-25deg)}50%{transform:translateY(-4px) rotate(-25deg)}}
+        .game-title-chip{background:var(--game-white);border-radius:13px;padding:9px 13px;box-shadow:0 4px 0 #2b83af25;max-width:250px}
+        .game-title-chip strong{display:block;font-size:17px;font-weight:850;letter-spacing:-.04em;line-height:1.1;color:var(--game-navy)}
+        .game-title-chip span{font-size:11px;color:#45667a;font-weight:700;display:block;margin-top:4px}
+        .game-loot{display:flex;align-items:center;gap:6px;padding:8px 10px;border-radius:14px;color:var(--game-navy);background:var(--game-white);box-shadow:0 4px 0 #2b83af25;flex:none}
+        .game-loot b{font-size:19px;color:var(--game-blue);font-weight:900;font-variant-numeric:tabular-nums}
+        .game-loot span{font-size:12px;font-weight:800}
+        #w2-game-collectibles{display:none;position:absolute;z-index:13;top:78px;left:50%;transform:translateX(-50%);pointer-events:none}
+        #w2-shell[data-mode="student"] #w2-game-collectibles{display:flex}
+        .game-cards{display:flex;gap:6px;justify-content:center;align-items:center;overflow-x:auto;scrollbar-width:none}
+        .game-token{width:36px;height:39px;border-radius:12px;background:#e8f2f8;border:2px solid #d1e4ec;color:#57758a;display:grid;place-items:center;font-size:21px;position:relative;flex:none;filter:grayscale(.7)}
+        .game-token.is-done{background:#dbeed0;border-color:#55b680;color:var(--game-navy);filter:none;box-shadow:0 3px 0 #4b995b}
+        .game-token.is-done:after{content:'✓';position:absolute;right:-5px;top:-5px;display:grid;place-items:center;width:16px;height:16px;background:var(--game-green);color:white;border:2px solid white;border-radius:50%;font-weight:900;font-size:10px}
+        .game-token.is-next{border-color:#1879b3;box-shadow:0 0 0 3px #217fba2b;filter:none}
+        #w2-shell[data-mode="student"] .w2-toolbar{padding:6px 12px;border:2px solid white;border-radius:17px;background:#fff;margin-top:7px;box-shadow:var(--game-shadow);gap:14px}
+        #w2-shell[data-mode="student"] .w2-heat-head label{font-size:12px;color:var(--game-navy)}
+        #w2-shell[data-mode="student"] .w2-heat-head label:before{content:'☀ ';color:#d28a13;font-size:18px}
+        #w2-shell[data-mode="student"] .w2-heat-scale{display:none}
+        #w2-shell[data-mode="student"] #w2-heat{accent-color:#d49120;height:26px}
+        #w2-shell[data-mode="student"] #w2-heat-value{color:#805410}
+        #w2-shell[data-mode="student"] .w2-tbuttons{gap:5px}
+        #w2-shell[data-mode="student"] #w2-map-button{display:inline-flex}
+        #w2-shell[data-mode="student"] #w2-play{background:var(--game-blue);box-shadow:0 3px 0 #0c4a7e}
+        #w2-shell[data-mode="student"] #w2-reset-button{display:none}
+        #w2-shell[data-mode="student"] #w2-student-panel{width:100%;display:grid;grid-template-columns: minmax(0,1.05fr) minmax(0,1fr) auto;align-items:center;gap:10px;border:2px solid #fff;box-shadow:var(--game-shadow);padding:10px 12px;border-radius:18px;margin:0;min-height:68px}
+        #w2-shell[data-mode="student"] #w2-student-panel .w2-kicker,#w2-shell[data-mode="student"] #w2-student-title,#w2-shell[data-mode="student"] #w2-student-panel .w2-progress-label,#w2-shell[data-mode="student"] #w2-student-panel > .w2-meter{display:none}
+        #w2-shell[data-mode="student"] #w2-task{display:flex;align-items:center;min-width:0;background:transparent;margin:0;padding:0;gap:8px}
+        #w2-shell[data-mode="student"] .w2-task-badge{width:44px;height:44px;border-radius:13px;background:#e1f0fa;border:2px solid #bee2f6;color:var(--game-blue);font-size:24px;box-shadow:0 3px 0 #abcfde}
+        #w2-shell[data-mode="student"] #w2-task-title{font-size:16px;line-height:1.15;margin:0 0 4px;color:var(--game-navy)}
+        #w2-shell[data-mode="student"] #w2-task-text{margin:0;font-size:12px;font-weight:700;color:#46687b;line-height:1.25}
+        #w2-shell[data-mode="student"] #w2-feedback{margin:0;min-height:0;border:0;background:none;padding:5px 4px;color:var(--game-navy);font-size:13px}
+        #w2-shell[data-mode="student"] #w2-feedback[data-status="success"]{color:var(--game-green)}
+        #w2-shell[data-mode="student"] #w2-student-panel .w2-row{gap:6px;margin:0;justify-content:flex-end}
+        #w2-shell[data-mode="student"] #w2-hint,#w2-shell[data-mode="student"] #w2-student-next{min-height:39px;border-radius:12px;white-space:nowrap;flex:none}
+        #w2-shell[data-mode="student"] #w2-student-next{background:var(--game-blue);box-shadow:0 3px 0 #0b4c80}
+        #w2-shell[data-mode="student"] #w2-parent-report{grid-column:1/-1;margin:0;padding:7px 0}
+        #w2-shell[data-mode="student"] #w2-student-panel[data-phase="quiz"],#w2-shell[data-mode="student"] #w2-student-panel[data-phase="finished"]{grid-template-columns:minmax(0,1fr) auto}
+        #w2-shell[data-mode="student"] #w2-student-panel[data-phase="quiz"] #w2-answer-list{display:grid;grid-column:1/-1;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;order:2}
+        #w2-shell[data-mode="student"] #w2-answer-list .w2-answer{display:flex;align-items:center;justify-content:center;gap:8px;min-height:65px;padding:8px;border-radius:15px;background:#e9f6ff;border:2px solid #b3dced;color:var(--game-navy);box-shadow:0 3px 0 #bdd8e8;font-size:12px;line-height:1.2}
+        #w2-shell[data-mode="student"] #w2-answer-list .w2-answer span:first-child{font-size:28px;display:block;flex:none}
+        #w2-shell[data-mode="student"] #w2-answer-list .w2-answer[data-correct="true"]{background:#ddf6e0;border-color:#59b880}
+        #w2-shell[data-mode="student"] #w2-answer-list .w2-answer[data-correct="false"]{background:#fff2d9;border-color:#e0aa52}
+        #w2-shell[data-mode="student"] #w2-student-panel[data-phase="quiz"] .w2-row{grid-column:2;grid-row:1}
+        #w2-shell[data-mode="student"] #w2-student-panel[data-phase="quiz"] #w2-feedback{grid-column:1/-1;order:3}
+        #w2-shell[data-mode="student"] .pin-marker .pin-tooltip{display:none}
+        #w2-shell[data-mode="student"] .pin-marker .pin-dot{width:42px;height:42px;border:3px solid white;box-shadow:0 4px 0 #113d5b55,0 0 0 4px #ffffff55;transform:translateZ(0)}
+        #w2-shell[data-mode="student"] .pin-marker .pin-num{font-size:21px;line-height:1;text-shadow:0 1px 2px #0005}
+        #w2-shell[data-mode="student"] .pin-marker.game-discovered .pin-dot{box-shadow:0 3px 0 #0e694b,0 0 0 4px #91e0ab80;background:var(--game-green)!important}
+        #w2-shell[data-mode="student"] .pin-marker.game-hint .pin-dot{animation:game-target-pulse 1s ease-in-out infinite}
+        @keyframes game-target-pulse{0%,100%{box-shadow:0 0 0 4px #fff8,0 0 20px #fff5}50%{box-shadow:0 0 0 12px #fff9,0 0 35px #fff7}}
+        #w2-shell[data-mode="student"] #w2-game-pulse{display:block;position:absolute;inset:0;z-index:16;pointer-events:none;overflow:hidden}
+        .game-effect{position:absolute;left:50%;top:50%;display:flex;gap:7px;align-items:center;justify-content:center;font-weight:900;color:var(--game-navy);background:#fdf6c9;border:3px solid #fff;border-radius:22px;padding:12px 17px;box-shadow:0 5px 0 #d5aa4b;white-space:nowrap;animation:loot-float 1.45s ease-out forwards;font-size:24px}
+        .game-spark{position:absolute;left:50%;top:50%;font-size:23px;animation:game-spark 1.1s ease-out both}
+        @keyframes loot-float{0%{opacity:0;transform:translate(-50%,-10%) scale(.65)}20%{opacity:1;transform:translate(-50%,-50%) scale(1.12)}45%{transform:translate(-50%,-55%) scale(1)}100%{opacity:0;transform:translate(-50%,-145%) scale(.9)}}
+        @keyframes game-spark{0%{opacity:1;transform:translate(-50%,-50%) scale(.35)}40%{opacity:1}100%{opacity:0;transform:translate(var(--gx),var(--gy)) rotate(160deg) scale(.5)}}
+        @media(max-width:850px){
+          #w2-shell[data-mode="student"] .w2-main{padding:7px 8px 18px;gap:7px}
+          #w2-shell[data-mode="student"] .w2-stage{height:clamp(330px,51dvh,535px);min-height:330px;border-radius:19px}
+          #w2-shell[data-mode="student"] #w2-student-hud{top:9px;left:9px;right:9px;gap:5px}
+          .game-mascot{width:36px;height:39px}.game-mascot:before,.game-mascot:after{width:4px;height:6px;top:15px}.game-mascot:before{left:10px}.game-mascot:after{left:20px}.game-mascot i{width:7px;left:14px;top:24px}
+          .game-mascot-row{gap:5px}.game-title-chip{padding:8px 9px}.game-title-chip strong{font-size:14px}.game-title-chip span{font-size:10px}.game-loot{padding:7px 8px}.game-loot b{font-size:17px}.game-loot span{font-size:10px}
+          #w2-shell[data-mode="student"] .w2-toolbar{padding:7px 8px;gap:7px}
+          #w2-shell[data-mode="student"] #w2-student-panel{grid-template-columns:minmax(0,1fr) auto;padding:9px;gap:7px}
+          #w2-shell[data-mode="student"] #w2-task-title{font-size:15px}.w2-task-badge{flex:none}
+          #w2-shell[data-mode="student"] #w2-feedback{grid-column:1/-1;font-size:12px;padding:0}
+          #w2-shell[data-mode="student"] #w2-student-panel .w2-row{grid-column:2;grid-row:1;gap:5px}
+          #w2-shell[data-mode="student"] #w2-hint,#w2-shell[data-mode="student"] #w2-student-next{font-size:12px;padding:7px 9px}
+          #w2-shell[data-mode="student"] #w2-answer-list .w2-answer{flex-direction:column;min-height:72px;gap:2px;padding:6px 4px}
+          #w2-shell[data-mode="student"] #w2-answer-list .w2-answer span:first-child{font-size:25px}
+          #w2-game-collectibles{top:57px}
+          .game-cards{gap:5px}.game-token{width:30px;height:32px;font-size:17px;border-radius:9px}
+          #w2-shell[data-mode="student"] .w2-stage-legend{left:8px;right:8px;bottom:8px}
+          #w2-shell[data-mode="student"] .pin-marker .pin-dot{width:37px;height:37px}
+          #w2-shell[data-mode="student"] .pin-marker .pin-num{font-size:18px}
+        }
+        @media(max-width:395px){#w2-shell[data-mode="student"] #w2-student-hud .game-title-chip span{display:none}.game-title-chip strong{font-size:13px} #w2-shell[data-mode="student"] .w2-stage{height:clamp(330px,49dvh,500px)}}
+        @media(prefers-reduced-motion:reduce){.game-mascot,.game-spark,.game-effect,.game-hint .pin-dot{animation:none!important}.game-effect,.game-spark{display:none}}
+    </style>
+
 </head>
 <body class="theme-space">
 
@@ -361,8 +459,8 @@
             <div class="w2-bar">
                 <div class="w2-brand"><span class="w2-mark" aria-hidden="true">M</span><div><strong>MAHEER STUDIO</strong><small>Virtual Lab · IPAS SD</small></div></div>
                 <div class="w2-modes" role="group" aria-label="Mode penggunaan">
-                    <button class="w2-mode" id="w2-mode-teacher" type="button" aria-pressed="true" onclick="setWaterMode('teacher')">Mode Guru</button>
-                    <button class="w2-mode" id="w2-mode-student" type="button" aria-pressed="false" onclick="setWaterMode('student')">Belajar Mandiri</button>
+                    <button class="w2-mode" id="w2-mode-teacher" type="button" aria-pressed="true" onclick="if(w2State.mode!=='teacher')setWaterMode('teacher')">Mode Guru</button>
+                    <button class="w2-mode" id="w2-mode-student" type="button" aria-pressed="false" onclick="if(w2State.mode!=='student')setWaterMode('student')">Belajar Mandiri</button>
                 </div>
                 <div class="w2-actions">
                     <button class="w2-quiet" type="button" title="Tadabbur Al-Quran" onclick="window.LabVirtualShared?.toggleQuranPanel()"><span aria-hidden="true">▤</span><span class="w2-txt">Ayat</span></button>
@@ -370,7 +468,7 @@
                 </div>
             </div>
             <div class="w2-nav" aria-label="Modul IPAS">
-                <button type="button" onclick="switchModule('tatasurya')">Tata Surya</button><button type="button" onclick="switchModule('gerhana')">Gerhana</button><button type="button" class="w2-current" aria-current="page" onclick="resetWaterLesson()">Siklus Air</button>
+                <button type="button" onclick="switchModule('tatasurya')">Tata Surya</button><button type="button" onclick="switchModule('gerhana')">Gerhana</button><button type="button" class="w2-current" aria-current="page" onclick="resetCameraView()">Siklus Air</button>
                 <button type="button" onclick="document.getElementById('demo-full-access').click()">Full Access ↗</button>
             </div>
         </div>
@@ -378,12 +476,16 @@
             <div class="w2-left">
                 <div class="w2-stage" id="w2-stage">
                     <div class="w2-stage-title"><h1>Siklus Air</h1><p>Geser untuk memutar · cubit untuk memperbesar</p></div>
+                    <div id="w2-student-hud" aria-label="Status petualangan">
+                        <div class="game-mascot-row"><div class="game-mascot" aria-hidden="true"><i></i></div><div class="game-title-chip"><strong>Petualangan Si Tetes</strong><span>Pulau Siklus Air</span></div></div>
+                        <div class="game-loot"><b>💧</b><span id="w2-loot">0/6</span></div>
+                    </div><div id="w2-game-pulse" aria-hidden="true"></div><div class="game-cards" id="w2-game-collectibles" aria-label="Koleksi enam tetes pengetahuan"></div>
                     <section class="w2-graphics-note" id="w2-graphics-note" hidden><h2>3D tidak tersedia di browser ini</h2><p>Pilihan mode dan panduan dapat dilihat. Untuk menjalankan eksperimen 3D, buka tautan melalui Chrome, Edge, atau Safari yang mendukung WebGL.</p></section>
                     <div class="w2-stage-legend"><span class="w2-indicator w2-live"><i></i><span id="w2-live-label">Simulasi berjalan</span></span><span class="w2-indicator" id="w2-weather-label">Cuaca: cerah</span></div>
                 </div>
                 <div class="w2-toolbar">
                     <div class="w2-heat"><div class="w2-heat-head"><label for="w2-heat">Intensitas panas matahari</label><output id="w2-heat-value">100%</output></div><input type="range" id="w2-heat" min="20" max="200" step="10" value="100" oninput="setWaterHeat(this.value)"><div class="w2-heat-scale"><span>Rendah</span><span>Tinggi</span></div></div>
-                    <div class="w2-tbuttons"><button class="w2-primary" id="w2-play" onclick="toggleWaterPlaying()" type="button">Ⅱ Jeda</button><button class="w2-quiet" type="button" onclick="resetWaterLesson()">↻ Ulangi</button></div>
+                    <div class="w2-tbuttons"><button class="w2-primary" id="w2-play" onclick="toggleWaterPlaying()" type="button">Ⅱ Jeda</button><button class="w2-quiet" id="w2-map-button" type="button" onclick="resetCameraView()" title="Kembali melihat seluruh pulau">⌂ Peta</button><button class="w2-quiet" id="w2-reset-button" type="button" onclick="resetWaterLesson()">↻ Ulangi</button></div>
                 </div>
             </div>
             <aside class="w2-side">
@@ -733,11 +835,11 @@
             siklusair: {
                 title: 'Siklus Air (Diorama 3D)',
                 theme: 'sky',
-                defaultCamera: { pos: new THREE.Vector3(0.2, 5.2, 11.6), target: new THREE.Vector3(0, 0.75, 0) },
+                defaultCamera: { pos: new THREE.Vector3(-2.1, 4.9, 10.7), target: new THREE.Vector3(0, 0.90, 0) },
                 items: [
                     {
                         id: 'evaporasi', number: 1, name: 'Evaporasi (Penguapan)', category: 'Tahap 1 Siklus Air', color: '#0ea5e9',
-                        pinPos: new THREE.Vector3(-2.35, 1.45, 0.55),
+                        pinPos: new THREE.Vector3(-2.45, 1.05, 0.60),
                         camOffset: new THREE.Vector3(-1.2, 1.8, 4.8),
                         desc: 'Air laut, sungai, dan danau yang terkena panas sinar Matahari berubah wujud menjadi uap air yang ringan lalu naik ke atmosfer langit.',
                         fact: 'Sekitar 86% uap air di atmosfer Bumi berasal dari penguapan (evaporasi) permukaan lautan yang luas!',
@@ -745,7 +847,7 @@
                     },
                     {
                         id: 'transpirasi', number: 2, name: 'Transpirasi (Penguapan Tumbuhan)', category: 'Tahap 2 Siklus Air', color: '#10b981',
-                        pinPos: new THREE.Vector3(1.15, 1.75, 1.35),
+                        pinPos: new THREE.Vector3(1.65, 1.52, 1.15),
                         camOffset: new THREE.Vector3(1.4, 1.6, 4.6),
                         desc: 'Tumbuhan di daratan dan perbukitan juga melepaskan uap air dari pori-pori daun (stomata) ke udara karena panas Matahari. Proses penguapan dari makhluk hidup ini disebut Transpirasi.',
                         fact: 'Satu pohon dewasa yang rimbun dapat melepaskan ratusan liter uap air ke udara setiap harinya untuk membantu membentuk awan!',
@@ -753,7 +855,7 @@
                     },
                     {
                         id: 'kondensasi', number: 3, name: 'Kondensasi (Pengembunan)', category: 'Tahap 3 Siklus Air', color: '#6366f1',
-                        pinPos: new THREE.Vector3(-0.35, 3.9, -0.2),
+                        pinPos: new THREE.Vector3(-.55, 3.65, -.35),
                         camOffset: new THREE.Vector3(0.5, 1.2, 5.0),
                         desc: 'Di langit yang bersuhu dingin, uap air dari evaporasi dan transpirasi mendingin lalu berubah kembali menjadi jutaan titik air halus yang berkumpul membentuk awan.',
                         fact: 'Satu awan mendung besar yang tampak ringan melayang di langit ternyata bisa memiliki berat ratusan ton air!',
@@ -761,7 +863,7 @@
                     },
                     {
                         id: 'presipitasi', number: 4, name: 'Presipitasi (Hujan)', category: 'Tahap 4 Siklus Air', color: '#2563eb',
-                        pinPos: new THREE.Vector3(2.0, 2.85, -0.35),
+                        pinPos: new THREE.Vector3(2.14, 3.35, -.3),
                         camOffset: new THREE.Vector3(1.8, 1.5, 4.8),
                         desc: 'Saat titik-titik air di dalam awan mendung semakin banyak dan berat, udara tidak lagi sanggup menahannya sehingga jatuh ke Bumi sebagai air hujan.',
                         fact: 'Di daerah bersuhu sangat dingin di bawah 0 °C, presipitasi bisa turun dalam bentuk salju atau butiran hujan es!',
@@ -769,7 +871,7 @@
                     },
                     {
                         id: 'infiltrasi', number: 5, name: 'Infiltrasi (Air Tanah & Sungai)', category: 'Tahap 5 Siklus Air', color: '#06b6d4',
-                        pinPos: new THREE.Vector3(0.75, -0.45, 2.25),
+                        pinPos: new THREE.Vector3(.85, -.44, 2.40),
                         camOffset: new THREE.Vector3(1.1, 1.2, 4.8),
                         desc: 'Sebagian air hujan meresap ke dalam pori-pori tanah (Infiltrasi) menjadi cadangan air tanah yang mengalir di bawah permukaan menuju laut, sementara sebagian lagi mengalir melalui sungai.',
                         fact: 'Akar pepohonan membantu tanah menyerap air hujan (infiltrasi) lebih banyak sehingga mencegah banjir saat hujan dan kekeringan saat kemarau!',
@@ -845,17 +947,17 @@
 
         // Virtual Lab 2.0 — satu mesin 3D, dua pengalaman belajar.
         const W2_MISSIONS = [
-            {item:'evaporasi',title:'Dari laut ke langit',text:'Sentuh pin pada laut untuk menemukan proses air berubah menjadi uap.',hint:'Carilah pin 1 di atas permukaan laut.',ok:'Tepat! Panas Matahari membuat sebagian air menguap.'},
-            {heat:true,title:'Eksperimen panas',text:'Naikkan intensitas panas matahari hingga 150% atau lebih dan bandingkan penguapan.',hint:'Geser pengatur panas ke kanan. Amati indikator penguapan.',ok:'Penguapan bertambah! Pada model ini, lebih banyak panas menghasilkan lebih banyak uap air.'},
-            {item:'transpirasi',title:'Air dari tumbuhan',text:'Temukan proses pelepasan uap air oleh daun tumbuhan.',hint:'Sentuh pin 2 di atas pepohonan.',ok:'Benar! Tumbuhan ikut melepaskan uap air melalui daun.'},
-            {item:'kondensasi',title:'Membentuk awan',text:'Klik awan terang, tempat uap air mendingin menjadi titik-titik air.',hint:'Sentuh pin 3 pada awan putih.',ok:'Bagus! Uap air yang mendingin mengembun menjadi titik air.'},
-            {item:'presipitasi',title:'Turun sebagai hujan',text:'Temukan awan tempat titik air turun kembali ke bumi sebagai hujan.',hint:'Sentuh pin 4 pada awan gelap.',ok:'Tepat! Tetes hujan jatuh ketika ukurannya cukup besar.'},
-            {item:'infiltrasi',title:'Kembali ke laut',text:'Sentuh jalur air tanah untuk melihat sebagian air meresap dan mengalir kembali.',hint:'Sentuh pin 5 di penampang tanah.',ok:'Hebat! Air meresap dan mengalir kembali melalui tanah atau sungai.'}
+            {item:'evaporasi',icon:'🌊',title:'Temukan penguapan!',text:'Sentuh laut.',hint:'Cari laut biru.',ok:'Air berubah menjadi uap.'},
+            {heat:true,icon:'☀️',title:'Panaskan matahari!',text:'Geser panas ke kanan.',hint:'Naikkan panas hingga 150%.',ok:'Makin panas, makin banyak uap.'},
+            {item:'transpirasi',icon:'🌳',title:'Cari hutan!',text:'Sentuh pepohonan.',hint:'Lihat pohon hijau.',ok:'Daun melepaskan uap air.'},
+            {item:'kondensasi',icon:'☁️',title:'Temukan awan!',text:'Sentuh awan putih.',hint:'Cari awan terang.',ok:'Uap mendingin jadi titik air.'},
+            {item:'presipitasi',icon:'🌧️',title:'Temukan hujan!',text:'Sentuh awan hujan.',hint:'Cari awan gelap.',ok:'Titik air jatuh menjadi hujan.'},
+            {item:'infiltrasi',icon:'💧',title:'Ikuti air pulang!',text:'Sentuh sungai atau air tanah.',hint:'Cari aliran biru.',ok:'Air kembali lewat tanah dan sungai.'}
         ];
         const W2_QUIZ = [
-            {q:'Jika intensitas panas matahari meningkat, apa yang terjadi pada penguapan?',a:['Penguapan meningkat','Penguapan berhenti','Air berubah menjadi tanah'],correct:0,why:'Panas membantu air berubah menjadi uap.'},
-            {q:'Apa yang terjadi saat uap air mendingin?',a:['Menjadi pasir','Membentuk titik-titik air di awan','Langsung menghilang'],correct:1,why:'Uap air mengalami kondensasi dan membentuk titik-titik air.'},
-            {q:'Ke mana sebagian air hujan mengalir setelah jatuh?',a:['Tidak ke mana-mana','Selalu menjadi awan seketika','Meresap ke tanah atau mengalir ke sungai'],correct:2,why:'Air dapat meresap atau mengalir kembali ke perairan.'}
+            {q:'Matahari makin panas. Apa yang terjadi?',a:['Uap bertambah','Uap berhenti','Jadi tanah'],icons:['♨️','🛑','🪨'],correct:0,why:'Panas membuat penguapan bertambah.'},
+            {q:'Uap air mendingin. Menjadi apa?',a:['Pasir','Titik air di awan','Hilang'],icons:['🏖️','☁️','💨'],correct:1,why:'Uap mengembun menjadi titik air.'},
+            {q:'Ke mana air hujan kembali?',a:['Tetap di awan','Menghilang','Tanah dan sungai'],icons:['☁️','❌','🏞️'],correct:2,why:'Air meresap atau mengalir kembali.'}
         ];
         const W2_PROMPTS=['Apa yang terjadi pada genangan air ketika hari panas?','Mengapa tanaman juga berperan dalam siklus air?','Mengapa uap air dapat menjadi awan?','Di mana hujan jatuh dan bagaimana kita memanfaatkannya?','Ke mana air hujan pergi setelah jatuh ke tanah?'];
         const W2_NAMES=['Penguapan','Transpirasi','Pengembunan','Hujan','Resapan'];
@@ -867,7 +969,7 @@
             return {evaporation,cloud:nextCloud,rain:clamp01((nextCloud-.52)/.48)};
         }
         function waterLessonState(mode='teacher') {
-            return {mode,heat:100,cloud:.42,evaporation:.5,rain:0,stage:0,mission:0,missionDone:false,quiz:0,phase:'mission',answered:false,score:0,feedback:'',status:'',lastUpdate:0,phases:{vapor:0,transp:0,rain:0,flow:0,ground:0,seep:0}};
+            return {mode,heat:100,cloud:.42,evaporation:.5,rain:0,stage:0,mission:0,missionDone:false,quiz:0,phase:'mission',answered:false,score:0,feedback:'',status:'',discovered:[],heatDone:false,gameHint:false,lastUpdate:0,phases:{vapor:0,transp:0,rain:0,flow:0,ground:0,seep:0}};
         }
         let w2State=waterLessonState(),w2ResizeObserver=null,w2Active=false;
         const w2el=id=>document.getElementById(id);
@@ -898,6 +1000,7 @@
         function setWaterMode(mode) {
             if(!['teacher','student'].includes(mode))return;
             w2State=waterLessonState(mode);
+            w2el('w2-game-pulse').replaceChildren();
             const shell=w2el('w2-shell');shell.dataset.mode=mode;
             w2el('w2-mode-teacher').setAttribute('aria-pressed',mode==='teacher');
             w2el('w2-mode-student').setAttribute('aria-pressed',mode==='student');
@@ -908,14 +1011,15 @@
             if(!showPins)togglePins();
             renderWaterPlaying();renderWaterStatus();
             renderTeacherWater();renderStudentWater();
-            resetCameraView();shell.scrollTop=0;
+            if(w2Active)syncGamePins();
+            waterStageFit();resetCameraView();shell.scrollTop=0;
         }
         function resetWaterLesson(){if(w2Active)setWaterMode(w2State.mode);}
         function setWaterHeat(value) {
             const n=Number(value);w2State.heat=Number.isFinite(n)?Math.max(20,Math.min(200,n)):100;
             w2State.evaporation=w2State.heat/200;waterRefs.intensity=w2State.heat/100;
             w2el('w2-heat').value=w2State.heat;w2el('w2-heat-value').value=w2State.heat+'%';
-            if(w2State.mode==='student'&&w2State.phase==='mission'&&W2_MISSIONS[w2State.mission]?.heat&&w2State.heat>=150)completeWaterMission();
+            if(w2State.mode==='student'&&w2State.phase==='mission'&&w2State.heat>=150&&!w2State.heatDone){w2State.heatDone=true;collectWaterMission(W2_MISSIONS[1]);}
             renderWaterStatus();
         }
         function toggleWaterPlaying(){toggleAnimation();renderWaterPlaying();}
@@ -935,66 +1039,87 @@
         }
         function chooseTeacherWater(index) {w2State.stage=Math.max(0,Math.min(4,index));renderTeacherWater();selectItem(MODULES_DATA.siklusair.items[w2State.stage]);}
         function teacherWaterStep(dir){chooseTeacherWater(w2State.stage+dir);}
+        function waterCollected(m,st=w2State){return m.heat?st.heatDone:st.discovered.includes(m.item);}
+        function currentWaterMission(st=w2State){return W2_MISSIONS.find(m=>!waterCollected(m,st));}
+        function totalWaterCollected(st=w2State){return W2_MISSIONS.filter(m=>waterCollected(m,st)).length;}
+        function playWaterReward(m,label='+1 💧'){
+            const fx=w2el('w2-game-pulse');if(!fx)return;
+            fx.replaceChildren();
+            const prize=document.createElement('div');prize.className='game-effect';prize.textContent=m.icon+' '+label;fx.append(prize);
+            for(let i=0;i<11;i++){const star=document.createElement('span');star.className='game-spark';star.textContent=i%3===0?'💧':'✦';const t=i/11*Math.PI*2;star.style.setProperty('--gx',Math.round(Math.cos(t)*110)+'px');star.style.setProperty('--gy',Math.round(Math.sin(t)*110)+'px');star.style.color=['#fff','#fff1a2','#8ff2ff'][i%3];fx.append(star);star.addEventListener('animationend',()=>star.remove(),{once:true});}
+            prize.addEventListener('animationend',()=>prize.remove(),{once:true});
+        }
+        function collectWaterMission(m){
+            w2State.feedback=m.icon+' '+m.ok;w2State.status='success';w2State.gameHint=false;
+            w2State.missionDone=totalWaterCollected()===W2_MISSIONS.length;
+            const next=W2_MISSIONS.findIndex(x=>!waterCollected(x));w2State.mission=next<0?W2_MISSIONS.length:next;
+            window.LabVirtualShared?.SFX?.correct?.();playWaterReward(m);renderStudentWater();
+        }
         function waterTap(item){
             if(w2State.mode==='teacher'){chooseTeacherWater(item.number-1);return;}
-            if(w2State.phase!=='mission'||w2State.missionDone)return;
-            const m=W2_MISSIONS[w2State.mission];
-            if(m.heat){w2State.feedback='Gunakan slider panas untuk menyelesaikan eksperimen ini.';w2State.status='wrong';renderStudentWater();return;}
-            if(item.id===m.item){selectItem(item);completeWaterMission();}
-            else{w2State.feedback='Belum tepat. '+m.hint;w2State.status='wrong';renderStudentWater();}
+            if(w2State.phase!=='mission')return;
+            const m=W2_MISSIONS.find(x=>x.item===item.id);if(!m)return;
+            selectItem(item);
+            if(!w2State.discovered.includes(item.id)){w2State.discovered.push(item.id);collectWaterMission(m);}
+            else{w2State.feedback=m.icon+' '+m.ok;w2State.status='success';renderStudentWater();}
         }
-        function completeWaterMission(){
-            if(w2State.phase!=='mission'||w2State.missionDone)return;
-            w2State.missionDone=true;w2State.status='success';w2State.feedback='✓ '+W2_MISSIONS[w2State.mission].ok;
-            window.LabVirtualShared?.SFX?.correct?.();renderStudentWater();
-        }
+        function completeWaterMission(){const m=currentWaterMission();if(m?.heat){w2State.heatDone=true;collectWaterMission(m);}}
         function waterHint(){
-            if(w2State.phase==='mission'){w2State.feedback=W2_MISSIONS[w2State.mission].hint;w2State.status='';renderStudentWater();}
-            else if(w2State.phase==='quiz'){w2State.feedback='Ingat kembali apa yang terjadi pada diorama 3D.';w2State.status='';renderStudentWater();}
+            if(w2State.phase==='mission'){const m=currentWaterMission();if(!m)return;w2State.feedback=m.hint;w2State.status='';w2State.gameHint=true;renderStudentWater();}
+            else if(w2State.phase==='quiz'){w2State.feedback='Ingat petualangan tadi!';w2State.status='';renderStudentWater();}
         }
         function advanceWaterLesson(){
-            if(w2State.phase==='mission'&&w2State.missionDone){
-                w2State.mission++;w2State.missionDone=false;
-                if(w2State.mission>=W2_MISSIONS.length)w2State.phase='quiz';else if(W2_MISSIONS[w2State.mission].heat&&w2State.heat>=150){w2State.heat=100;setWaterHeat(100);}
-            }else if(w2State.phase==='quiz'&&w2State.answered){
+            if(w2State.phase==='mission'&&totalWaterCollected()===W2_MISSIONS.length){w2State.phase='quiz';}
+            else if(w2State.phase==='quiz'&&w2State.answered){
                 w2State.quiz++;w2State.answered=false;
                 if(w2State.quiz>=W2_QUIZ.length){w2State.phase='finished';try{localStorage.setItem('maheer-ipas-water-report',JSON.stringify({missions:W2_MISSIONS.length,score:w2State.score,total:W2_QUIZ.length}));}catch(e){}}
             }else if(w2State.phase==='finished'){resetWaterLesson();return;}else return;
-            w2State.feedback='';w2State.status='';resetCameraView();renderStudentWater();
+            w2State.feedback='';w2State.status='';w2State.gameHint=false;resetCameraView();renderStudentWater();
+        }
+        function syncGamePins(){
+            Object.entries(pinElements||{}).forEach(([key,pin])=>{const m=W2_MISSIONS.find(x=>x.item===key),item=MODULES_DATA.siklusair.items.find(x=>x.id===key);
+                if(!m||!item)return;const student=w2State.mode==='student';pin.querySelector('.pin-num').textContent=student?m.icon:item.number;
+                pin.classList.toggle('game-discovered',student&&waterCollected(m));pin.classList.toggle('game-hint',student&&w2State.gameHint&&currentWaterMission()?.item===key);
+                pin.setAttribute('aria-label',item.name);
+            });
         }
         function answerWaterQuiz(index){
             if(w2State.phase!=='quiz'||w2State.answered)return;
             const q=W2_QUIZ[w2State.quiz];const correct=index===q.correct;w2State.answered=true;w2State.selected=index;
             if(correct)w2State.score++;
             w2State.status=correct?'success':'wrong';w2State.feedback=(correct?'✓ Tepat! ':'Jawaban yang benar: '+q.a[q.correct]+'. ')+q.why;
-            if(correct)window.LabVirtualShared?.SFX?.correct?.();renderStudentWater();
+            if(correct){window.LabVirtualShared?.SFX?.correct?.();playWaterReward({icon:'⭐'},'Hebat!');}renderStudentWater();
         }
         function renderStudentWater(){
-            const st=w2State, total=W2_MISSIONS.length+W2_QUIZ.length;
-            const done=st.phase==='mission'?st.mission+(st.missionDone?1:0):st.phase==='quiz'?W2_MISSIONS.length+st.quiz+(st.answered?1:0):total;
-            const percent=Math.round(done/total*100), next=w2el('w2-student-next'),hint=w2el('w2-hint'),list=w2el('w2-answer-list');
+            const st=w2State,total=W2_MISSIONS.length+W2_QUIZ.length,found=totalWaterCollected(st);
+            const done=st.phase==='mission'?found:st.phase==='quiz'?W2_MISSIONS.length+st.quiz+(st.answered?1:0):total;
+            const percent=Math.round(done/total*100),next=w2el('w2-student-next'),hint=w2el('w2-hint'),list=w2el('w2-answer-list'),panel=w2el('w2-student-panel');
+            panel.dataset.phase=st.phase;w2el('w2-loot').textContent=found+'/6';
             w2el('w2-percent').textContent=percent+'%';w2el('w2-progress-meter').style.width=percent+'%';
-            list.replaceChildren();list.hidden=true;hint.hidden=false;w2el('w2-task').hidden=false;
-            w2el('w2-parent-report').hidden=true;
+            const collect=w2el('w2-game-collectibles');collect.replaceChildren();
+            const upcoming=currentWaterMission(st);
+            W2_MISSIONS.forEach(m=>{const token=document.createElement('span');token.className='game-token'+(waterCollected(m,st)?' is-done':m===upcoming?' is-next':'');token.textContent=m.icon;token.title=m.title;collect.append(token);});
+            list.replaceChildren();list.hidden=true;hint.hidden=false;next.hidden=false;w2el('w2-task').hidden=false;w2el('w2-parent-report').hidden=true;
             let feedback=st.feedback;
             if(st.phase==='mission'){
-                const m=W2_MISSIONS[st.mission];w2el('w2-student-title').textContent='Ikuti perjalanan air!';
-                w2el('w2-student-progress').textContent='Misi '+(st.mission+1)+' dari '+W2_MISSIONS.length;
-                w2el('w2-task-number').textContent=st.missionDone?'✓':st.mission+1;
-                w2el('w2-task-title').textContent=m.title;w2el('w2-task-text').textContent=m.text;
-                next.disabled=!st.missionDone;next.textContent='Lanjut →';hint.disabled=st.missionDone;feedback||='Sentuh objek 3D atau gunakan kontrol simulasi sesuai petunjuk.';
+                const m=upcoming;w2el('w2-student-title').textContent='Petualangan Si Tetes';w2el('w2-student-progress').textContent=found+' dari 6';
+                w2el('w2-task-number').textContent=m?m.icon:'🏆';w2el('w2-task-title').textContent=m?m.title:'Semua tetes ditemukan!';
+                w2el('w2-task-text').textContent=m?m.text:'Siap tantangan terakhir?';
+                next.hidden=!!m;next.disabled=!!m;next.textContent='Tantangan →';hint.hidden=!m;hint.disabled=false;
+                feedback||='';
             }else if(st.phase==='quiz'){
-                const q=W2_QUIZ[st.quiz];w2el('w2-student-title').textContent='Uji pemahamanmu';
-                w2el('w2-student-progress').textContent='Kuis '+(st.quiz+1)+' dari '+W2_QUIZ.length;w2el('w2-task-number').textContent='?';w2el('w2-task-title').textContent=q.q;w2el('w2-task-text').textContent='Pilih satu jawaban.';
-                list.hidden=false;q.a.forEach((a,i)=>{const b=document.createElement('button');b.type='button';b.className='w2-answer';b.textContent=a;b.disabled=st.answered;if(st.answered&&i===q.correct)b.dataset.correct='true';else if(st.answered&&i===st.selected)b.dataset.correct='false';b.onclick=()=>answerWaterQuiz(i);list.append(b);});
-                next.disabled=!st.answered;next.textContent=st.quiz===W2_QUIZ.length-1?'Lihat hasil →':'Lanjut →';hint.disabled=st.answered;feedback||='Perhatikan pilihan jawaban dan pilih yang sesuai.';
+                const q=W2_QUIZ[st.quiz];w2el('w2-student-title').textContent='Tantangan akhir';
+                w2el('w2-student-progress').textContent='Soal '+(st.quiz+1)+' / '+W2_QUIZ.length;w2el('w2-task-number').textContent='🎯';w2el('w2-task-title').textContent=q.q;w2el('w2-task-text').textContent='Pilih gambar yang tepat.';
+                list.hidden=false;q.a.forEach((a,i)=>{const b=document.createElement('button');b.type='button';b.className='w2-answer';const icon=document.createElement('span');icon.textContent=q.icons[i];const label=document.createElement('span');label.textContent=a;b.append(icon,label);b.disabled=st.answered;if(st.answered&&i===q.correct)b.dataset.correct='true';else if(st.answered&&i===st.selected)b.dataset.correct='false';b.onclick=()=>answerWaterQuiz(i);list.append(b);});
+                next.disabled=!st.answered;next.textContent=st.quiz===W2_QUIZ.length-1?'Hasil →':'Lanjut →';hint.hidden=true;feedback||='';
             }else{
-                w2el('w2-student-title').textContent='Eksplorasi selesai!';
-                w2el('w2-student-progress').textContent='6 misi · 3 soal';w2el('w2-task-number').textContent='✓';w2el('w2-task-title').textContent='Skor kuis: '+st.score+' / '+W2_QUIZ.length;w2el('w2-task-text').textContent='Kamu telah menjelajahi semua proses siklus air.';
-                w2el('w2-parent-report').hidden=false;w2el('w2-report-text').textContent='Siklus air: 6 dari 6 misi selesai; skor jawaban pertama '+st.score+' dari '+W2_QUIZ.length+'. Bahas bersama penguapan, pembentukan awan, serta aliran kembali air hujan.';
-                next.disabled=false;next.textContent='Belajar lagi ↻';hint.hidden=true;feedback='✓ Selamat! Kamu berhasil menyelesaikan kegiatan.';st.status='success';
+                w2el('w2-student-title').textContent='Eksplorasi selesai!';w2el('w2-student-progress').textContent='6 tetes · 3 soal';w2el('w2-task-number').textContent='🏆';
+                w2el('w2-task-title').textContent='Bintang air! '+st.score+' / '+W2_QUIZ.length;w2el('w2-task-text').textContent='Enam tetes ditemukan.';
+                w2el('w2-parent-report').hidden=false;w2el('w2-report-text').textContent='Siklus air: 6 dari 6 proses/eksperimen selesai. Skor jawaban pertama '+st.score+' dari '+W2_QUIZ.length+'.';
+                next.disabled=false;next.textContent='Main lagi ↻';hint.hidden=true;feedback='🎉 Petualangan selesai!';st.status='success';
             }
             w2el('w2-feedback').textContent=feedback;w2el('w2-feedback').dataset.status=st.status;
+            if(st.mode==='student'&&w2Active)syncGamePins();
         }
 
         // State Modul 4: Lapisan Bumi
@@ -1647,301 +1772,199 @@
          * =====================================================================
          */
         function buildModuleSiklusAir() {
-            const group = new THREE.Group();
-
-            // 1. Dasar Blok Diorama (Tanah & Batuan Cutaway)
-            const dirtMat = new THREE.MeshStandardMaterial({ color: 0x916748, roughness: 0.97 });
-            const baseLand = new THREE.Mesh(new THREE.BoxGeometry(7.2, 1.35, 4.4), dirtMat);
-            baseLand.position.set(0, -0.68, 0);
-            registerClickable(baseLand, 'siklusair', 'infiltrasi');
-            group.add(baseLand);
-
-            // Lapisan batuan dasar gelap di bagian paling bawah cutaway
-            const bedrock = new THREE.Mesh(
-                new THREE.BoxGeometry(7.22, 0.34, 4.42),
-                new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.92 })
-            );
-            bedrock.position.set(0, -1.2, 0);
-            group.add(bedrock);
-
-            // 2. Lautan Biru di sisi kiri (x: -3.6 sampai -0.3)
-            const oceanMat = new THREE.MeshStandardMaterial({
-                color: 0x087da2,
-                emissive: 0x075d86,
-                emissiveIntensity: 0.06,
-                roughness: 0.32,
-                transparent: true,
-                opacity: 0.96
-            });
-            const oceanMesh = new THREE.Mesh(new THREE.BoxGeometry(3.45, 0.88, 4.44), oceanMat);
-            oceanMesh.position.set(-1.9, 0.12, 0);
-            registerClickable(oceanMesh, 'siklusair', 'evaporasi');
-            group.add(oceanMesh);
-            waterRefs.oceanMesh = oceanMesh;
-
-            // 3. Daratan Hijau & Bukit di sisi kanan
-            const grassMat = new THREE.MeshStandardMaterial({ color: 0x51994d, roughness: 0.93 });
-            const landTop = new THREE.Mesh(new THREE.BoxGeometry(3.85, 0.55, 4.46), grassMat);
-            landTop.position.set(1.7, 0.22, 0);
-            registerClickable(landTop, 'siklusair', 'infiltrasi');
-            group.add(landTop);
-
-            // Bukit kecil di sisi depan-kanan tempat pepohonan rimbun (Transpirasi)
-            const hillMesh = new THREE.Mesh(
-                new THREE.CylinderGeometry(1.1, 1.65, 0.55, 10),
-                new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.72, flatShading: true })
-            );
-            hillMesh.position.set(1.35, 0.58, 1.15);
-            registerClickable(hillMesh, 'siklusair', 'transpirasi');
-            group.add(hillMesh);
-
-            // Gunung Stylized Low-Poly di pojok kanan belakang
-            const mountainMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.94, flatShading: true });
-            const makeMountain = (radius, height, seed) => {
-                const geo = new THREE.CylinderGeometry(0.16, radius, height, 16, 7, false);
-                const pos = geo.attributes.position, colors = [];
-                for (let i = 0; i < pos.count; i++) {
-                    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
-                    const angle = Math.atan2(z,x), f = (y + height/2)/height;
-                    const irregular = 1 + 0.15*Math.sin(angle*5+seed) + 0.10*Math.sin(angle*9+f*5);
-                    pos.setXYZ(i,x*irregular,y + Math.sin(angle*3+seed)*0.095*(1-f),z*irregular);
-                    const c = new THREE.Color(f > .78 ? 0x9a9f8c : f > .43 ? 0x5b764b : 0x478b49);
-                    c.multiplyScalar(.88 + .12*Math.sin(angle*4+f*9+seed));
-                    colors.push(c.r,c.g,c.b);
-                }
-                geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
-                geo.computeVertexNormals(); return geo;
+            const group=new THREE.Group();
+            const TAU=Math.PI*2;
+            let seed=2031;
+            const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+            const C=color=>new THREE.Color(color).convertSRGBToLinear();
+            const mat=(color,opts={})=>new THREE.MeshStandardMaterial({color:C(color),roughness:.82,...opts,...(opts.emissive!==undefined?{emissive:C(opts.emissive)}:{})});
+            const mesh=(geometry,material,x,y,z,click=null)=>{
+                const m=new THREE.Mesh(geometry,material);m.position.set(x,y,z);group.add(m);
+                if(click)registerClickable(m,'siklusair',click);
+                return m;
             };
-            const mtn1 = new THREE.Mesh(makeMountain(1.75,2.75,2), mountainMat);
-            mtn1.position.set(2.15, 1.65, -0.65);
-            registerClickable(mtn1, 'siklusair', 'presipitasi');
-            group.add(mtn1);
-
-            const mtn2 = new THREE.Mesh(makeMountain(1.2,1.85,5), mountainMat);
-            mtn2.position.set(0.95, 1.25, -1.05);
-            group.add(mtn2);
-
-            // Puncak Salju/Batu Terang Gunung
-            const snowCap = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.44, 10), new THREE.MeshStandardMaterial({ color: 0xe4e5d4, roughness:0.85, flatShading: true }));
-            snowCap.position.set(2.15, 2.88, -0.65);
-            group.add(snowCap);
-
-            // Detail pantai, lapisan tanah dan riak air tanpa aset eksternal.
-            const coast = new THREE.Mesh(new THREE.BoxGeometry(0.25,.09,4.40),new THREE.MeshStandardMaterial({color:0xd6bf82,roughness:.94}));
-            coast.position.set(-.29,.52,0); group.add(coast);
-            const soilBand = new THREE.Mesh(new THREE.BoxGeometry(7.2,.14,4.42),new THREE.MeshStandardMaterial({color:0xb38a5e,roughness:.97}));
-            soilBand.position.set(0,-.94,0); group.add(soilBand);
-            const rippleMat=new THREE.MeshBasicMaterial({color:0x9ddde8,transparent:true,opacity:.50,depthWrite:false});
-            for(let i=0;i<12;i++){
-                const ripple=new THREE.Mesh(new THREE.TorusGeometry(.12+(i%3)*.045,.007,4,24,Math.PI*1.2),rippleMat);
-                ripple.rotation.x=-Math.PI/2; ripple.rotation.z=i*.7; ripple.scale.set(1.38,.45,1);
-                ripple.position.set(-3.25+(i%4)*.73,.568,-1.4+Math.floor(i/4)*1.24); group.add(ripple);
-            }
-            const rockMat=new THREE.MeshStandardMaterial({color:0x81917d,flatShading:true,roughness:.96});
-            const rockGeo=new THREE.DodecahedronGeometry(.16,0);
-            for(let i=0;i<10;i++){
-                const rock=new THREE.Mesh(rockGeo,rockMat);
-                rock.position.set(.1+(i%5)*.61,.52,-1.91+Math.floor(i/5)*.21);
-                rock.scale.set(.75+(i%3)*.35,.45+(i%2)*.4,.65);rock.rotation.y=i*1.7;group.add(rock);
-            }
-
-            // 4. Sungai Mengalir dari Gunung menuju Laut
-            const riverCurve = new THREE.CatmullRomCurve3([
-                new THREE.Vector3(1.85, 1.6, -0.15),
-                new THREE.Vector3(1.3, 0.62, 0.35),
-                new THREE.Vector3(0.5, 0.52, 0.55),
-                new THREE.Vector3(-0.35, 0.48, 0.45)
-            ]);
-            waterRefs.riverCurve = riverCurve;
-            const riverMesh = new THREE.Mesh(
-                new THREE.TubeGeometry(riverCurve, 28, 0.16, 10, false),
-                new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.2 })
-            );
-            registerClickable(riverMesh, 'siklusair', 'infiltrasi');
-            group.add(riverMesh);
-
-            // 4b. Aliran Air Tanah Bercahaya (Infiltrasi / Akuifer di penampang depan tanah)
-            const groundwaterCurve = new THREE.CatmullRomCurve3([
-                new THREE.Vector3(2.85, -0.15, 2.23),
-                new THREE.Vector3(1.85, -0.46, 2.23),
-                new THREE.Vector3(0.75, -0.58, 2.23),
-                new THREE.Vector3(-0.28, -0.52, 2.23)
-            ]);
-            waterRefs.groundwaterCurve = groundwaterCurve;
-
-            const aquiferMesh = new THREE.Mesh(
-                new THREE.TubeGeometry(groundwaterCurve, 32, 0.14, 10, false),
-                new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.78 })
-            );
-            registerClickable(aquiferMesh, 'siklusair', 'infiltrasi');
-            group.add(aquiferMesh);
-
-            // Aura lembut di sekeliling jalur air tanah agar jelas terlihat di proyektor
-            const aquiferGlow = new THREE.Mesh(
-                new THREE.TubeGeometry(groundwaterCurve, 32, 0.24, 10, false),
-                new THREE.MeshBasicMaterial({ color: 0x06b6d4, transparent: true, opacity: 0.26, depthWrite: false })
-            );
-            group.add(aquiferGlow);
-
-            // 5. Pepohonan 3D Rimbun & Semak di Bukit (Sumber Transpirasi)
-            const trunkMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.85 });
-            const foliageDarkMat = new THREE.MeshStandardMaterial({ color: 0x15803d, flatShading: true });
-            const foliageBrightMat = new THREE.MeshStandardMaterial({ color: 0x10b981, flatShading: true });
-            const treeSpecs = [
-                { x: 0.85, y: 0.78, z: 1.25, s: 1.12, type: 'pine' },
-                { x: 1.55, y: 0.82, z: 1.05, s: 1.25, type: 'broad' },
-                { x: 2.15, y: 0.62, z: 1.45, s: 1.05, type: 'pine' },
-                { x: 1.2,  y: 0.72, z: 1.68, s: 0.95, type: 'broad' },
-                { x: 2.85, y: 0.5,  z: 1.05, s: 1.1,  type: 'pine' },
-                { x: 0.35, y: 0.5,  z: -0.45, s: 0.95, type: 'pine' }
-            ];
-            treeSpecs.forEach(t => {
-                const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.065 * t.s, 0.095 * t.s, 0.42 * t.s, 7), trunkMat);
-                trunk.position.set(t.x, t.y + 0.18 * t.s, t.z);
-                registerClickable(trunk, 'siklusair', 'transpirasi');
-                group.add(trunk);
-
-                if (t.type === 'pine') {
-                    const tier1 = new THREE.Mesh(new THREE.ConeGeometry(0.34 * t.s, 0.62 * t.s, 7), foliageDarkMat);
-                    tier1.position.set(t.x, t.y + 0.56 * t.s, t.z);
-                    const tier2 = new THREE.Mesh(new THREE.ConeGeometry(0.25 * t.s, 0.52 * t.s, 7), foliageBrightMat);
-                    tier2.position.set(t.x, t.y + 0.92 * t.s, t.z);
-                    registerClickable(tier1, 'siklusair', 'transpirasi');
-                    registerClickable(tier2, 'siklusair', 'transpirasi');
-                    group.add(tier1, tier2);
-                } else {
-                    const crown1 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.32 * t.s, 0), foliageBrightMat);
-                    crown1.position.set(t.x, t.y + 0.65 * t.s, t.z);
-                    const crown2 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.22 * t.s, 0), foliageDarkMat);
-                    crown2.position.set(t.x + 0.18 * t.s, t.y + 0.55 * t.s, t.z + 0.1 * t.s);
-                    registerClickable(crown1, 'siklusair', 'transpirasi');
-                    registerClickable(crown2, 'siklusair', 'transpirasi');
-                    group.add(crown1, crown2);
-                }
-            });
-
-            // 6. Matahari Bersinar di Langit Kiri Atas
-            const sunGroup = new THREE.Group();
-            sunGroup.position.set(-2.95, 3.85, -0.8);
-            const sunMat = new THREE.MeshBasicMaterial({ color: 0xfde047 });
-            const sunCore = new THREE.Mesh(new THREE.SphereGeometry(0.62, 24, 24), sunMat);
-            registerClickable(sunCore, 'siklusair', 'evaporasi');
-            sunGroup.add(sunCore);
-
-            const sunRays = new THREE.Group();
-            const rayGeo = new THREE.ConeGeometry(0.11, 0.38, 8);
-            for (let i = 0; i < 10; i++) {
-                const a = (i / 10) * Math.PI * 2;
-                const ray = new THREE.Mesh(rayGeo, new THREE.MeshBasicMaterial({ color: 0xf59e0b }));
-                ray.position.set(Math.cos(a) * 0.88, Math.sin(a) * 0.88, 0);
-                ray.rotation.z = a - Math.PI / 2;
-                sunRays.add(ray);
-            }
-            sunGroup.add(sunRays);
-            waterRefs.sunRays = sunRays;
-            group.add(sunGroup);
-
-            // 7. Awan Putih (Kondensasi) & Awan Mendung Gelap (Presipitasi)
-            const makeCloud = (pos, mat, itemId) => {
-                const c = new THREE.Group();
-                c.position.set(...pos);
-                const puffs = [[0, 0, 0, 0.58], [-0.52, -0.08, 0.1, 0.44], [0.54, -0.06, -0.05, 0.46], [0.18, 0.22, 0.15, 0.42]];
-                puffs.forEach(([px, py, pz, r]) => {
-                    const m = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 16), mat);
-                    m.position.set(px, py, pz);
-                    registerClickable(m, 'siklusair', itemId);
-                    c.add(m);
-                });
-                return c;
+            // Pulau berbentuk organik: penampang tanah berlapis, laguna, hutan dan lembah sungai.
+            const outerX=4.14,outerZ=2.52;
+            const ellipsoidLayer=(top,bottom,h,y,color)=>{
+                const m=mesh(new THREE.CylinderGeometry(top,bottom,h,64,1),mat(color),0,y,0,'infiltrasi');
+                m.scale.z=outerZ/outerX;return m;
             };
-
-            const whiteCloudMat = new THREE.MeshStandardMaterial({ color: 0xe4edf1, roughness: 0.82 });
-            const darkCloudMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.6 });
-            waterRefs.darkCloudMat = darkCloudMat;
-
-            waterRefs.lightCloud=makeCloud([-0.45, 3.75, -0.2], whiteCloudMat, 'kondensasi');
-            waterRefs.rainCloud=makeCloud([1.95, 3.65, -0.4], darkCloudMat, 'presipitasi');
-            group.add(waterRefs.lightCloud, waterRefs.rainCloud);
-
-            // 8. PARTIKEL ANIMASI SIKLUS AIR
-            // 8a. Uap Air biru-putih naik dari laut (Evaporasi)
-            const vaporGeo = new THREE.SphereGeometry(0.085, 10, 10);
-            const vaporMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.85 });
-            for (let i = 0; i < 16; i++) {
-                const p = new THREE.Mesh(vaporGeo, vaporMat);
-                p.userData = {
-                    baseX: -2.9 + (i % 4) * 0.65,
-                    baseZ: -1.0 + Math.floor(i / 4) * 0.65,
-                    offset: i / 16
-                };
-                group.add(p);
-                waterRefs.vaporParticles.push(p);
+            ellipsoidLayer(3.68,3.39,.22,-1.14,0x344b50);
+            ellipsoidLayer(3.98,3.68,.36,-.85,0x665849);
+            ellipsoidLayer(4.08,3.98,.29,-.525,0xb18c59);
+            ellipsoidLayer(4.14,4.08,.25,-.255,0x886549);
+            ellipsoidLayer(4.17,4.14,.24,-.01,0xdec18b);
+            const rim=mesh(new THREE.CylinderGeometry(4.14,4.17,.11,64),mat(0x38a8b2,{roughness:.34,metalness:.03}),0,.165,0,'evaporasi');rim.scale.z=outerZ/outerX;
+            // Surface laut bergradasi dengan riak kecil yang bergerak.
+            const verts=[],colors=[],indices=[],waves=[];
+            const seaRings=14,seaSeg=64;
+            for(let j=0;j<=seaRings;j++){
+                const t=j/seaRings;
+                for(let i=0;i<=seaSeg;i++){
+                    const a=i/seaSeg*TAU,x=Math.cos(a)*outerX*t,z=Math.sin(a)*outerZ*t;
+                    verts.push(x,.235,z);waves.push([x,z]);
+                    const coast=THREE.MathUtils.clamp((x+1.5)/2,0,1),edge=THREE.MathUtils.clamp((t-.68)/.32,0,1);
+                    const c=C(0x0879b7).lerp(C(0x1cc4c1),Math.max(.18*coast,edge*.78));
+                    c.multiplyScalar(.94+.06*Math.cos(x*2.8+z*1.4));colors.push(c.r,c.g,c.b);
+                    if(j<seaRings&&i<seaSeg){const k=j*(seaSeg+1)+i;indices.push(k,k+1,k+seaSeg+1,k+1,k+seaSeg+2,k+seaSeg+1);}
+                }
             }
-
-            // 8b. Partikel Uap Hijau Muda naik dari pepohonan di bukit (Transpirasi)
-            const transpGeo = new THREE.SphereGeometry(0.08, 10, 10);
-            const transpMat = new THREE.MeshBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.88 });
-            for (let i = 0; i < 12; i++) {
-                const tSrc = treeSpecs[i % 5];
-                const tp = new THREE.Mesh(transpGeo, transpMat);
-                tp.userData = {
-                    baseX: tSrc.x + ((i % 3) - 1) * 0.16,
-                    baseY: tSrc.y + 0.85,
-                    baseZ: tSrc.z + (i % 2 === 0 ? 0.1 : -0.1),
-                    offset: i / 12
-                };
-                group.add(tp);
-                waterRefs.transpirationParticles.push(tp);
+            const seaGeo=new THREE.BufferGeometry();
+            seaGeo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));seaGeo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));seaGeo.setIndex(indices);seaGeo.computeVertexNormals();
+            const sea=mesh(seaGeo,mat(0xffffff,{vertexColors:true,side:THREE.DoubleSide,roughness:.32,metalness:.06}),0,.01,0,'evaporasi');
+            waterRefs.oceanMesh=sea;waterRefs.seaWaves=waves;waterRefs.seaGeo=seaGeo;
+            // Kontur yang benar-benar 3D, bukan gunung kerucut: bentuk lembah, punggungan dan pantai.
+            const landCX=1.30,landCZ=-.06,landRX=2.29,landRZ=2.22;
+            const boundary=a=>1+.052*Math.sin(a*3+.6)+.035*Math.cos(a*6);
+            const rNorm=(x,z)=>Math.hypot((x-landCX)/landRX,(z-landCZ)/landRZ)/boundary(Math.atan2((z-landCZ)/landRZ,(x-landCX)/landRX));
+            const terrainHeight=(x,z)=>{
+                const r=rNorm(x,z);if(r>=1)return .24;
+                const edge=THREE.MathUtils.smoothstep(1-r,0,.22);
+                const g=(cx,cz,sx,sz,h)=>h*Math.exp(-((x-cx)**2/sx**2+(z-cz)**2/sz**2));
+                const main=g(1.95,-1.03,1.04,.78,2.44);
+                const ridge=g(.55,-1.12,.76,.69,1.76);
+                const hill=g(2.06,.56,.88,.79,.69)+g(.35,.74,.72,.75,.32);
+                const detail=.09*Math.sin(x*6.1+z*1.4)*Math.cos(z*6.9-x*1.4);
+                return .26+edge*(.32+Math.max(main,ridge)+hill+detail);
+            };
+            const landV=[],landC=[],landI=[],rings=22,seg=64;
+            for(let j=0;j<=rings;j++){
+                const t=j/rings;
+                for(let i=0;i<=seg;i++){
+                    const a=i/seg*TAU,b=boundary(a),x=landCX+Math.cos(a)*landRX*t*b,z=landCZ+Math.sin(a)*landRZ*t*b,y=terrainHeight(x,z);
+                    landV.push(x,y,z);
+                    const sand=C(0xe7bb6f),grass=C(0x50b23d),pine=C(0x217846),stone=C(0x69796e),peak=C(0x89958a);
+                    let c;
+                    if(y<.47)c=sand.lerp(grass,THREE.MathUtils.smoothstep(y,.27,.47));
+                    else if(y<1.28)c=grass.lerp(pine,THREE.MathUtils.smoothstep(y,.52,1.28)*.68);
+                    else if(y<2.05)c=pine.lerp(stone,THREE.MathUtils.smoothstep(y,1.28,2.05));
+                    else c=stone.lerp(peak,THREE.MathUtils.smoothstep(y,2.05,3.1)*.8);
+                    c.multiplyScalar(.85+.16*(.5+.5*Math.sin(x*7.6+z*8.7)));landC.push(c.r,c.g,c.b);
+                    if(j<rings&&i<seg){const k=j*(seg+1)+i;landI.push(k,k+1,k+seg+1,k+1,k+seg+2,k+seg+1);}
+                }
             }
-
-            // 8c. Tetesan Hujan turun dari awan mendung ke gunung (Presipitasi)
-            const rainGeo = new THREE.CylinderGeometry(0.025, 0.025, 0.28, 6);
-            const rainMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
-            for (let i = 0; i < 24; i++) {
-                const drop = new THREE.Mesh(rainGeo, rainMat);
-                drop.userData = {
-                    baseX: 1.2 + (i % 6) * 0.3,
-                    baseZ: -1.1 + Math.floor(i / 6) * 0.45,
-                    offset: Math.random()
-                };
-                group.add(drop);
-                waterRefs.rainParticles.push(drop);
+            const terrain=new THREE.BufferGeometry();terrain.setAttribute('position',new THREE.Float32BufferAttribute(landV,3));terrain.setAttribute('color',new THREE.Float32BufferAttribute(landC,3));terrain.setIndex(landI);terrain.computeVertexNormals();
+            mesh(terrain,mat(0xffffff,{vertexColors:true,side:THREE.DoubleSide,roughness:1}),0,0,0,'infiltrasi');
+            waterRefs.terrainHeight=terrainHeight;
+            // Sungai berbentuk pita yang mengalir mengikuti tinggi kontur.
+            const riverXZ=[[1.95,-1.02],[2.02,-.72],[1.50,-.42],[1.48,-.12],[.97,.26],[.89,.72],[.02,.85],[-.51,.53],[-1.12,.33],[-1.72,.14]];
+            const riverCurve=new THREE.CatmullRomCurve3(riverXZ.map(([x,z])=>new THREE.Vector3(x,Math.max(.30,terrainHeight(x,z)+.06),z)));
+            waterRefs.riverCurve=riverCurve;
+            function riverRibbon(width,offset,color){
+                const v=[],idx=[],N=100;
+                for(let i=0;i<=N;i++){
+                    const t=i/N,point=riverCurve.getPoint(t),tangent=riverCurve.getTangent(t),n=Math.hypot(tangent.x,tangent.z)||1,w=width*(.60+.52*t);
+                    for(const side of [-1,1]){
+                        const x=point.x-side*tangent.z/n*w,z=point.z+side*tangent.x/n*w;
+                        v.push(x,Math.max(point.y,terrainHeight(x,z)+.035)+offset,z);
+                    }
+                    if(i<N){const k=i*2;idx.push(k,k+2,k+1,k+1,k+2,k+3);}
+                }
+                const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setIndex(idx);g.computeVertexNormals();
+                return mesh(g,mat(color,{side:THREE.DoubleSide,roughness:.31,emissive:color,emissiveIntensity:.08}),0,0,0,'infiltrasi');
             }
-
-            // 8d. Aliran Air di Sungai menuju Laut
-            const flowGeo = new THREE.SphereGeometry(0.09, 10, 10);
-            const flowMat = new THREE.MeshBasicMaterial({ color: 0x7dd3fc });
-            for (let i = 0; i < 10; i++) {
-                const f = new THREE.Mesh(flowGeo, flowMat);
-                f.userData = { offset: i / 10 };
-                group.add(f);
-                waterRefs.flowParticles.push(f);
+            riverRibbon(.24,-.015,0x335d57);riverRibbon(.17,.012,0x29afcb);riverRibbon(.045,.028,0xb0f3fa);
+            // Riak laguna, busa tepi pantai dan percikan hujan.
+            const rippleMat=new THREE.MeshBasicMaterial({color:0xd6fffd,transparent:true,opacity:.64,depthWrite:false,side:THREE.DoubleSide});
+            const rippleGeo=new THREE.RingGeometry(.10,.118,32,1,0,Math.PI*1.45);
+            waterRefs.ripples=[];
+            for(let i=0;i<23;i++){
+                const x=-3.55+rand()*2.10,z=-1.35+rand()*2.7;
+                if((x/outerX)**2+(z/outerZ)**2>.94)continue;
+                const rp=mesh(rippleGeo,rippleMat,x,.265,z);rp.rotation.x=-Math.PI/2;
+                rp.rotation.z=rand()*TAU;rp.scale.set(1.25,.55,1);rp.userData={phase:rand(),scale:.65+rand()*.7};waterRefs.ripples.push(rp);
             }
-
-            // 8e. Partikel Air Tanah Bercahaya (Infiltrasi) mengalir di bawah tanah menuju laut
-            const gwGeo = new THREE.SphereGeometry(0.095, 10, 10);
-            const gwMat = new THREE.MeshBasicMaterial({ color: 0xa5f3fc });
-            for (let i = 0; i < 10; i++) {
-                const g = new THREE.Mesh(gwGeo, gwMat);
-                g.userData = { offset: i / 10 };
-                group.add(g);
-                waterRefs.groundwaterParticles.push(g);
-            }
-
-            // 8f. Tetesan resapan vertikal dari permukaan tanah masuk ke jalur air tanah
-            const seepGeo = new THREE.SphereGeometry(0.055, 8, 8);
-            const seepMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.9 });
-            const seepXs = [2.45, 1.9, 1.35, 0.85, 0.35];
-            seepXs.forEach((sx, idx) => {
-                const sp = new THREE.Mesh(seepGeo, seepMat);
-                sp.userData = { baseX: sx, offset: idx / seepXs.length };
-                group.add(sp);
-                waterRefs.seepageParticles.push(sp);
+            // Aquifer diletakkan pada penampang depan pulau, bukan di permukaan.
+            const frontZ=x=>outerZ*Math.sqrt(Math.max(.08,1-(x/4.04)**2))+.025;
+            const aquiferPoints=[2.95,2.25,1.40,.48,-.45,-1.22].map((x,i)=>new THREE.Vector3(x,-.44+.12*Math.sin(i*.77),frontZ(x)));
+            waterRefs.groundwaterCurve=new THREE.CatmullRomCurve3(aquiferPoints);
+            mesh(new THREE.TubeGeometry(waterRefs.groundwaterCurve,48,.14,12,false),mat(0x165f73),0,0,0,'infiltrasi');
+            mesh(new THREE.TubeGeometry(waterRefs.groundwaterCurve,48,.074,12,false),new THREE.MeshBasicMaterial({color:0x68e8ed,transparent:true,opacity:.92}),0,0,0,'infiltrasi');
+            mesh(new THREE.TubeGeometry(waterRefs.groundwaterCurve,48,.20,10,false),new THREE.MeshBasicMaterial({color:0x56d9e8,transparent:true,opacity:.10,depthWrite:false}),0,0,0);
+            // Pohon dengan mahkota tiga dimensi, palem, batu dan bunga: seluruh hutan bisa dieksplorasi.
+            const trunkMat=mat(0x81502f),leafMats=[mat(0x23854b),mat(0x64b42c),mat(0x287c49),mat(0x8abc35)];
+            const trunkGeo=new THREE.CylinderGeometry(.044,.067,.44,9);
+            const crownGeo=new THREE.IcosahedronGeometry(.28,2),coniferGeo=new THREE.ConeGeometry(.27,.70,10);
+            const treeSpecs=[];
+            const trees=[[.28,.12],[.1,.92],[.48,1.23],[.85,1.49],[1.4,1.48],[1.8,1.52],[2.35,1.22],[2.65,.9],[2.92,.42],[3.2,-.02],[2.85,-.36],[2.94,-.83],[.0,-.55],[.25,-.82],[-.05,-.27],[.60,.47],[1.80,.47],[2.48,.65],[1.15,1.12],[2.54,-.08],[.43,1.62]];
+            trees.forEach(([x,z],i)=>{
+                const y=terrainHeight(x,z),scale=.68+rand()*.55;
+                if(y<.48||y>1.74)return;
+                const trunk=mesh(trunkGeo,trunkMat,x,y+.22*scale,z,'transpirasi');trunk.scale.setScalar(scale);
+                if(i%4===0){
+                    const lower=mesh(coniferGeo,leafMats[i%4],x,y+.54*scale,z,'transpirasi');lower.scale.setScalar(scale);
+                    const upper=mesh(coniferGeo,leafMats[(i+1)%4],x,y+.82*scale,z,'transpirasi');upper.scale.setScalar(scale*.74);
+                }else{
+                    const main=mesh(crownGeo,leafMats[i%4],x,y+.58*scale,z,'transpirasi');main.scale.set(scale*1.08,scale*1.24,scale*.96);
+                    const second=mesh(crownGeo,leafMats[(i+1)%4],x+.15*scale,y+.50*scale,z+.09*scale,'transpirasi');second.scale.setScalar(scale*.70);
+                }
+                treeSpecs.push({x,y,z,s:scale});
             });
-
-            group.visible = false;
-            moduleGroups.siklusair = group;
-            scene.add(group);
+            const rockMats=[mat(0x869587),mat(0x9eac9f),mat(0x637f6e)];
+            const rockGeo=new THREE.DodecahedronGeometry(.13,1);
+            for(let i=0;i<22;i++){
+                const x=-.2+rand()*3.6,z=-1.7+rand()*3.4,y=terrainHeight(x,z);if(y<.46)continue;
+                const rock=mesh(rockGeo,rockMats[i%3],x,y+.035,z);
+                rock.scale.set(.7+rand()*.75,.4+rand()*.95,.65+rand()*.5);rock.rotation.y=rand()*TAU;
+            }
+            // Delapan puluh titik rumput/bunga di permukaan dengan instancing.
+            const flowerGeo=new THREE.IcosahedronGeometry(.055,0),flowerMat=mat(0xffffff,{vertexColors:false});
+            const flowers=new THREE.InstancedMesh(flowerGeo,flowerMat,75),dummy=new THREE.Object3D(),flowerColors=[0xf8db68,0xef8a63,0xe6f0ad,0xbce083];
+            let flowerCount=0;
+            for(let i=0;i<240&&flowerCount<75;i++){
+                const x=-.45+rand()*3.9,z=-1.54+rand()*3.55,y=terrainHeight(x,z);if(y<.53||y>1.1)continue;
+                dummy.position.set(x,y+.04,z);dummy.scale.set(.8+rand()*.8,.8+rand()*.6,.9+rand()*.5);dummy.updateMatrix();flowers.setMatrixAt(flowerCount,dummy.matrix);flowers.setColorAt(flowerCount,C(flowerColors[flowerCount%4]));flowerCount++;
+            }
+            flowers.count=flowerCount;group.add(flowers);
+            // Matahari berwarna emas dengan korona transparan.
+            const sunGroup=new THREE.Group();sunGroup.position.set(-2.80,3.78,-.75);group.add(sunGroup);
+            const sunCore=new THREE.Mesh(new THREE.SphereGeometry(.55,32,24),mat(0xffce4b,{roughness:.55,emissive:0xf39321,emissiveIntensity:.63}));
+            sunGroup.add(sunCore);registerClickable(sunCore,'siklusair','evaporasi');
+            const halo=new THREE.Mesh(new THREE.RingGeometry(.69,.83,48),new THREE.MeshBasicMaterial({color:0xffdf6e,transparent:true,opacity:.37,side:THREE.DoubleSide,depthWrite:false}));sunGroup.add(halo);
+            const sunRays=new THREE.Group(),rayGeo=new THREE.ConeGeometry(.07,.29,8),rayMat=new THREE.MeshBasicMaterial({color:0xf2c24b});
+            for(let i=0;i<12;i++){const a=i/12*TAU,ray=new THREE.Mesh(rayGeo,rayMat);ray.position.set(Math.cos(a)*.91,Math.sin(a)*.91,0);ray.rotation.z=a-Math.PI/2;sunRays.add(ray);}
+            sunGroup.add(sunRays);waterRefs.sunRays=sunRays;
+            // Awan dengan kelompok volume yang lebih bulat dan berlapis.
+            const cloudSphere=new THREE.SphereGeometry(1,22,16);
+            function makeCloud(pos,material,key){
+                const c=new THREE.Group();c.position.set(...pos);
+                const parts=[[-.72,-.05,.1,.48,.34,.42],[-.25,.08,.02,.61,.51,.48],[.27,.17,.05,.62,.53,.51],[.77,-.04,.05,.46,.35,.45],[.05,-.20,.20,.94,.23,.44],[-.10,.44,-.12,.44,.40,.37],[.48,.05,-.23,.42,.36,.43]];
+                parts.forEach(([x,y,z,sx,sy,sz])=>{const m=new THREE.Mesh(cloudSphere,material);m.position.set(x,y,z);m.scale.set(sx,sy,sz);c.add(m);registerClickable(m,'siklusair',key);});
+                group.add(c);return c;
+            }
+            waterRefs.lightCloud=makeCloud([-.53,3.65,-.35],mat(0xe6f2f3,{roughness:.91}),'kondensasi');
+            waterRefs.darkCloudMat=mat(0x526e85,{roughness:.84});
+            waterRefs.rainCloud=makeCloud([2.10,3.69,-.35],waterRefs.darkCloudMat,'presipitasi');
+            // Partikel visual: uap, rintik, resapan dan arus. Jumlahnya dikendalikan oleh model siklus air.
+            const puffGeo=new THREE.SphereGeometry(.082,11,8),vaporMat=new THREE.MeshBasicMaterial({color:0xe9fbff,transparent:true,opacity:.82,depthWrite:false});
+            for(let i=0;i<27;i++){
+                const p=mesh(puffGeo,vaporMat,0,0,0);
+                p.userData={baseX:-3.1+(i%5)*.42,baseZ:-1.06+Math.floor(i/5)*.39,offset:i/27};waterRefs.vaporParticles.push(p);
+            }
+            const transpMat=new THREE.MeshBasicMaterial({color:0x93f0be,transparent:true,opacity:.9,depthWrite:false});
+            for(let i=0;i<21;i++){
+                const t=treeSpecs[i%treeSpecs.length],p=mesh(puffGeo,transpMat,0,0,0);
+                p.userData={baseX:t.x,baseY:t.y+.71*t.s,baseZ:t.z,offset:i/21};waterRefs.transpirationParticles.push(p);
+            }
+            const rainGeo=new THREE.CylinderGeometry(.019,.025,.26,6),rainMat=new THREE.MeshBasicMaterial({color:0x64d8ff,transparent:true,opacity:.94});
+            waterRefs.splashes=[];
+            const splashGeo=new THREE.RingGeometry(.044,.056,16),splashMat=new THREE.MeshBasicMaterial({color:0xc5fbff,transparent:true,opacity:.7,side:THREE.DoubleSide,depthWrite:false});
+            for(let i=0;i<48;i++){
+                const x=1.15+rand()*1.9,z=-1.25+rand()*1.9,y=Math.max(.29,terrainHeight(x,z)+.04);
+                const p=mesh(rainGeo,rainMat,x,3.35,z);p.userData={baseX:x,baseZ:z,baseY:y,offset:rand()};waterRefs.rainParticles.push(p);
+                if(i%4===0){const r=mesh(splashGeo,splashMat,x,y+.020,z);r.rotation.x=-Math.PI/2;r.userData={offset:rand()};waterRefs.splashes.push(r);}
+            }
+            const flowGeo=new THREE.SphereGeometry(.055,10,8),flowMat=new THREE.MeshBasicMaterial({color:0xc9f6ff});
+            for(let i=0;i<15;i++){const f=mesh(flowGeo,flowMat,0,0,0);f.userData={offset:i/15};waterRefs.flowParticles.push(f);}
+            for(let i=0;i<11;i++){const g=mesh(flowGeo,new THREE.MeshBasicMaterial({color:0xc7ffff}),0,0,0);g.userData={offset:i/11};waterRefs.groundwaterParticles.push(g);}
+            for(let i=0;i<8;i++){const x=.15+i*.34,p=mesh(flowGeo,rainMat,0,0,0);p.userData={baseX:x,baseZ:frontZ(x),offset:i/8};waterRefs.seepageParticles.push(p);}
+            // Bayangan lembut melalui tekstur kanvas untuk memberi kesan diorama yang mengambang.
+            const shadowCanvas=document.createElement('canvas');shadowCanvas.width=shadowCanvas.height=128;
+            const ctx=shadowCanvas.getContext('2d'),gradient=ctx.createRadialGradient(64,64,4,64,64,62);
+            gradient.addColorStop(0,'rgba(25,74,85,.32)');gradient.addColorStop(1,'rgba(25,74,85,0)');ctx.fillStyle=gradient;ctx.fillRect(0,0,128,128);
+            const shadow=mesh(new THREE.PlaneGeometry(9.7,6.4),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(shadowCanvas),transparent:true,depthWrite:false}),0,-1.30,0);
+            shadow.rotation.x=-Math.PI/2;
+            group.visible=false;moduleGroups.siklusair=group;scene.add(group);
         }
 
         /**
@@ -1963,9 +1986,10 @@
             document.body.classList.toggle('theme-sky', !isSpace);
             starField.visible = isSpace;
             spacePointLight.visible = isSpace;
-            hemiLight.intensity = isSpace ? 0.65 : 1.05;
-            dirLight.intensity = isSpace ? 0.85 : (key==='siklusair'?1.35:1.05);
-            renderer.toneMappingExposure=key==='siklusair'?0.94:1.08;
+            hemiLight.intensity = isSpace ? 0.65 : (key==='siklusair'?.62:1.05);
+            dirLight.intensity = isSpace ? 0.85 : (key==='siklusair'?1.60:1.05);
+            renderer.toneMappingExposure=key==='siklusair'?0.91:1.08;
+            renderer.outputEncoding=key==='siklusair'?THREE.sRGBEncoding:THREE.LinearEncoding;
 
             const subtitle = document.getElementById('brand-subtitle');
             subtitle.classList.toggle('text-sky-400', isSpace);
@@ -2017,6 +2041,10 @@
                     e.stopPropagation();
                     handleItemInteract(item.id);
                 });
+                if(currentModuleKey==='siklusair'){
+                    pin.setAttribute('role','button');pin.setAttribute('aria-label',item.name);pin.tabIndex=0;
+                    pin.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();handleItemInteract(item.id);}});
+                }
                 layer.appendChild(pin);
                 pinElements[item.id] = pin;
             });
@@ -2044,6 +2072,7 @@
             // Gerakkan kamera halus menyorot objek terpilih
             const targetPos = getDynamicItemWorldPos(item);
             const camOffset = item.camOffset ? item.camOffset.clone() : new THREE.Vector3(2.8, 2.2, 4.6);
+            if(currentModuleKey==='siklusair'&&w2Active&&w2State.mode==='student'){camOffset.multiplyScalar(Math.max(1.15,1.08/camera.aspect));}
 
             cameraAnim.startPos.copy(camera.position);
             cameraAnim.startTarget.copy(controls.target);
@@ -2082,7 +2111,7 @@
             cameraAnim.startTarget.copy(controls.target);
             cameraAnim.endPos.copy(def.pos);
             if (currentModuleKey==='siklusair' && w2Active) {
-                const target=def.target, factor=Math.max(1,1.27/camera.aspect);
+                const target=def.target, factor=Math.max(.86,1.08/camera.aspect);
                 cameraAnim.endPos.sub(target).multiplyScalar(factor).add(target);
             }
             cameraAnim.endTarget.copy(def.target);
@@ -2467,8 +2496,15 @@
                 phases.vapor+=dt*(.12+evap*.45);phases.transp+=dt*(.10+evap*.42);
                 phases.rain+=dt*(.55+rain*.35);phases.flow+=dt*(.12+rain*.34);
                 phases.ground+=dt*(.07+rain*.23);phases.seep+=dt*(.10+rain*.42);
-                if (waterRefs.sunRays) waterRefs.sunRays.rotation.z += dt*.55*w2State.heat/100;
-                if(waterRefs.darkCloudMat)waterRefs.darkCloudMat.color.setRGB(.48-rain*.29,.55-rain*.29,.61-rain*.29);
+                if (waterRefs.sunRays) waterRefs.sunRays.rotation.z += dt*.18*w2State.heat/100;
+                if(waterRefs.seaGeo){
+                    const pos=waterRefs.seaGeo.attributes.position,t=phases.flow*7;
+                    for(let i=0;i<pos.count;i++){const [x,z]=waterRefs.seaWaves[i];pos.setY(i,.235+.012*Math.sin(x*2.9+z*4.3+t)+.007*Math.cos(z*6-t*1.3));}
+                    pos.needsUpdate=true;
+                }
+                waterRefs.ripples?.forEach(rp=>{const wave=(phases.flow*.48+rp.userData.phase)%1,r=rp.userData.scale*(.65+wave*.8);rp.scale.set(r*1.36,r*.57,1);rp.position.y=.267+.006*Math.sin(wave*6.28);});
+                waterRefs.splashes?.forEach(s=>{const t=(phases.rain+s.userData.offset)%1;s.visible=rain>.08;s.scale.setScalar(.6+t*2.1);});
+                if(waterRefs.darkCloudMat)waterRefs.darkCloudMat.color.setRGB(.48-rain*.29,.55-rain*.29,.61-rain*.29).convertSRGBToLinear();
                 if(waterRefs.lightCloud)waterRefs.lightCloud.scale.setScalar(.85+model.cloud*.24);
                 if(waterRefs.rainCloud)waterRefs.rainCloud.scale.setScalar(.80+model.cloud*.31);
                 w2State.lastUpdate+=dt;if(w2State.lastUpdate>=.20){w2State.lastUpdate=0;renderWaterStatus();}
@@ -2479,7 +2515,7 @@
                     const t = (phases.vapor + p.userData.offset) % 1;
                     p.position.set(
                         p.userData.baseX + t * 1.15 + Math.sin(animTime * 3 + p.userData.offset * 10) * 0.12,
-                        0.65 + t * 2.9,
+                        .29 + t * 3.12,
                         p.userData.baseZ
                     );
                     const s = Math.sin(t * Math.PI);
@@ -2505,7 +2541,7 @@
                     const t = (phases.rain + drop.userData.offset) % 1;
                     drop.position.set(
                         drop.userData.baseX,
-                        3.35 - t * 2.25,
+                        3.35 - t * Math.max(.16,3.35-drop.userData.baseY),
                         drop.userData.baseZ
                     );
                 });
@@ -2514,7 +2550,7 @@
                 waterRefs.flowParticles.forEach(f => {
                     const t = (phases.flow + f.userData.offset) % 1;
                     f.position.copy(waterRefs.riverCurve.getPoint(t));
-                    f.position.y += 0.12;
+                    f.position.y += 0.065;
                 });
 
                 // Aliran air tanah bercahaya (Infiltrasi) di bawah tanah kembali ke laut
@@ -2532,7 +2568,7 @@
                 waterRefs.seepageParticles.forEach((sp,i) => {
                     sp.visible=rain>=.025&&i<Math.ceil(rain*waterRefs.seepageParticles.length);
                     const t = (phases.seep + sp.userData.offset) % 1;
-                    sp.position.set(sp.userData.baseX, 0.32 - t * 0.82, 2.23);
+                    sp.position.set(sp.userData.baseX, 0.14 - t * 0.67, sp.userData.baseZ);
                     const s = Math.sin(t * Math.PI);
                     sp.scale.set(s, s, s);
                 });
