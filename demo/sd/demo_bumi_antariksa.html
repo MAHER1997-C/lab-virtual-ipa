@@ -421,29 +421,70 @@
         .game-spark{position:absolute;left:50%;top:50%;font-size:23px;animation:game-spark 1.1s ease-out both}
         @keyframes loot-float{0%{opacity:0;transform:translate(-50%,-10%) scale(.65)}20%{opacity:1;transform:translate(-50%,-50%) scale(1.12)}45%{transform:translate(-50%,-55%) scale(1)}100%{opacity:0;transform:translate(-50%,-145%) scale(.9)}}
         @keyframes game-spark{0%{opacity:1;transform:translate(-50%,-50%) scale(.35)}40%{opacity:1}100%{opacity:0;transform:translate(var(--gx),var(--gy)) rotate(160deg) scale(.5)}}
-        #w2-shell[data-mode="student"][data-phase="quiz"] .w2-stage,#w2-shell[data-mode="student"][data-phase="finished"] .w2-stage{height:clamp(240px,calc(100dvh - 390px),560px);min-height:240px}
+        body.water2 #w2-shell[data-mode="student"]{display:flex;flex-direction:column;background:var(--game-sky);overflow:auto}
+        #w2-shell[data-mode="student"] .w2-top{flex:0 0 auto}
+        #w2-shell[data-mode="student"] .w2-main{flex:1 0 auto;min-height:0;width:100%;max-width:none;padding:7px;gap:6px;align-items:stretch}
+        #w2-shell[data-mode="student"] .w2-left{position:relative;flex:1 0 auto;display:flex;flex-direction:column;min-height:0}
+        #w2-shell[data-mode="student"] .w2-stage{flex:1 0 auto;height:auto;min-height:min(360px,47dvh);border-radius:18px;border:1px solid var(--game-white);box-shadow:none;background:radial-gradient(ellipse at 77% 4%,#fff1bc 0%,transparent 32%),radial-gradient(ellipse at 12% 92%,#75d9d8 0%,transparent 55%),linear-gradient(168deg,#65bce9 0%,#c8eef3 50%,#91d9c6 100%)}
+        #w2-shell[data-mode="student"] .w2-stage-legend{display:none}
+        #w2-shell[data-mode="student"] .w2-toolbar{position:absolute;z-index:15;bottom:8px;left:8px;right:8px;margin:0;padding:6px 9px;gap:8px;border-radius:14px;border:1px solid var(--game-white);background:rgba(255,255,255,.94);box-shadow:0 3px 12px #12375525}
+        #w2-shell[data-mode="student"] .w2-heat-head label{font-size:10px}
+        #w2-shell[data-mode="student"] .w2-heat-head label .w2-long{display:none}
+        #w2-shell[data-mode="teacher"] .w2-heat-head label .w2-short{display:none}
+        #w2-shell[data-mode="student"] .w2-heat-head output{font-size:11px}
+        #w2-shell[data-mode="student"] #w2-heat{height:19px}
+        #w2-shell[data-mode="student"] .w2-toolbar .w2-tbuttons button{height:38px;width:38px;min-height:38px;padding:0;font-size:19px;border-radius:11px;box-shadow:none}
+        #w2-shell[data-mode="student"] .w2-tbuttons .w2-control-text{display:none}
+        #w2-shell[data-mode="teacher"] #w2-sound{display:none}
+        #w2-shell[data-mode="student"] #w2-sound{display:inline-flex}
+        #w2-shell[data-mode="student"] #w2-student-panel{flex:0 0 auto;min-height:0;padding:8px 10px;border-radius:14px;box-shadow:none;gap:6px}
+        #w2-shell[data-mode="student"] #w2-task-title{font-size:14px;margin:0 0 2px}
+        #w2-shell[data-mode="student"] #w2-task-text{font-size:11px}
+        #w2-shell[data-mode="student"] #w2-task .w2-task-badge{width:36px;height:36px;border-radius:10px;font-size:21px;box-shadow:none}
+        #w2-shell[data-mode="student"] #w2-feedback{font-size:12px;line-height:1.25;padding:0}
+        #w2-shell[data-mode="student"] #w2-feedback:empty{display:none}
+        #w2-shell[data-mode="student"][data-phase="finished"] #w2-feedback{display:none}
+        #w2-shell[data-mode="student"] #w2-parent-report{padding:4px 0 0}
+        #w2-shell[data-mode="student"] #w2-parent-report summary{font-size:11px;min-height:26px;display:flex;align-items:center;gap:4px} #w2-shell[data-mode="student"] #w2-parent-report summary:before{content:'▸'} #w2-shell[data-mode="student"] #w2-parent-report[open] summary:before{content:'▾'}
+        #w2-shell[data-mode="student"][data-phase="quiz"] #pins-layer,#w2-shell[data-mode="student"][data-phase="quiz"] #w2-game-collectibles{visibility:hidden}
+        #w2-shell[data-mode="student"] #w2-game-collectibles{top:64px;gap:7px}
+        #w2-shell[data-mode="student"] .game-title-chip{padding:6px 10px}
+        #w2-shell[data-mode="student"] .game-title-chip span{display:none}
+        #w2-shell[data-mode="student"] .game-mascot{width:34px;height:37px}
+        #w2-shell[data-mode="student"] .game-mascot:before,#w2-shell[data-mode="student"] .game-mascot:after{width:4px;height:6px;top:14px}
+        #w2-shell[data-mode="student"] .game-mascot:before{left:9px}
+        #w2-shell[data-mode="student"] .game-mascot:after{left:19px}
+        #w2-shell[data-mode="student"] .game-mascot i{top:23px;left:13px;width:7px}
+        #w2-shell[data-mode="student"][data-phase="finished"] .game-token{filter:none}
+        #w2-shell[data-mode="student"] .w2-graphics-note{inset:25% 6% 20%}
         @media(max-width:850px){
-          #w2-shell[data-mode="student"] .w2-main{padding:7px 8px 18px;gap:7px}
-          #w2-shell[data-mode="student"] .w2-stage{height:clamp(330px,51dvh,535px);min-height:330px;border-radius:19px}
+          #w2-shell[data-mode="student"] .w2-top{padding-left:8px;padding-right:8px}
+          #w2-shell[data-mode="student"] .w2-bar{height:44px;gap:5px}
+          #w2-shell[data-mode="student"] .w2-brand strong,#w2-shell[data-mode="student"] .w2-brand small{display:none}
+          #w2-shell[data-mode="student"] .w2-nav{padding:3px 0 5px;gap:5px}
+          #w2-shell[data-mode="student"] .w2-nav button{font-size:11px;padding:6px 10px}
+          #w2-shell[data-mode="student"] .w2-main{padding:5px 5px max(5px,env(safe-area-inset-bottom));gap:5px}
+          #w2-shell[data-mode="student"] .w2-stage{border-radius:14px;min-height:min(355px,44dvh)}
           #w2-shell[data-mode="student"] #w2-student-hud{top:9px;left:9px;right:9px;gap:5px}
           .game-mascot{width:36px;height:39px}.game-mascot:before,.game-mascot:after{width:4px;height:6px;top:15px}.game-mascot:before{left:10px}.game-mascot:after{left:20px}.game-mascot i{width:7px;left:14px;top:24px}
           .game-mascot-row{gap:5px}.game-title-chip{padding:8px 9px}.game-title-chip strong{font-size:14px}.game-title-chip span{font-size:10px}.game-loot{padding:7px 8px}.game-loot b{font-size:17px}.game-loot span{font-size:10px}
-          #w2-shell[data-mode="student"] .w2-toolbar{padding:7px 8px;gap:7px}
-          #w2-shell[data-mode="student"] #w2-student-panel{grid-template-columns:minmax(0,1fr) auto;padding:9px;gap:7px}
-          #w2-shell[data-mode="student"] #w2-task-title{font-size:15px}.w2-task-badge{flex:none}
+          #w2-shell[data-mode="student"] .w2-toolbar{padding:5px 7px;gap:6px;left:7px;right:7px;bottom:7px}
+          #w2-shell[data-mode="student"] #w2-student-panel{grid-template-columns:minmax(0,1fr) auto;padding:7px 9px;gap:4px}
+          #w2-shell[data-mode="student"] #w2-task-title{font-size:14px}.w2-task-badge{flex:none}
           #w2-shell[data-mode="student"] #w2-feedback{grid-column:1/-1;font-size:12px;padding:0}
           #w2-shell[data-mode="student"] #w2-student-panel .w2-row{grid-column:2;grid-row:1;gap:5px}
           #w2-shell[data-mode="student"] #w2-hint,#w2-shell[data-mode="student"] #w2-student-next{font-size:12px;padding:7px 9px}
           #w2-shell[data-mode="student"] #w2-answer-list .w2-answer{flex-direction:column;min-height:72px;gap:2px;padding:6px 4px}
           #w2-shell[data-mode="student"] #w2-answer-list .w2-answer span:first-child{font-size:25px}
-          #w2-game-collectibles{top:57px}
+          #w2-shell[data-mode="student"] #w2-game-collectibles{top:49px}
           .game-cards{gap:5px}.game-token{width:30px;height:32px;font-size:17px;border-radius:9px}
           #w2-shell[data-mode="student"] .w2-stage-legend{left:8px;right:8px;bottom:8px}
           #w2-shell[data-mode="student"] .pin-marker .pin-dot{width:37px;height:37px}
           #w2-shell[data-mode="student"] .pin-marker .pin-num{font-size:18px}
         }
-        @media(max-width:395px){#w2-shell[data-mode="student"] #w2-student-hud .game-title-chip span{display:none}.game-title-chip strong{font-size:13px} #w2-shell[data-mode="student"] .w2-stage{height:clamp(330px,49dvh,500px)}}
-        @media(max-width:850px){#w2-shell[data-mode="student"][data-phase="quiz"] .w2-stage,#w2-shell[data-mode="student"][data-phase="finished"] .w2-stage{height:clamp(245px,35dvh,420px);min-height:245px}}
+        @media(max-width:395px){#w2-shell[data-mode="student"] .game-title-chip strong{font-size:12px}#w2-shell[data-mode="student"] .w2-mode{padding:7px 8px}}
+        @media(max-height:500px) and (orientation:landscape){#w2-shell[data-mode="student"] .w2-stage{min-height:240px}}
+        @media(min-width:851px){#w2-shell[data-mode="student"] .w2-toolbar{left:auto;right:12px;max-width:480px;width:46%}}
         @media(prefers-reduced-motion:reduce){.game-mascot,.game-spark,.game-effect,.game-hint .pin-dot{animation:none!important}.game-effect,.game-spark{display:none}}
     </style>
 
@@ -487,8 +528,8 @@
                     <div class="w2-stage-legend"><span class="w2-indicator w2-live"><i></i><span id="w2-live-label">Simulasi berjalan</span></span><span class="w2-indicator" id="w2-weather-label">Cuaca: cerah</span></div>
                 </div>
                 <div class="w2-toolbar">
-                    <div class="w2-heat"><div class="w2-heat-head"><label for="w2-heat">Intensitas panas matahari</label><output id="w2-heat-value">100%</output></div><input type="range" id="w2-heat" min="20" max="200" step="10" value="100" oninput="setWaterHeat(this.value)"><div class="w2-heat-scale"><span>Rendah</span><span>Tinggi</span></div></div>
-                    <div class="w2-tbuttons"><button class="w2-primary" id="w2-play" onclick="toggleWaterPlaying()" type="button">Ⅱ Jeda</button><button class="w2-quiet" id="w2-map-button" type="button" onclick="resetCameraView()" title="Kembali melihat seluruh pulau">⌂ Peta</button><button class="w2-quiet" id="w2-reset-button" type="button" onclick="resetWaterLesson()">↻ Ulangi</button></div>
+                    <div class="w2-heat"><div class="w2-heat-head"><label for="w2-heat"><span class="w2-long">Intensitas panas matahari</span><span class="w2-short">Panas</span></label><output id="w2-heat-value">100%</output></div><input type="range" id="w2-heat" min="20" max="200" step="10" value="100" oninput="setWaterHeat(this.value)"><div class="w2-heat-scale"><span>Rendah</span><span>Tinggi</span></div></div>
+                    <div class="w2-tbuttons"><button class="w2-primary" id="w2-play" onclick="toggleWaterPlaying()" type="button" title="Jeda simulasi" aria-label="Jeda simulasi"><span id="w2-play-icon">Ⅱ</span><span class="w2-control-text" id="w2-play-text">Jeda</span></button><button class="w2-quiet" id="w2-map-button" type="button" onclick="resetCameraView()" title="Kembali melihat seluruh pulau" aria-label="Kembali ke peta"><span aria-hidden="true">⌂</span><span class="w2-control-text">Peta</span></button><button class="w2-quiet" id="w2-sound" type="button" onclick="window.LabVirtualShared?.toggleSfx?.()" aria-label="Efek suara" aria-pressed="true" title="Aktifkan atau matikan efek suara">🔊</button><button class="w2-quiet" id="w2-reset-button" type="button" onclick="resetWaterLesson()">↻ Ulangi</button></div>
                 </div>
             </div>
             <aside class="w2-side">
@@ -972,7 +1013,7 @@
             return {evaporation,cloud:nextCloud,rain:clamp01((nextCloud-.52)/.48)};
         }
         function waterLessonState(mode='teacher') {
-            return {mode,heat:100,cloud:.42,evaporation:.5,rain:0,stage:0,mission:0,missionDone:false,quiz:0,phase:'mission',answered:false,score:0,feedback:'',status:'',discovered:[],heatDone:false,gameHint:false,lastUpdate:0,phases:{vapor:0,transp:0,rain:0,flow:0,ground:0,seep:0}};
+            return {mode,heat:100,cloud:.42,evaporation:.5,rain:0,stage:0,mission:0,missionDone:false,quiz:0,phase:'mission',answered:false,score:0,feedback:'',status:'',discovered:[],heatDone:false,gameHint:false,focused:false,lastSoundAt:0,lastUpdate:0,phases:{vapor:0,transp:0,rain:0,flow:0,ground:0,seep:0}};
         }
         let w2State=waterLessonState(),w2ResizeObserver=null,w2Active=false;
         const w2el=id=>document.getElementById(id);
@@ -980,8 +1021,10 @@
             if(!renderer || !camera) return;
             const c=w2el('canvas-container');
             if (!c.clientWidth || !c.clientHeight) return;
+            const oldAspect=camera.aspect;
             camera.aspect=c.clientWidth/c.clientHeight;
             camera.updateProjectionMatrix();renderer.setSize(c.clientWidth,c.clientHeight);
+            if(w2Active&&w2State.mode==='student'&&controls&&Math.abs(oldAspect-camera.aspect)>.015&&!w2State.focused)resetCameraView();
         }
         function attachWaterMode(active) {
             if(active===w2Active) return;
@@ -1003,7 +1046,7 @@
         function setWaterMode(mode) {
             if(!['teacher','student'].includes(mode))return;
             w2State=waterLessonState(mode);
-            w2el('w2-game-pulse').replaceChildren();
+            w2el('w2-game-pulse').replaceChildren();w2el('w2-parent-report').open=false;
             const shell=w2el('w2-shell');shell.dataset.mode=mode;
             w2el('w2-mode-teacher').setAttribute('aria-pressed',mode==='teacher');
             w2el('w2-mode-student').setAttribute('aria-pressed',mode==='student');
@@ -1012,7 +1055,7 @@
             setWaterHeat(100);
             if(!isPlaying)toggleAnimation();
             if(!showPins)togglePins();
-            renderWaterPlaying();renderWaterStatus();
+            renderWaterPlaying();renderWaterStatus();window.LabVirtualShared?.renderSfxButton?.();
             renderTeacherWater();renderStudentWater();
             if(w2Active)syncGamePins();
             waterStageFit();resetCameraView();shell.scrollTop=0;
@@ -1026,7 +1069,7 @@
             renderWaterStatus();
         }
         function toggleWaterPlaying(){toggleAnimation();renderWaterPlaying();}
-        function renderWaterPlaying(){const graphics=!!(renderer&&controls);w2el('w2-play').disabled=!graphics;w2el('w2-heat').disabled=!graphics;w2el('w2-play').textContent=isPlaying?'Ⅱ Jeda':'▶ Mulai';w2el('w2-live-label').textContent=!graphics?'WebGL tidak tersedia':isPlaying?'Simulasi berjalan':'Simulasi dijeda';}
+        function renderWaterPlaying(){const graphics=!!(renderer&&controls);const play=w2el('w2-play');play.disabled=!graphics;w2el('w2-heat').disabled=!graphics;w2el('w2-play-icon').textContent=isPlaying?'Ⅱ':'▶';w2el('w2-play-text').textContent=isPlaying?'Jeda':'Mulai';play.setAttribute('aria-label',isPlaying?'Jeda simulasi':'Mulai simulasi');play.title=isPlaying?'Jeda simulasi':'Mulai simulasi';w2el('w2-live-label').textContent=!graphics?'WebGL tidak tersedia':isPlaying?'Simulasi berjalan':'Simulasi dijeda';}
         function renderWaterStatus() {
             const level=n=>n<.28?'Rendah':n<.68?'Sedang':'Tinggi';
             const values=[['evap',w2State.evaporation],['cloud',w2State.cloud],['rain',w2State.rain]];
@@ -1060,9 +1103,13 @@
         }
         function waterTap(item){
             if(w2State.mode==='teacher'){chooseTeacherWater(item.number-1);return;}
-            if(w2State.phase!=='mission')return;
+            if(w2State.phase==='quiz')return;
             const m=W2_MISSIONS.find(x=>x.item===item.id);if(!m)return;
-            selectItem(item);
+            selectItem(item);w2State.focused=true;
+            const sounds=window.LabVirtualShared?.SFX;
+            const effect={evaporasi:'steamWind',transpirasi:'natureChime',kondensasi:'steamWind',presipitasi:'rainShower',infiltrasi:'waterBubble'}[item.id];
+            sounds?.[effect]?.();
+            if(w2State.phase==='finished')return;
             if(!w2State.discovered.includes(item.id)){w2State.discovered.push(item.id);collectWaterMission(m);}
             else{w2State.feedback=m.icon+' '+m.ok;w2State.status='success';renderStudentWater();}
         }
@@ -1075,9 +1122,9 @@
             if(w2State.phase==='mission'&&totalWaterCollected()===W2_MISSIONS.length){w2State.phase='quiz';}
             else if(w2State.phase==='quiz'&&w2State.answered){
                 w2State.quiz++;w2State.answered=false;
-                if(w2State.quiz>=W2_QUIZ.length){w2State.phase='finished';try{localStorage.setItem('maheer-ipas-water-report',JSON.stringify({missions:W2_MISSIONS.length,score:w2State.score,total:W2_QUIZ.length}));}catch(e){}}
+                if(w2State.quiz>=W2_QUIZ.length){w2State.phase='finished';window.LabVirtualShared?.SFX?.fanfare?.();playWaterReward({icon:'🏆'},'Selesai!');try{localStorage.setItem('maheer-ipas-water-report',JSON.stringify({missions:W2_MISSIONS.length,score:w2State.score,total:W2_QUIZ.length}));}catch(e){}}
             }else if(w2State.phase==='finished'){resetWaterLesson();return;}else return;
-            w2State.feedback='';w2State.status='';w2State.gameHint=false;resetCameraView();renderStudentWater();
+            w2State.feedback='';w2State.status='';w2State.gameHint=false;renderStudentWater();waterStageFit();resetCameraView();
         }
         function syncGamePins(){
             Object.entries(pinElements||{}).forEach(([key,pin])=>{const m=W2_MISSIONS.find(x=>x.item===key),item=MODULES_DATA.siklusair.items.find(x=>x.id===key);
@@ -1091,7 +1138,7 @@
             const q=W2_QUIZ[w2State.quiz];const correct=index===q.correct;w2State.answered=true;w2State.selected=index;
             if(correct)w2State.score++;
             w2State.status=correct?'success':'wrong';w2State.feedback=(correct?'✓ Tepat! ':'Jawaban yang benar: '+q.a[q.correct]+'. ')+q.why;
-            if(correct){window.LabVirtualShared?.SFX?.correct?.();playWaterReward({icon:'⭐'},'Hebat!');}renderStudentWater();
+            if(correct){window.LabVirtualShared?.SFX?.correct?.();playWaterReward({icon:'⭐'},'Hebat!');}else{window.LabVirtualShared?.SFX?.pinClose?.();}renderStudentWater();
         }
         function renderStudentWater(){
             const st=w2State,total=W2_MISSIONS.length+W2_QUIZ.length,found=totalWaterCollected(st);
@@ -1117,7 +1164,7 @@
                 next.disabled=!st.answered;next.textContent=st.quiz===W2_QUIZ.length-1?'Hasil →':'Lanjut →';hint.hidden=true;feedback||='';
             }else{
                 w2el('w2-student-title').textContent='Eksplorasi selesai!';w2el('w2-student-progress').textContent='6 tetes · 3 soal';w2el('w2-task-number').textContent='🏆';
-                w2el('w2-task-title').textContent='Bintang air! '+st.score+' / '+W2_QUIZ.length;w2el('w2-task-text').textContent='Enam tetes ditemukan.';
+                w2el('w2-task-title').textContent='⭐'.repeat(st.score)+'☆'.repeat(W2_QUIZ.length-st.score)+' '+st.score+'/'+W2_QUIZ.length;w2el('w2-task-text').textContent='Petualangan selesai!';
                 w2el('w2-parent-report').hidden=false;w2el('w2-report-text').textContent='Siklus air: 6 dari 6 proses/eksperimen selesai. Skor jawaban pertama '+st.score+' dari '+W2_QUIZ.length+'.';
                 next.disabled=false;next.textContent='Main lagi ↻';hint.hidden=true;feedback='🎉 Petualangan selesai!';st.status='success';
             }
@@ -2075,7 +2122,7 @@
             // Gerakkan kamera halus menyorot objek terpilih
             const targetPos = getDynamicItemWorldPos(item);
             const camOffset = item.camOffset ? item.camOffset.clone() : new THREE.Vector3(2.8, 2.2, 4.6);
-            if(currentModuleKey==='siklusair'&&w2Active&&w2State.mode==='student'){camOffset.multiplyScalar(Math.max(1.15,1.08/camera.aspect));}
+            if(currentModuleKey==='siklusair'&&w2Active&&w2State.mode==='student'){camOffset.multiplyScalar(Math.max(1.05,.85/camera.aspect));}
 
             cameraAnim.startPos.copy(camera.position);
             cameraAnim.startTarget.copy(controls.target);
@@ -2114,7 +2161,9 @@
             cameraAnim.startTarget.copy(controls.target);
             cameraAnim.endPos.copy(def.pos);
             if (currentModuleKey==='siklusair' && w2Active) {
-                const target=def.target, factor=Math.max(.86,1.08/camera.aspect);
+                const student=w2State.mode==='student';
+                w2State.focused=false;
+                const target=def.target, factor=Math.max(student?1.03:.86,(student?.94:1.08)/camera.aspect);
                 cameraAnim.endPos.sub(target).multiplyScalar(factor).add(target);
             }
             cameraAnim.endTarget.copy(def.target);
@@ -2358,6 +2407,7 @@
          */
         function setupEventListeners() {
             const handleResize = () => {
+                if(w2Active){waterStageFit();return;}
                 const c = document.getElementById('canvas-container');
                 if (!c) return;
                 camera.aspect = c.clientWidth / c.clientHeight;
@@ -2511,6 +2561,9 @@
                 if(waterRefs.lightCloud)waterRefs.lightCloud.scale.setScalar(.85+model.cloud*.24);
                 if(waterRefs.rainCloud)waterRefs.rainCloud.scale.setScalar(.80+model.cloud*.31);
                 w2State.lastUpdate+=dt;if(w2State.lastUpdate>=.20){w2State.lastUpdate=0;renderWaterStatus();}
+                if(w2State.mode==='student'&&document.visibilityState==='visible'&&model.rain>.27&&animTime-w2State.lastSoundAt>3.4){
+                    w2State.lastSoundAt=animTime;window.LabVirtualShared?.SFX?.rainDrop?.();
+                }
 
                 // Uap air biru-putih naik dari laut (Evaporasi)
                 waterRefs.vaporParticles.forEach((p,i) => {
@@ -2623,7 +2676,7 @@
             updatePinsScreenPositions();
         }
     </script>
-    <script src="assets/lab-shared.js"></script>
+    <script src="assets/lab-shared.js?v=water-game-mobile2"></script>
     <dialog id="demo-catalog" aria-labelledby="demo-catalog-title">
         <div class="demo-catalog-content">
             <header class="demo-catalog-header">
