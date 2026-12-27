@@ -380,6 +380,7 @@
         document.addEventListener('click', (e) => {
             const target = e.target.closest('button, .pin-marker');
             if (!target) return;
+            if (target.id==='w2-sound'||(target.classList.contains('pin-marker')&&target.closest('#w2-shell[data-mode="student"]'))) return;
 
             if (target.classList.contains('pin-marker')) {
                 // Tunggu 30ms agar #info-title sudah terisi oleh handler pin, lalu putar efek suara sesuai konsep
@@ -807,6 +808,12 @@
     }
 
     function renderSfxButton() {
+        const gameBtn = document.getElementById('w2-sound');
+        if (gameBtn) {
+            gameBtn.textContent = prefs.sfxEnabled ? '🔊' : '🔇';
+            gameBtn.setAttribute('aria-pressed', String(prefs.sfxEnabled));
+            gameBtn.setAttribute('aria-label', prefs.sfxEnabled ? 'Matikan efek suara' : 'Aktifkan efek suara');
+        }
         const btn = document.getElementById('lab-sfx-btn');
         if (!btn) return;
         btn.innerHTML = prefs.sfxEnabled
@@ -1109,6 +1116,8 @@
         loadProgress,
         SFX,
         QURAN_INTEGRATION,
-        toggleQuranPanel
+        toggleQuranPanel,
+        toggleSfx,
+        renderSfxButton
     };
 })();
