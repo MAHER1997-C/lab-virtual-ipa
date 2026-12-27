@@ -486,6 +486,72 @@
         @media(max-height:500px) and (orientation:landscape){#w2-shell[data-mode="student"] .w2-stage{min-height:240px}}
         @media(min-width:851px){#w2-shell[data-mode="student"] .w2-toolbar{left:auto;right:12px;max-width:480px;width:46%}}
         @media(prefers-reduced-motion:reduce){.game-mascot,.game-spark,.game-effect,.game-hint .pin-dot{animation:none!important}.game-effect,.game-spark{display:none}}
+
+        /* Story artwork and dialogue live inside the playfield, not below it. */
+        :root{--story-ink:#19384d;--story-cream:#fffaf0;--story-deep:#163344;--story-glass:rgba(255,250,240,.97);--story-shadow:0 6px 20px #102b4060}
+        #w2-story{display:none}
+        #w2-shell[data-mode="student"][data-phase="story"] #w2-story{display:block;position:absolute;inset:0;z-index:22;overflow:hidden;background:var(--story-deep)}
+        #w2-shell[data-mode="student"][data-phase="story"] .w2-toolbar,#w2-shell[data-mode="student"][data-phase="story"] #w2-student-hud,#w2-shell[data-mode="student"][data-phase="story"] #w2-game-collectibles,#w2-shell[data-mode="student"][data-phase="story"] #w2-student-panel,#w2-shell[data-mode="student"][data-phase="story"] #w2-graphics-note{display:none!important}
+        #w2-shell[data-mode="student"][data-phase="story"] #canvas-container,#w2-shell[data-mode="student"][data-phase="story"] #pins-layer{visibility:hidden;pointer-events:none}
+        #w2-story .story-backdrop{position:absolute;inset:-24px;background:center/cover url("assets/water-story-sunny.webp");filter:blur(16px) brightness(.52);transform:scale(1.06)}
+        #w2-story[data-weather="cloudy"] .story-backdrop,#w2-story[data-weather="rain"] .story-backdrop{background-image:url("assets/water-story-cloudy.webp")}
+        #w2-story .story-scene{position:absolute;inset:0;max-width:clamp(480px,77dvh,860px);margin:auto;isolation:isolate;overflow:hidden;background:#6299bf}
+        #w2-story .story-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 55%;pointer-events:none}
+        #w2-story .story-storm{opacity:0;transition:opacity 1.6s ease-in-out}
+        #w2-story[data-weather="cloudy"] .story-storm,#w2-story[data-weather="rain"] .story-storm{opacity:1}
+        #w2-story .story-shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#112d4960,transparent 17%,transparent 68%,#10243570)}
+        #w2-story .story-rain{position:absolute;inset:0;overflow:hidden;opacity:0;pointer-events:none;transition:opacity .6s;clip-path:polygon(0 18%,65% 0,100% 0,100% 48%,78% 52%,64% 68%,57% 100%,0 100%);mask-image:linear-gradient(90deg,transparent,black 15%,black 97%)}
+        #w2-story[data-weather="rain"] .story-rain{opacity:1}
+        #w2-story .story-rain i{position:absolute;top:-12%;left:var(--rx);height:var(--rh);width:1.5px;border-radius:6px;background:linear-gradient(transparent,#e4f9ffb8);transform:translate3d(0,-10%,0);animation:story-rain var(--rd) linear var(--rl) infinite;animation-play-state:paused}
+        #w2-story[data-weather="rain"] .story-rain i{animation-play-state:running}
+        @keyframes story-rain{to{transform:translate3d(-65px,115dvh,0) rotate(9deg)}}
+        #w2-story .story-bolt{position:absolute;left:56%;top:8%;width:21%;height:37%;background:#fffbec;clip-path:polygon(49% 0,56% 0,41% 20%,60% 30%,37% 51%,50% 62%,20% 100%,42% 63%,31% 52%,52% 30%,34% 20%);filter:drop-shadow(0 0 8px #e0faff);opacity:0;pointer-events:none}
+        #w2-story .story-flash{position:absolute;inset:0;background:#fffcef;opacity:0;pointer-events:none}
+        #w2-story[data-weather="rain"] .story-bolt{animation:story-bolt .88s .35s ease-out both}
+        #w2-story[data-weather="rain"] .story-flash{animation:story-flash .9s .35s ease-out both}
+        @keyframes story-bolt{0%{opacity:0}23%{opacity:.88}100%{opacity:0}}
+        @keyframes story-flash{0%{opacity:0}25%{opacity:.18}100%{opacity:0}}
+        #w2-story .story-top{position:absolute;inset:10px 10px auto;display:flex;align-items:center;justify-content:space-between;gap:7px;z-index:4}
+        #w2-story .story-dots{display:flex;align-items:center;gap:6px;padding:9px 11px;border-radius:20px;background:var(--story-glass);box-shadow:var(--story-shadow)}
+        #w2-story .story-dots i{height:7px;width:7px;border-radius:99px;background:#a8b7b9}
+        #w2-story .story-dots i.is-active{width:22px;background:#176d8c}
+        #w2-story .story-actions{display:flex;gap:6px}
+        #w2-shell #w2-story .story-control{min-height:42px;padding:8px 11px;border:1px solid #ffffff9c;border-radius:14px;background:var(--story-glass);color:var(--story-ink);font-weight:800;font-size:12px;box-shadow:var(--story-shadow)}
+        #w2-shell #w2-story #w2-story-sound{width:43px;padding:0;font-size:19px}
+        #w2-shell #w2-story #w2-story-next{position:absolute;left:55%;top:35%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:3px;padding:0;background:none;color:var(--story-ink);font-weight:850;z-index:5;white-space:nowrap;touch-action:manipulation}
+        #w2-shell #w2-story #w2-story-next .story-hot-icon{display:grid;place-items:center;width:64px;height:64px;border:3px solid white;border-radius:50%;background:rgba(255,250,240,.94);font-size:34px;box-shadow:0 0 0 8px #ffffff35,0 6px 16px #102b4060;animation:story-touch 2s ease-in-out infinite}
+        #w2-shell #w2-story #w2-story-next .story-hot-label{padding:6px 11px;color:var(--story-ink);background:var(--story-glass);border-radius:16px;box-shadow:0 4px 10px #102b4030;font-size:13px}
+        #w2-shell #w2-story[data-weather="cloudy"] #w2-story-next{top:39%}
+        #w2-shell #w2-story[data-weather="rain"] #w2-story-next{left:37%;top:56%}
+        @keyframes story-touch{0%,100%{box-shadow:0 0 0 5px #ffffff35,0 6px 16px #102b4060}50%{box-shadow:0 0 0 14px #ffffff15,0 6px 16px #102b4060}}
+        #w2-story .story-dialogue{position:absolute;bottom:15px;left:13px;width:min(83%,440px);background:var(--story-glass);color:var(--story-ink);border:2px solid #fff;border-radius:21px 21px 6px 21px;padding:12px 15px;box-shadow:var(--story-shadow);z-index:6}
+        #w2-story .story-dialogue:after{content:'';position:absolute;right:-13px;bottom:19px;border-left:15px solid var(--story-cream);border-top:12px solid transparent;border-bottom:4px solid transparent}
+        #w2-story .story-dialogue h2{margin:0 0 3px;font-size:clamp(17px,3vw,23px);font-weight:850;line-height:1.15;color:var(--story-ink)}
+        #w2-story .story-dialogue p{margin:0;font-size:clamp(12px,2vw,15px);line-height:1.35;font-weight:650;color:var(--story-ink)}
+        #w2-story .story-dialogue.pop-in{animation:story-pop .32s ease-out}
+        @keyframes story-pop{0%{opacity:.25;transform:translateY(8px) scale(.97)}100%{opacity:1;transform:translateY(0) scale(1)}}
+        #w2-shell[data-mode="student"] #w2-student-panel{position:absolute;z-index:18;bottom:77px;left:10px;right:auto;width:calc(100% - 20px);max-width:570px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:5px;padding:0;margin:0;background:transparent;border:0;border-radius:0;box-shadow:none;pointer-events:none}
+        #w2-shell[data-mode="student"] #w2-student-panel>*{pointer-events:auto}
+        #w2-shell[data-mode="student"] #w2-student-panel #w2-task{background:var(--story-glass);color:var(--story-ink);padding:8px 11px;border-radius:15px 15px 15px 4px;box-shadow:0 3px 10px #12375524;align-items:center;grid-column:1;grid-row:2;min-width:0;gap:7px}
+        #w2-shell[data-mode="student"] #w2-student-panel #w2-task .w2-task-badge{width:31px;height:31px;font-size:19px}
+        #w2-shell[data-mode="student"] #w2-student-panel #w2-task-title{font-size:14px;line-height:1.2;color:var(--story-ink)}
+        #w2-shell[data-mode="student"] #w2-student-panel #w2-task-text{font-size:11px;color:var(--story-ink)}
+        #w2-shell[data-mode="student"] #w2-student-panel .w2-row{grid-column:2;grid-row:2;margin:0;align-self:end}
+        #w2-shell[data-mode="student"] #w2-feedback:not(:empty){grid-column:1/-1;grid-row:1;display:flex;align-items:center;justify-content:space-between;gap:7px;width:fit-content;max-width:100%;background:var(--story-glass);border:1px solid white;border-radius:17px 17px 17px 5px;padding:8px 10px;box-shadow:0 3px 12px #12375535;color:var(--story-ink);font-size:13px;font-weight:800;line-height:1.35}
+        #w2-shell[data-mode="student"] #w2-feedback[data-status="success"]:not(:empty){color:#125e44}
+        #w2-shell[data-mode="student"] #w2-feedback:empty{display:none}
+        #w2-shell[data-mode="student"] #w2-feedback .w2-pop-close{background:none;font-size:20px;color:var(--story-ink);width:31px;height:31px;flex:none;padding:0;line-height:1}
+        #w2-shell[data-mode="student"] #w2-student-panel[data-phase="quiz"],#w2-shell[data-mode="student"] #w2-student-panel[data-phase="finished"]{background:var(--story-glass);border:1px solid white;border-radius:19px;padding:9px;box-shadow:var(--story-shadow);pointer-events:auto}
+        #w2-shell[data-mode="student"] #w2-student-panel[data-phase="quiz"] #w2-task,#w2-shell[data-mode="student"] #w2-student-panel[data-phase="finished"] #w2-task{background:none;box-shadow:none;padding:3px;grid-row:1}
+        #w2-shell[data-mode="student"] #w2-student-panel[data-phase="quiz"] .w2-row,#w2-shell[data-mode="student"] #w2-student-panel[data-phase="finished"] .w2-row{grid-row:1}
+        #w2-shell[data-mode="student"] #w2-student-panel[data-phase="quiz"] #w2-answer-list{grid-row:2;order:0}
+        #w2-shell[data-mode="student"] #w2-student-panel[data-phase="quiz"] #w2-feedback:not(:empty){grid-row:3;order:0;padding:4px 2px;background:none;box-shadow:none;border:0}
+        #w2-shell[data-mode="student"] #w2-student-panel[data-phase="finished"] #w2-feedback{display:none!important}
+        #w2-shell[data-mode="student"] #w2-parent-report{grid-column:1/-1;grid-row:2;max-height:32dvh;overflow:auto;color:var(--story-ink)}
+        #w2-shell[data-mode="student"] #w2-parent-report p{color:var(--story-ink)}
+        @media(max-width:850px){#w2-story .story-scene{max-width:none}#w2-shell[data-mode="student"] #w2-student-panel{bottom:72px;left:8px;width:calc(100% - 16px)}#w2-story .story-dialogue{width:min(84%,440px);padding:10px 12px}}
+        @media(max-height:500px) and (orientation:landscape){#w2-story .story-scene{max-width:min(100%,88dvh)}#w2-story .story-dialogue{padding:7px 10px;bottom:8px}#w2-story .story-dialogue h2{font-size:15px}#w2-story .story-dialogue p{font-size:11px}#w2-shell #w2-story #w2-story-next .story-hot-icon{width:46px;height:46px;font-size:24px}#w2-shell[data-mode="student"] #w2-student-panel[data-phase="quiz"]{max-height:calc(100% - 80px);overflow:auto}}
+        @media(prefers-reduced-motion:reduce){#w2-story .story-bolt,#w2-story .story-flash{animation:none;opacity:0}#w2-story[data-weather="rain"] .story-rain i{animation:none;top:var(--ry);transform:rotate(9deg)}#w2-story .story-storm{transition:none}#w2-story #w2-story-next .story-hot-icon,#w2-story .story-dialogue.pop-in{animation:none}}
     </style>
 
 </head>
@@ -526,6 +592,26 @@
                     </div><div id="w2-game-pulse" aria-hidden="true"></div><div class="game-cards" id="w2-game-collectibles" aria-label="Koleksi enam tetes pengetahuan"></div>
                     <section class="w2-graphics-note" id="w2-graphics-note" hidden><h2>3D tidak tersedia di browser ini</h2><p>Pilihan mode dan panduan dapat dilihat. Untuk menjalankan eksperimen 3D, buka tautan melalui Chrome, Edge, atau Safari yang mendukung WebGL.</p></section>
                     <div class="w2-stage-legend"><span class="w2-indicator w2-live"><i></i><span id="w2-live-label">Simulasi berjalan</span></span><span class="w2-indicator" id="w2-weather-label">Cuaca: cerah</span></div>
+                    <section id="w2-story" data-weather="sunny" aria-label="Cerita pembuka: mengapa hujan turun?" hidden>
+                        <div class="story-backdrop" aria-hidden="true"></div>
+                        <div class="story-scene">
+                            <img class="story-art" src="assets/water-story-sunny.webp" alt="Seorang anak melihat langit cerah dari teras rumah" decoding="async">
+                            <img class="story-art story-storm" src="assets/water-story-cloudy.webp" alt="" aria-hidden="true" decoding="async">
+                            <div class="story-shade" aria-hidden="true"></div><div id="w2-story-rain" class="story-rain" aria-hidden="true"></div><div class="story-bolt" aria-hidden="true"></div><div class="story-flash" aria-hidden="true"></div>
+                            <div class="story-top"><div class="story-dots" id="w2-story-dots" role="img" aria-label="Adegan 1 dari 3"><i></i><i></i><i></i></div><div class="story-actions"><button class="story-control" id="w2-story-sound" onclick="window.LabVirtualShared?.toggleSfx?.()" type="button" aria-label="Efek suara" aria-pressed="true">🔊</button><button class="story-control" onclick="finishWaterStory()" type="button">Lewati →</button></div></div>
+                            <button type="button" id="w2-story-next" onclick="advanceWaterStory()"><span class="story-hot-icon" aria-hidden="true" id="w2-story-icon">☀️</span><span class="story-hot-label" id="w2-story-action">Sentuh langit</span></button>
+                            <div class="story-dialogue" id="w2-story-dialogue" aria-live="polite"><h2 id="w2-story-title"></h2><p id="w2-story-text"></p></div>
+                        </div>
+                    </section>
+                <section class="w2-panel" id="w2-student-panel" hidden>
+                    <div class="w2-kicker">Ekspedisi Sains</div><h2 id="w2-student-title">Ikuti perjalanan air!</h2>
+                    <div class="w2-progress-label"><span id="w2-student-progress">Misi 1 dari 6</span><span id="w2-percent">0%</span></div><div class="w2-meter" aria-label="Kemajuan belajar"><div id="w2-progress-meter" style="width:0%"></div></div>
+                    <div class="w2-task" id="w2-task"><span class="w2-task-badge" id="w2-task-number">1</span><div><h3 id="w2-task-title"></h3><p id="w2-task-text"></p></div></div>
+                    <div id="w2-answer-list" class="w2-answer-list" hidden></div>
+                    <div class="w2-feedback" id="w2-feedback" role="status" aria-live="polite"></div>
+                    <div class="w2-row"><button type="button" class="w2-quiet" id="w2-hint" onclick="waterHint()">Petunjuk</button><button type="button" class="w2-primary" id="w2-student-next" onclick="advanceWaterLesson()" disabled>Lanjut →</button></div>
+                    <details id="w2-parent-report" hidden><summary>Ringkasan untuk orang tua</summary><p id="w2-report-text"></p></details>
+                </section>
                 </div>
                 <div class="w2-toolbar">
                     <div class="w2-heat"><div class="w2-heat-head"><label for="w2-heat"><span class="w2-long">Intensitas panas matahari</span><span class="w2-short">Panas</span></label><output id="w2-heat-value">100%</output></div><input type="range" id="w2-heat" min="20" max="200" step="10" value="100" oninput="setWaterHeat(this.value)"><div class="w2-heat-scale"><span>Rendah</span><span>Tinggi</span></div></div>
@@ -540,15 +626,6 @@
                     <div class="w2-prompt"><h3>Diskusi kelas</h3><p id="w2-teacher-prompt"></p></div>
                     <div class="w2-row"><button class="w2-quiet" type="button" id="w2-prev" onclick="teacherWaterStep(-1)">← Sebelumnya</button><button class="w2-primary" type="button" id="w2-next" onclick="teacherWaterStep(1)">Berikutnya →</button></div>
                     <details><summary>Tujuan &amp; cara mengajar</summary><p>Tujuan: siswa mengenali penguapan, transpirasi, pengembunan, hujan, dan aliran air kembali ke laut. Mulai dengan menanyakan asal air hujan. Ubah panas matahari, tunggu awan berubah, lalu minta siswa menyimpulkan dengan kalimat sendiri.</p></details>
-                </section>
-                <section class="w2-panel" id="w2-student-panel" hidden>
-                    <div class="w2-kicker">Ekspedisi Sains</div><h2 id="w2-student-title">Ikuti perjalanan air!</h2>
-                    <div class="w2-progress-label"><span id="w2-student-progress">Misi 1 dari 6</span><span id="w2-percent">0%</span></div><div class="w2-meter" aria-label="Kemajuan belajar"><div id="w2-progress-meter" style="width:0%"></div></div>
-                    <div class="w2-task" id="w2-task"><span class="w2-task-badge" id="w2-task-number">1</span><div><h3 id="w2-task-title"></h3><p id="w2-task-text"></p></div></div>
-                    <div id="w2-answer-list" class="w2-answer-list" hidden></div>
-                    <div class="w2-feedback" id="w2-feedback" role="status" aria-live="polite"></div>
-                    <div class="w2-row"><button type="button" class="w2-quiet" id="w2-hint" onclick="waterHint()">Petunjuk</button><button type="button" class="w2-primary" id="w2-student-next" onclick="advanceWaterLesson()" disabled>Lanjut →</button></div>
-                    <details id="w2-parent-report" hidden><summary>Ringkasan untuk orang tua</summary><p id="w2-report-text"></p></details>
                 </section>
                 <section class="w2-panel"><h3>Pengamatan langsung</h3><p>Amati perubahan ketika panas matahari diatur.</p><div class="w2-data">
                     <div class="w2-data-row"><span>Penguapan</span><small id="w2-evap-label">Sedang</small><div class="w2-meter"><div id="w2-evap-bar"></div></div></div>
@@ -1005,6 +1082,11 @@
         ];
         const W2_PROMPTS=['Apa yang terjadi pada genangan air ketika hari panas?','Mengapa tanaman juga berperan dalam siklus air?','Mengapa uap air dapat menjadi awan?','Di mana hujan jatuh dan bagaimana kita memanfaatkannya?','Ke mana air hujan pergi setelah jatuh ke tanah?'];
         const W2_NAMES=['Penguapan','Transpirasi','Pengembunan','Hujan','Resapan'];
+        const W2_STORY=[
+            {weather:'sunny',icon:'☀️',title:'Langitnya cerah!',text:'Kira-kira, kenapa nanti bisa turun hujan?',action:'Sentuh langit'},
+            {weather:'cloudy',icon:'☁️',title:'Awan makin gelap…',text:'Wah, apa yang akan terjadi?',action:'Lihat awan'},
+            {weather:'rain',icon:'💧',title:'Hujan turun!',text:'Kadang ada kilat dan gemuruh. Dari mana air hujan berasal?',action:'Cari jawabannya'}
+        ];
         const clamp01 = n => Math.max(0,Math.min(1,n));
         function waterClimateStep(heat,cloud,dt) {
             const evaporation=clamp01(heat/200);
@@ -1013,7 +1095,7 @@
             return {evaporation,cloud:nextCloud,rain:clamp01((nextCloud-.52)/.48)};
         }
         function waterLessonState(mode='teacher') {
-            return {mode,heat:100,cloud:.42,evaporation:.5,rain:0,stage:0,mission:0,missionDone:false,quiz:0,phase:'mission',answered:false,score:0,feedback:'',status:'',discovered:[],heatDone:false,gameHint:false,focused:false,lastSoundAt:0,lastUpdate:0,phases:{vapor:0,transp:0,rain:0,flow:0,ground:0,seep:0}};
+            return {mode,heat:100,cloud:.42,evaporation:.5,rain:0,stage:0,mission:0,missionDone:false,quiz:0,phase:mode==='student'?'story':'mission',storyStep:0,answered:false,score:0,feedback:'',status:'',discovered:[],heatDone:false,gameHint:false,focused:false,lastSoundAt:0,lastUpdate:0,phases:{vapor:0,transp:0,rain:0,flow:0,ground:0,seep:0}};
         }
         let w2State=waterLessonState(),w2ResizeObserver=null,w2Active=false;
         const w2el=id=>document.getElementById(id);
@@ -1038,6 +1120,7 @@
                 setWaterMode('teacher');
             }else{
                 w2ResizeObserver?.disconnect();w2ResizeObserver=null;
+                window.LabVirtualShared?.SFX?.storyWeatherStop?.();
                 document.body.prepend(canvas,pins);
                 w2State=waterLessonState();
             }
@@ -1045,6 +1128,7 @@
         }
         function setWaterMode(mode) {
             if(!['teacher','student'].includes(mode))return;
+            window.LabVirtualShared?.SFX?.storyWeatherStop?.();
             w2State=waterLessonState(mode);
             w2el('w2-game-pulse').replaceChildren();w2el('w2-parent-report').open=false;
             const shell=w2el('w2-shell');shell.dataset.mode=mode;
@@ -1061,6 +1145,39 @@
             waterStageFit();resetCameraView();shell.scrollTop=0;
         }
         function resetWaterLesson(){if(w2Active)setWaterMode(w2State.mode);}
+        function renderWaterStory(){
+            const story=w2el('w2-story'),active=w2State.mode==='student'&&w2State.phase==='story';
+            story.hidden=!active;
+            if(!active)return;
+            const step=W2_STORY[w2State.storyStep];
+            story.dataset.weather=step.weather;
+            w2el('w2-story-title').textContent=step.title;w2el('w2-story-text').textContent=step.text;
+            w2el('w2-story-icon').textContent=step.icon;w2el('w2-story-action').textContent=step.action;
+            w2el('w2-story-dots').setAttribute('aria-label','Adegan '+(w2State.storyStep+1)+' dari '+W2_STORY.length);
+            Array.from(w2el('w2-story-dots').children).forEach((dot,i)=>dot.classList.toggle('is-active',i===w2State.storyStep));
+            const rain=w2el('w2-story-rain');
+            if(!rain.children.length){for(let i=0;i<42;i++){const drop=document.createElement('i');drop.style.setProperty('--rx',(i*47%103)+'%');drop.style.setProperty('--ry',(i*31%96)+'%');drop.style.setProperty('--rh',(14+i%9*4)+'px');drop.style.setProperty('--rd',(.51+i%6*.065)+'s');drop.style.setProperty('--rl',(-i*.087)+'s');rain.append(drop);}}
+            const dialogue=w2el('w2-story-dialogue');dialogue.classList.remove('pop-in');void dialogue.offsetWidth;dialogue.classList.add('pop-in');
+        }
+        function advanceWaterStory(){
+            if(w2State.mode!=='student'||w2State.phase!=='story')return;
+            if(w2State.storyStep>=W2_STORY.length-1){finishWaterStory();return;}
+            w2State.storyStep++;renderWaterStory();
+            window.LabVirtualShared?.SFX?.storyWeather?.(W2_STORY[w2State.storyStep].weather,true);
+        }
+        function finishWaterStory(){
+            if(w2State.mode!=='student'||w2State.phase!=='story')return;
+            window.LabVirtualShared?.SFX?.storyWeatherStop?.();
+            w2State.phase='mission';w2State.feedback='';w2State.status='';w2State.cloud=.42;w2State.rain=0;w2State.lastSoundAt=animTime;
+            renderStudentWater();waterStageFit();resetCameraView();
+        }
+        function dismissWaterPopup(){w2State.feedback='';w2State.status='';renderStudentWater();}
+        document.addEventListener('visibilitychange',()=>{
+            if(w2State.phase==='story'&&w2State.mode==='student'){
+                if(document.hidden)window.LabVirtualShared?.SFX?.storyWeatherStop?.();
+                else if(w2State.storyStep>0)window.LabVirtualShared?.SFX?.storyWeather?.(W2_STORY[w2State.storyStep].weather,false);
+            }
+        });
         function setWaterHeat(value) {
             const n=Number(value);w2State.heat=Number.isFinite(n)?Math.max(20,Math.min(200,n)):100;
             w2State.evaporation=w2State.heat/200;waterRefs.intensity=w2State.heat/100;
@@ -1103,7 +1220,7 @@
         }
         function waterTap(item){
             if(w2State.mode==='teacher'){chooseTeacherWater(item.number-1);return;}
-            if(w2State.phase==='quiz')return;
+            if(w2State.phase==='quiz'||w2State.phase==='story')return;
             const m=W2_MISSIONS.find(x=>x.item===item.id);if(!m)return;
             selectItem(item);w2State.focused=true;
             const sounds=window.LabVirtualShared?.SFX;
@@ -1142,6 +1259,10 @@
         }
         function renderStudentWater(){
             const st=w2State,total=W2_MISSIONS.length+W2_QUIZ.length,found=totalWaterCollected(st);
+            w2el('w2-shell').dataset.phase=st.phase;
+            w2el('w2-student-panel').hidden=st.mode!=='student'||st.phase==='story';
+            renderWaterStory();
+            if(st.phase==='story')return;
             const done=st.phase==='mission'?found:st.phase==='quiz'?W2_MISSIONS.length+st.quiz+(st.answered?1:0):total;
             const percent=Math.round(done/total*100),next=w2el('w2-student-next'),hint=w2el('w2-hint'),list=w2el('w2-answer-list'),panel=w2el('w2-student-panel');
             panel.dataset.phase=st.phase;w2el('w2-shell').dataset.phase=st.phase;w2el('w2-loot').textContent=found+'/6';
@@ -1168,7 +1289,12 @@
                 w2el('w2-parent-report').hidden=false;w2el('w2-report-text').textContent='Siklus air: 6 dari 6 proses/eksperimen selesai. Skor jawaban pertama '+st.score+' dari '+W2_QUIZ.length+'.';
                 next.disabled=false;next.textContent='Main lagi ↻';hint.hidden=true;feedback='🎉 Petualangan selesai!';st.status='success';
             }
-            w2el('w2-feedback').textContent=feedback;w2el('w2-feedback').dataset.status=st.status;
+            const message=w2el('w2-feedback');message.replaceChildren();
+            if(feedback){
+                const words=document.createElement('span');words.textContent=feedback;message.append(words);
+                if(st.phase==='mission'){const close=document.createElement('button');close.type='button';close.className='w2-pop-close';close.setAttribute('aria-label','Tutup pesan');close.textContent='×';close.onclick=dismissWaterPopup;message.append(close);}
+            }
+            message.dataset.status=st.status;
             if(st.mode==='student'&&w2Active)syncGamePins();
         }
 
@@ -2541,7 +2667,7 @@
             }
 
             // --- ANIMASI MODUL 3: SIKLUS AIR ---
-            if (currentModuleKey === 'siklusair' && isPlaying) {
+            if (currentModuleKey === 'siklusair' && isPlaying && w2State.phase!=='story') {
                 const model=waterClimateStep(w2State.heat,w2State.cloud,delta);
                 Object.assign(w2State,model);
                 const phases=w2State.phases, evap=model.evaporation, rain=model.rain;
@@ -2561,7 +2687,7 @@
                 if(waterRefs.lightCloud)waterRefs.lightCloud.scale.setScalar(.85+model.cloud*.24);
                 if(waterRefs.rainCloud)waterRefs.rainCloud.scale.setScalar(.80+model.cloud*.31);
                 w2State.lastUpdate+=dt;if(w2State.lastUpdate>=.20){w2State.lastUpdate=0;renderWaterStatus();}
-                if(w2State.mode==='student'&&document.visibilityState==='visible'&&model.rain>.27&&animTime-w2State.lastSoundAt>3.4){
+                if(w2State.mode==='student'&&w2State.phase!=='story'&&document.visibilityState==='visible'&&model.rain>.27&&animTime-w2State.lastSoundAt>3.4){
                     w2State.lastSoundAt=animTime;window.LabVirtualShared?.SFX?.rainDrop?.();
                 }
 
@@ -2676,7 +2802,7 @@
             updatePinsScreenPositions();
         }
     </script>
-    <script src="assets/lab-shared.js?v=water-game-mobile2"></script>
+    <script src="assets/lab-shared.js?v=water-game-story1"></script>
     <dialog id="demo-catalog" aria-labelledby="demo-catalog-title">
         <div class="demo-catalog-content">
             <header class="demo-catalog-header">

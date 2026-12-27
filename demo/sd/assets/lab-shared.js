@@ -201,7 +201,34 @@
         src.stop(now + duration + 0.02);
     }
 
+    let storyWeatherNodes=[];
+    function stopStoryWeather(){
+        storyWeatherNodes.forEach(node=>{try{node.stop?.();}catch(e){}try{node.disconnect();}catch(e){}});
+        storyWeatherNodes=[];
+    }
+    function startStoryWeather(weather,thunder=false){
+        stopStoryWeather();
+        if(!prefs.sfxEnabled||weather==='sunny'||document.hidden)return;
+        const ctx=getAudioCtx();if(!ctx)return;
+        const noise=(seconds,filterType,freq,volume,loop=false,delay=0,rumble=false)=>{
+            const buffer=ctx.createBuffer(1,Math.floor(ctx.sampleRate*seconds),ctx.sampleRate),samples=buffer.getChannelData(0);let smoothed=0;
+            for(let i=0;i<samples.length;i++){let n=Math.random()*2-1;if(rumble){smoothed=(smoothed+.065*n)/1.065;n=smoothed*5;}samples[i]=n;}
+            const src=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain(),now=ctx.currentTime+delay;
+            src.buffer=buffer;src.loop=loop;filter.type=filterType;filter.frequency.value=freq;
+            gain.gain.setValueAtTime(.001,now);gain.gain.linearRampToValueAtTime(volume,now+.3);
+            if(!loop){gain.gain.exponentialRampToValueAtTime(.001,now+seconds);}
+            src.connect(filter);filter.connect(gain);gain.connect(ctx.destination);storyWeatherNodes.push(src,filter,gain);src.start(now);
+            if(!loop)src.stop(now+seconds);
+        };
+        if(weather==='cloudy')noise(3,'lowpass',780,.045,true);
+        if(weather==='rain'){
+            noise(3,'highpass',1300,.085,true);noise(3,'bandpass',680,.045,true);
+            if(thunder){noise(2.5,'lowpass',170,.15,false,.78,true);}
+        }
+    }
     const SFX = {
+        storyWeather:startStoryWeather,
+        storyWeatherStop:stopStoryWeather,
         // Umum
         click() { playTone(560, 0.07, 'sine', 0.065, 0, 660); },
         pinOpen() {
@@ -380,7 +407,7 @@
         document.addEventListener('click', (e) => {
             const target = e.target.closest('button, .pin-marker');
             if (!target) return;
-            if (target.id==='w2-sound'||(target.classList.contains('pin-marker')&&target.closest('#w2-shell[data-mode="student"]'))) return;
+            if (target.id==='w2-sound'||target.id==='w2-story-sound'||(target.classList.contains('pin-marker')&&target.closest('#w2-shell[data-mode="student"]'))) return;
 
             if (target.classList.contains('pin-marker')) {
                 // Tunggu 30ms agar #info-title sudah terisi oleh handler pin, lalu putar efek suara sesuai konsep
@@ -808,8 +835,8 @@
     }
 
     function renderSfxButton() {
-        const gameBtn = document.getElementById('w2-sound');
-        if (gameBtn) {
+        for(const id of ['w2-sound','w2-story-sound']) {
+            const gameBtn=document.getElementById(id);if(!gameBtn)continue;
             gameBtn.textContent = prefs.sfxEnabled ? '🔊' : '🔇';
             gameBtn.setAttribute('aria-pressed', String(prefs.sfxEnabled));
             gameBtn.setAttribute('aria-label', prefs.sfxEnabled ? 'Matikan efek suara' : 'Aktifkan efek suara');
@@ -825,7 +852,11 @@
         prefs.sfxEnabled = !prefs.sfxEnabled;
         savePrefs(prefs);
         renderSfxButton();
-        if (prefs.sfxEnabled) SFX.click();
+        if (prefs.sfxEnabled) {
+            SFX.click();
+            const story=document.querySelector('#w2-shell[data-mode="student"][data-phase="story"] #w2-story');
+            if(story)SFX.storyWeather(story.dataset.weather,false);
+        } else SFX.storyWeatherStop();
         if (typeof window.showToast === 'function') {
             window.showToast(prefs.sfxEnabled ? 'Efek suara diaktifkan' : 'Efek suara dimatikan');
         }
