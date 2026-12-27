@@ -239,7 +239,7 @@
         }
         #w2-shell {display:none}
         body.water2 {background:var(--bg-page);color:var(--text-primary)}
-        body.water2 > header, body.water2 > footer, body.water2 #info-card, body.water2 #quiz-panel {display:none!important}
+        body.water2 > header, body.water2 > footer, body.water2 #info-card, body.water2 #quiz-panel, body.water2 #webgl-error {display:none!important}
         body.water2 #w2-shell {display:block;position:fixed;inset:0;z-index:20;overflow:auto;overscroll-behavior:contain;background:var(--bg-page);color:var(--text-primary);font-family:Inter,system-ui,sans-serif;user-select:auto}
         #w2-shell * {box-sizing:border-box}
         #w2-shell button {font:inherit;cursor:pointer;color:var(--text-primary);border:0}
@@ -267,6 +267,9 @@
         .w2-stage {height:clamp(310px,calc(100dvh - 228px),765px);min-height:310px;position:relative;overflow:hidden;border-radius:20px;border:1px solid var(--border-subtle);background:radial-gradient(ellipse at 32% 15%, #f7edbf 0%, transparent 28%),linear-gradient(155deg,var(--w2-sky) 4%,#cdeef2 49%,var(--w2-sky-bottom) 100%);box-shadow:var(--w2-shadow)}
         body.water2 #canvas-container,body.water2 #pins-layer {position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
         body.water2 #canvas-container canvas {display:block;width:100%;height:100%}
+        .w2-graphics-note {position:absolute;inset:30% 7% 19%;z-index:14;display:grid;place-content:center;text-align:center;padding:18px;background:var(--bg-surface);border:1px solid var(--border-subtle);border-radius:16px;color:var(--text-primary);box-shadow:var(--w2-shadow)}
+        .w2-graphics-note h2 {font-size:19px;margin:0 0 7px;color:var(--text-primary)}
+        .w2-graphics-note p {font-size:13px;line-height:1.5;margin:0;color:var(--text-secondary)}
         .w2-stage-title {position:absolute;top:16px;left:17px;z-index:12;pointer-events:none}
         .w2-stage-title h1 {font-size:clamp(22px,2.3vw,35px);font-weight:850;line-height:1.1;letter-spacing:-.065em;margin:0;color:var(--w2-ink)}
         .w2-stage-title p {font-size:12px;margin:5px 0 0;color:var(--text-secondary);font-weight:650}
@@ -375,6 +378,7 @@
             <div class="w2-left">
                 <div class="w2-stage" id="w2-stage">
                     <div class="w2-stage-title"><h1>Siklus Air</h1><p>Geser untuk memutar · cubit untuk memperbesar</p></div>
+                    <section class="w2-graphics-note" id="w2-graphics-note" hidden><h2>3D tidak tersedia di browser ini</h2><p>Pilihan mode dan panduan dapat dilihat. Untuk menjalankan eksperimen 3D, buka tautan melalui Chrome, Edge, atau Safari yang mendukung WebGL.</p></section>
                     <div class="w2-stage-legend"><span class="w2-indicator w2-live"><i></i><span id="w2-live-label">Simulasi berjalan</span></span><span class="w2-indicator" id="w2-weather-label">Cuaca: cerah</span></div>
                 </div>
                 <div class="w2-toolbar">
@@ -881,6 +885,7 @@
             document.body.classList.toggle('water2',active);shell.hidden=!active;
             if(active){
                 stage.append(canvas,pins);
+                w2el('w2-graphics-note').hidden=!!(renderer&&controls);
                 if('ResizeObserver' in window){w2ResizeObserver=new ResizeObserver(waterStageFit);w2ResizeObserver.observe(stage);}
                 setWaterMode('teacher');
             }else{
@@ -914,7 +919,7 @@
             renderWaterStatus();
         }
         function toggleWaterPlaying(){toggleAnimation();renderWaterPlaying();}
-        function renderWaterPlaying(){w2el('w2-play').textContent=isPlaying?'Ⅱ Jeda':'▶ Mulai';w2el('w2-live-label').textContent=isPlaying?'Simulasi berjalan':'Simulasi dijeda';}
+        function renderWaterPlaying(){const graphics=!!(renderer&&controls);w2el('w2-play').disabled=!graphics;w2el('w2-heat').disabled=!graphics;w2el('w2-play').textContent=isPlaying?'Ⅱ Jeda':'▶ Mulai';w2el('w2-live-label').textContent=!graphics?'WebGL tidak tersedia':isPlaying?'Simulasi berjalan':'Simulasi dijeda';}
         function renderWaterStatus() {
             const level=n=>n<.28?'Rendah':n<.68?'Sedang':'Tinggi';
             const values=[['evap',w2State.evaporation],['cloud',w2State.cloud],['rain',w2State.rain]];
@@ -1947,6 +1952,7 @@
         function switchModule(key) {
             if (!Object.hasOwn(MODULES_DATA,key)) return;
             currentModuleKey = key;
+            if(!renderer || !controls || !starField){attachWaterMode(key==='siklusair');return;}
 
             if (quizMode) toggleQuizMode();
             closeInfoCard();
@@ -2030,6 +2036,7 @@
         }
 
         function selectItem(item) {
+            if(!renderer||!controls||!camera)return;
             Object.keys(pinElements).forEach(k => {
                 pinElements[k].classList.toggle('active', k === item.id);
             });
@@ -2068,6 +2075,7 @@
         }
 
         function resetCameraView() {
+            if(!renderer||!controls||!camera)return;
             closeInfoCard();
             const def = MODULES_DATA[currentModuleKey].defaultCamera;
             cameraAnim.startPos.copy(camera.position);
