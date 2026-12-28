@@ -1,3 +1,7 @@
+## 29 Desember 2026 · Pratinjau IPAS SD
+
+[Progres visual Tubuh Manusia dan Tumbuhan, tautan uji dan catatan serah terima](PROGRES_IPAS_SD.md). Perubahan berada di cabang pratinjau. Produksi tetap.
+
 # Status Lab Virtual IPA — 23 Desember 2026
 
 | Produk | Cloudflare | Tema |
