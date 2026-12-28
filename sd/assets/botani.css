@@ -1,0 +1,113 @@
+/* MAHEER · IPAS SD – gaya Anatomy Explorer pada empat seri */
+:root {
+  --bg-page:#eeecff; --bg-surface:#fff; --bg-elevated:#f3f1fc;
+  --border-subtle:#e3dff1; --text-primary:#252044; --text-secondary:#514b70;
+  --accent:#6246de; --accent-text:#fff; --state-active:#5337c2;
+  --state-success:#126649; --state-warn:#905300; --state-danger:#ac2448;
+  --lab-shadow:0 8px 26px #35266417,0 2px 5px #35266408;
+  --lab-grid:#9384cd29;
+}
+body.theme-space {
+  --bg-surface:#191831; --bg-elevated:#2b294b; --border-subtle:#454368;
+  --text-primary:#faf9ff; --text-secondary:#dcd8fc; --state-active:#bdb3ff;
+}
+body:not(.theme-space) {
+  background:radial-gradient(var(--lab-grid) 1px,transparent 1.3px) center/23px 23px,
+    radial-gradient(ellipse at 50% 43%,var(--bg-surface),var(--bg-page) 79%) !important;
+}
+body header.fixed {
+  inset:0 0 auto; padding:calc(10px + env(safe-area-inset-top)) 2% 10px;
+  background:var(--bg-surface); box-shadow:0 1px var(--border-subtle);
+  gap:8px; color:var(--text-primary);
+}
+header.fixed>div:first-child>div:first-child {
+  padding:0; gap:8px; border:none!important; background:none!important;
+  box-shadow:none!important; backdrop-filter:none!important;
+}
+header.fixed h1 {color:var(--text-primary);font-size:15px;letter-spacing:-.03em}
+header.fixed h1+p {color:var(--state-active);font-size:12px}
+header.fixed nav {min-width:0}
+header.fixed nav>div {
+  flex-wrap:nowrap; overflow-x:auto; padding:5px; gap:3px;
+  border:0!important; border-radius:17px; background:var(--bg-elevated)!important;
+  box-shadow:none!important; scroll-padding-inline:6px;
+}
+header.fixed button, #lab-home-btn, footer.fixed button {
+  white-space:nowrap; border-radius:12px; min-height:38px;
+}
+header.fixed button:not(.module-tab):not(.lab-quran-btn):not(.text-white),#lab-home-btn {
+  color:var(--text-primary)!important; background:var(--bg-surface)!important;
+  box-shadow:inset 0 0 0 1px var(--border-subtle)!important;
+}
+header.fixed .module-tab {
+  flex:0 0 auto; font-size:14px; font-weight:700; padding:9px 13px;
+  color:var(--text-secondary)!important;
+}
+header.fixed .module-tab.text-white,footer.fixed #btn-play-pause {
+  background:var(--accent)!important; color:var(--accent-text)!important;
+  box-shadow:0 3px 7px #39278c26!important;
+}
+footer.fixed>div, #module-subcontrols>div, #info-card, #quiz-panel {
+  background:var(--bg-surface)!important; border:1px solid var(--border-subtle)!important;
+  box-shadow:var(--lab-shadow)!important; border-radius:20px!important;
+}
+footer.fixed>div {padding:7px;gap:6px}
+footer.fixed>div>button {font-size:14px}
+footer.fixed input[type=range] {accent-color:var(--accent)}
+#module-subcontrols>div {max-width:100%;overflow-x:auto;white-space:nowrap}
+#module-subcontrols button {flex-shrink:0;min-height:32px}
+#info-card #info-title,#quiz-panel #quiz-question {color:var(--text-primary)}
+#info-card :is(#info-function,#info-fact) {color:var(--text-secondary);font-size:15px;line-height:1.55}
+#info-card:not(.lab-panel-enlarged),#quiz-panel:not(.lab-panel-enlarged) {overflow-y:auto;overscroll-behavior:contain}
+body .pin-dot {border:3px solid var(--accent-text);box-shadow:0 3px 9px #19134c42!important;text-shadow:0 1px 3px #19134c88}
+body .pin-tooltip {background:var(--bg-surface);color:var(--text-primary);border-radius:14px}
+:where(button,a,input):focus-visible {outline:3px solid var(--state-active);outline-offset:2px}
+@media(max-width:1279px){
+  body header.fixed {padding:6px 10px; padding-top:calc(6px + env(safe-area-inset-top));gap:5px}
+  header.fixed button:not(.module-tab){padding:8px;gap:4px}
+  header.fixed .module-tab {font-size:13px;padding:8px 10px;min-height:36px}
+  header.fixed>div:first-child>div:first-child {gap:6px}
+}
+@media(max-width:639px){
+  header.fixed h1 {font-size:12px}
+  header.fixed h1+p {font-size:10.5px}
+  header.fixed>div:first-child>div:first-child>div.shrink-0 {display:none}
+  header.fixed>div:first-child {gap:4px}
+  header.fixed button:not(.module-tab){padding:7px;font-size:12px}
+  header.fixed nav>div {padding:4px}
+  footer.fixed {left:8px;right:8px;bottom:max(8px,env(safe-area-inset-bottom))}
+  footer.fixed>div {padding:5px;gap:4px}
+  footer.fixed>div>button {padding:8px;font-size:12px;gap:4px}
+  #module-subcontrols {bottom:calc(66px + env(safe-area-inset-bottom))}
+  #info-card:not(.lab-panel-enlarged) {max-height:42dvh}
+  #info-card :is(#info-function,#info-fact) {font-size:14px}
+  body .pin-dot {width:30px!important;height:30px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .pin-dot::after {animation:none}
+  header .module-tab, footer button {transition:none!important}
+}
+@media(max-width:799px){
+ footer.fixed>div{flex-wrap:wrap;justify-content:center}
+ footer.fixed>div>[id^=ctrl-]{order:2;justify-content:center;max-width:100%;flex-basis:100%}
+ #ctrl-tumbuhan{padding:5px 2px;gap:5px}
+ #ctrl-tumbuhan input{width:clamp(44px,14vw,76px)}
+ #ctrl-tumbuhan>div{gap:3px}
+ #ctrl-metamorfosis input,#ctrl-piramida input{max-width:26vw}
+}
+:root{--dock-height:120px;--botanical-halo:#c9efdb;--botanical-paper:#f6f9ed;--botanical-sky:#e5f4fc;--botanical-ink:#164936;--fern:#106248}
+body:has(#tab-tumbuhan){background:radial-gradient(ellipse at 48% 72%,var(--botanical-halo),transparent 61%),linear-gradient(160deg,var(--botanical-sky),var(--botanical-paper))!important;--accent:var(--fern);--state-active:var(--botanical-ink)}
+#pyramid-status-badge,#info-card:not(.lab-panel-enlarged){bottom:var(--dock-height)}
+#pyramid-status-badge{padding:10px}
+#info-card:not(.lab-panel-enlarged){max-height:min(49dvh,calc(100dvh - var(--dock-height) - 116px));overflow-y:auto}
+@media(max-width:799px){
+ #pyramid-status-badge{width:calc(100% - 24px);left:12px;max-height:20dvh;overflow:auto;padding:7px}
+ #pyramid-status-badge>div{margin-bottom:3px}
+ #pyramid-status-badge>div:last-child{padding:4px 8px}
+ #info-card:not(.lab-panel-enlarged){max-height:32dvh;padding:12px}
+ body:has(#info-card.opacity-100) #pyramid-status-badge{visibility:hidden}
+}
+@media(orientation:landscape) and (max-height:540px){
+ #pyramid-status-badge{width:27vw;max-height:34vh;overflow:auto}
+ #pyramid-status-badge .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
