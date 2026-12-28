@@ -32,3 +32,13 @@ Browser uji gagal membuat konteks WebGL. Tampilan nyata, performa, input sentuh 
 4. Cek kuis, ayat, jeda dan rotasi layar di setiap modul. Pertahankan overlay lisensi dan SW produksi sesuai HANDOVER.md.
 
 Seri Bumi & Antariksa dan Fisika Dasar & Energi belum dikerjakan pada tahap ini.
+
+## 03 · Dua mode dan habitat Tumbuhan · 29 Desember 2026
+
+[Pratinjau privat](https://maheer-ipas-sd-tumbuhan-3d.maher-8896.chatgpt.site) · Sites 30a4512 · GitHub e5a3766. Status pratinjau. Produksi, gerbang, nilai kuis, 16 entri MODULES_DATA dan data pelanggan dipertahankan.
+
+- Mode Guru mempertahankan kontrol kelas dan menambah Panduan. Belajar Mandiri memakai pertanyaan pembuka, pencarian objek, sorotan, centang, efek suara lama, ringkasan satu kalimat dan penjelasan lengkap. Ketuk bintang untuk melihat progres semua modul atau mengulang modul aktif. Jumlah temuan unik dan pilihan mode disimpan lokal per peramban, tanpa profil siswa atau sinkronisasi antarperangkat. Progres eksplorasi bukan nilai penguasaan.
+- Latar asli dibuat khusus dengan AI lalu dikonversi ke WebP. Kebun untuk fotosintesis, hutan untuk metamorfosis dan sawah untuk piramida. Model 3D masih berupa ilustrasi interaktif. Tekstur daun, kelopak, tanah, rumput, kerikil dan bayangan ditambahkan untuk memperkuat konteks.
+- Referensi GitHub ditinjau 29 Desember 2026. [Three.js r128](https://github.com/mrdoob/three.js/tree/r128) berlisensi MIT tetap digunakan. [EZ-Tree](https://github.com/dgreenheck/ez-tree) berlisensi MIT menjadi referensi pembentukan vegetasi dari kode. Tidak ada kode, gambar atau model yang diambil dari EZ-Tree. Aset dan kode baru ada di sd/assets dan HTML seri.
+- Browser uji tanpa WebGL berhasil memakai jalur CPU dengan proyeksi kamera dan objek interaktif yang sama. Jalur CPU menyederhanakan pencahayaan, tekstur, detail kecil dan bayangan. Pengujian desktop 1363×936, bingkai HP 375×812 dan 844×390 mencakup perpindahan mode, pin akar dan telur, progres 1/6 dan 1/5, ulang terpisah, penyimpanan saat buka ulang, masuk dan keluar kuis, penghilangan petunjuk kuis dan penyesuaian header mendatar. Regresi Node lulus untuk geometri, identitas data, fokus, proyeksi dan jeda. Pemeriksaan jalur WebGL di GPU, perangkat fisik, mutu suara dan kuis lengkap masih terbuka.
+- [Pedoman lintas seri di main](https://github.com/MAHER1997-C/lab-virtual-ipa/blob/main/AGENTS.md) 9b598c0 dan salinan cabang ini 2ee72bf. Baca sebelum melanjutkan. Selanjutnya terapkan dua mode dan lingkungan yang sesuai pada seri lain. Perubahan aplikasi belum masuk main.
