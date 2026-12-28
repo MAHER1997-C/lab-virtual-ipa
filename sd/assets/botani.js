@@ -129,14 +129,16 @@ function tataLayar(){
  const badge=document.getElementById('pyramid-status-badge')
  const measure=()=>{
   bingkai.top=header.getBoundingClientRect().bottom+8
+  document.documentElement.style.setProperty("--head-end",bingkai.top+"px")
   bingkai.bottom=innerHeight-footer.getBoundingClientRect().top+10
   document.documentElement.style.setProperty('--dock-height',bingkai.bottom+'px')
+  bingkai.quiz=document.getElementById('quiz-panel').offsetHeight
   bingkai.extra=innerWidth<800&&innerHeight>innerWidth?badge.offsetHeight:0
  }
  measure()
  if(window.ResizeObserver){
   const observer=new ResizeObserver(measure)
-  for(const node of [header,footer,badge,document.documentElement])observer.observe(node)
+  for(const node of [header,footer,badge,document.getElementById('quiz-panel'),document.documentElement])observer.observe(node)
  }
  window.addEventListener('resize',measure)
 }
@@ -145,7 +147,8 @@ function bingkaiKamera(dt){
  const spread=mod3Refs.explodeFactor
  const f=selectedItemId?1:0
  const bottom=b.bottom+(f?0:b.extra||0)
- const space=Math.max(.23,1-(b.top+bottom)/innerHeight)
+ const top=b.top+(quizMode && innerHeight>550 ? b.quiz||0 : 0)+(document.body?.classList.contains("mandiri")&&innerWidth<1280&&innerHeight>550&&!quizMode?40:0)
+ const space=Math.max(.2,1-(top+bottom)/innerHeight)
  const width=plant?7.65:cycle?8.56:7.36
  const height=plant?7.9:cycle?5.7:6.32+2.2*spread
  const frame=plant?8.8:cycle?8.14:8.62
@@ -155,9 +158,75 @@ function bingkaiKamera(dt){
  const k=b.zoom ? 1-Math.exp(-Math.min(dt,.08)*8):1
  b.zoom+=(zoom-b.zoom)*k
  b.x+=(2*x*zoom/(camera.aspect*frame)-b.x)*k
- b.y+=((b.top-bottom)/innerHeight+2*y*zoom/frame-b.y)*k
+ b.y+=((top-bottom)/innerHeight+2*y*zoom/frame-b.y)*k
  camera.zoom=b.zoom;camera.updateProjectionMatrix()
  camera.projectionMatrix.elements[8]+=b.x
  camera.projectionMatrix.elements[9]+=b.y
  camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
+}
+
+// Bintik klorofil, serat mahkota dan butir tanah pada permukaan geometri.
+function alami(){
+ const T=THREE
+ function warna(mesh,fn){
+  const g=mesh.geometry,p=g.attributes.position,colors=[]
+  for(let i=0;i<p.count;i++)colors.push(...fn(p.getX(i),p.getY(i),p.getZ(i),i))
+  g.setAttribute('color',new T.Float32BufferAttribute(colors,3));mesh.material.vertexColors=true
+ }
+ const plant=moduleGroups.tumbuhan
+ for(const m of interactiveMeshes.tumbuhan){
+  if(m.geometry.type!=='BufferGeometry')continue
+  if(m.userData.itemId==='bunga')warna(m,(x,y,z)=>{
+   const l=.65+.24*Math.sin(56*z+2*x)+.1*Math.cos(112*z)
+   return [1,Math.max(.24,l+x*.55),Math.max(.26,l+.14+x*.39)]
+  })
+  if(m.userData.itemId==='daun')warna(m,(x,y,z)=>{
+   const l=.71+.17*Math.cos(x*26+Math.abs(z)*19)+.075*Math.sin(z*71)
+   return [l+.21,l,.48*l]
+  })
+ }
+ for(const obj of interactiveMeshes.tumbuhan)if(obj.userData.itemId==='akar')obj.material.color.setHex(0xffc276)
+ mod1Refs.sunMat.color.setHex(0xffeb95)
+ for(const ray of mod1Refs.sunRaysGroup.children){
+  ray.material=new T.MeshBasicMaterial({color:0xffed9b,transparent:true,opacity:.43,depthWrite:false})
+  ray.scale.set(.25,1.7,.25)
+ }
+ const dirt=plant.children[0]
+ dirt.geometry=new T.BoxGeometry(4.4,2.2,3.2,54,30,40)
+ warna(dirt,(x,y,z,i)=>{
+  const u=.8+.15*Math.sin(14*y+x+z)+.19*Math.sin(i*79.12)+.08*Math.cos(i*2)
+  return [u*1.23,u*.95,u*.78]
+ })
+ const rock=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),new T.MeshStandardMaterial({roughness:1}),85)
+ const point=new T.Object3D()
+ for(let i=0;i<85;i++){
+  const a=i*2.39996,r=.38+1.74*(i%23)/23,s=.027+.06*((i*13)%17)/17
+  point.position.set(r*Math.cos(a),.204,r*.74*Math.sin(a));point.scale.set(1.25*s,.58*s,s);point.rotation.y=a;point.updateMatrix()
+  rock.setMatrixAt(i,point.matrix);rock.setColorAt(i,new T.Color([0x907354,0xb19772,0x8d9070][i%3]))
+ }
+ plant.add(rock)
+ const disc=moduleGroups.metamorfosis.children[1]
+ disc.material.color.setHex(0x649542)
+ const turf=plant.children[2]
+ turf.material.color.setHex(0x649e36)
+ // Vegetasi bertekstur. Distribusi tetap saat berpindah modul.
+ const pixels=new Uint8Array(256*256*3)
+ for(let i=0;i<65536;i++){
+  const t=.5+.5*Math.sin(211.34*i)*Math.cos(i*.41)
+  pixels.set([108+147*t,139+116*t,80+149*t],3*i)
+ }
+ const map=new T.DataTexture(pixels,256,256,T.RGBFormat)
+ map.magFilter=T.LinearFilter;map.minFilter=T.LinearFilter;map.needsUpdate=true
+ for(const m of [turf,disc,dirt,moduleGroups.metamorfosis.children[0],...mod3Refs.tierGroups.map(t=>t.children[0])]){
+  m.material.map=map;m.userData.natural=true
+ }
+ const ground=new T.PlaneGeometry(2,2)
+ for(const [k,group] of Object.entries(moduleGroups)){
+  const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,
+   vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+   fragmentShader:'varying vec2 v;void main(){float s=1.-smoothstep(.12,.5,length(v-.5));gl_FragColor=vec4(.07,.09,.025,.43*s);}'})
+  const floor=new T.Mesh(ground,mat);floor.rotation.x=-Math.PI/2
+  floor.position.y=k==='tumbuhan'?-2.22:k==='metamorfosis'?-.48:-.04
+  floor.scale.setScalar(k==='metamorfosis'?5.25:4.3);group.add(floor)
+ }
 }

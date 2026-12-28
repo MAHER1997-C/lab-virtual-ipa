@@ -111,3 +111,78 @@ body:has(#tab-tumbuhan){background:radial-gradient(ellipse at 48% 72%,var(--bota
  #pyramid-status-badge{width:27vw;max-height:34vh;overflow:auto}
  #pyramid-status-badge .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+:root{--glass:#ffffffeb;--moss:#064838;--sun:#ffde76;--tint:#dcf7e6;--shade:#14271245;--night:#102e27;--head-end:140px}
+body[data-habitat]:before{content:"";position:fixed;inset:0;pointer-events:none;background:linear-gradient(180deg,var(--shade),transparent 23%,transparent 72%,var(--shade)),var(--habitat) center/cover no-repeat}
+body[data-habitat=tumbuhan]{--habitat:url(tumbuhan.webp)}
+body[data-habitat=metamorfosis]{--habitat:url(metamorfosis.webp)}
+body[data-habitat=piramida]{--habitat:url(piramida.webp)}
+body header.fixed{background:var(--glass);backdrop-filter:blur(15px);flex-wrap:wrap;padding-block:5px;gap:4px}
+body header.fixed nav{flex:1 1 0;min-width:0}
+#mode-alam{pointer-events:auto;display:flex;gap:3px;align-items:center;justify-content:center;width:100%;flex-wrap:wrap}
+body #mode-alam button,#panduan-alam button,#jelajah-detail button{font:700 13px system-ui;color:var(--moss)!important;background:var(--tint)!important;border-radius:22px;min-height:34px;padding:6px 14px;box-shadow:none!important}
+body #mode-alam button[aria-pressed=true],#panduan-alam #mulai-alam,#jelajah-detail #lanjut{background:var(--moss)!important;color:var(--bg-surface)!important}
+#mode-alam #misi:not([hidden]){display:flex;gap:4px;align-items:center;max-width:100%}
+#mode-alam #misi #hasil{background:var(--sun)!important;color:var(--night)!important}
+#mode-alam #misi #tujuan{background:var(--glass)!important;white-space:normal;padding:2px 6px;line-height:1.1}
+body #mode-alam #bunyi{display:none}
+body #lab-sfx-btn{display:flex}
+#panduan-alam{margin:auto auto 14vh;max-width:min(92vw,410px);max-height:76dvh;overflow:auto;text-align:center;padding:23px;border-radius:26px;color:var(--night);background:var(--glass);backdrop-filter:blur(18px)}
+#panduan-alam::backdrop{background:var(--shade)}
+#panduan-alam h2{font:bold 24px/1.13 Georgia,serif}
+#panduan-alam p,#rekap li,#ringkas{font-size:15px;line-height:1.4;margin:12px 0}
+#panduan-alam button,#jelajah-detail button{margin:3px}
+.mandiri #info-card:not(.luas) #jelajah-detail+div,.mandiri #info-category{display:none}
+.mandiri #info-card:not(.lab-panel-enlarged){border-radius:22px!important;padding:13px}
+.mandiri #info-title{font-size:16px}
+.mandiri .seen .pin-num{display:none}
+.mandiri .seen .pin-dot{background:var(--moss)!important}
+.mandiri .seen .pin-dot:before{content:"✓";color:var(--bg-surface)}
+.mandiri .goal .pin-dot,.mandiri .hint .pin-dot{outline:4px solid var(--sun)}
+.mandiri .hint .pin-dot{transform:scale(1.45)}
+@media(prefers-reduced-motion:no-preference){
+ .mandiri .goal .pin-dot{animation:pijar 1.6s ease-in-out infinite}
+ @keyframes pijar{50%{scale:1.17;outline-offset:4px}}
+}
+body #quiz-panel:not(.lab-panel-enlarged){top:var(--head-end)!important;max-height:36dvh;overflow:auto}
+body #info-card:not(.lab-panel-enlarged){max-height:min(39dvh,calc(100dvh - var(--dock-height) - var(--head-end)))}
+@media(max-width:1279px){
+ body header.fixed{flex-wrap:nowrap}
+ body header.fixed nav{flex:auto}
+ body #mode-alam #bunyi{display:block}
+ #mode-alam #misi{position:fixed;top:calc(100% + 5px);padding:2px 4px;border-radius:25px;background:var(--glass);max-width:96vw!important}
+}
+@media(max-width:639px){
+ body #mode-alam button{font-size:12px;min-height:32px;padding:5px 11px}
+ body header.fixed h1+p{display:none}
+ body header.fixed nav .module-tab{font-size:12px;min-height:31px;padding:5px 9px}
+ #btn-quiz-mobile>span:first-child{display:none}
+ #lab-quran-btn-mobile>span:first-child{display:none}
+ body #info-card:not(.lab-panel-enlarged){max-height:30dvh}
+ body #info-card #ringkas{margin:4px 0;font-size:13px}
+}
+@media(max-height:540px) and (orientation:landscape){
+ body header.fixed{display:grid;grid-template-columns:48% 51%}
+ body header.fixed nav{grid-column:1/-1;grid-row:2}
+ #mode-alam{grid-row:1;grid-column:2}
+ body #mode-alam button{font-size:11px;padding:4px 8px;min-height:30px}
+ body #info-card:not(.lab-panel-enlarged){width:31vw;max-height:39dvh;right:6px;left:auto}
+}
+@media(max-height:550px) and (orientation:landscape){
+ body #quiz-panel:not(.lab-panel-enlarged){left:6px!important;transform:none!important;width:28vw!important;max-height:42vh;padding:7px}
+}
+@media(max-width:639px){
+ body #quiz-panel:not(.lab-panel-enlarged){max-height:24dvh;padding:9px!important}
+ body #quiz-panel #quiz-question{font-size:13px}
+}
+@media(max-height:550px) and (orientation:landscape){
+ body header.fixed h1+p,header.fixed>div:first-child>div:first-child>div.shrink-0,#lab-quran-btn-mobile>span:first-child,#btn-quiz-mobile>span:first-child{display:none}
+ body header.fixed h1{font-size:12px}
+ body header.fixed>div:first-child>div:first-child{gap:3px}
+ body header.fixed button:not(.module-tab){padding:4px 6px;font-size:11px;min-height:30px}
+ body header.fixed .module-tab{font-size:11px;padding:4px 9px;min-height:28px}
+ body header.fixed nav>div{padding:2px}
+ body #mode-alam #misi{right:7px;max-width:27vw!important}
+ body #mode-alam #misi #tujuan{font-size:10px}
+ body #mode-alam button{padding:4px 6px}
+ body header.fixed{padding-block:3px}
+}

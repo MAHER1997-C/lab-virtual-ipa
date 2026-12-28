@@ -285,7 +285,18 @@
                 <span>Layar Penuh</span>
             </button>
         </div>
+        <div id="mode-alam" role="group" aria-label="Cara belajar">
+          <button id="guru" aria-pressed="true">Mode Guru</button>
+          <button id="anak" aria-pressed="false">Belajar Mandiri</button>
+          <button id="cara" title="Panduan Guru Mengajar" aria-label="Panduan Guru Mengajar">Panduan</button>
+          <button id="bunyi" title="Efek suara" aria-label="Ubah efek suara">♫</button>
+          <div id="misi" hidden><button id="tujuan"></button><button id="hasil" title="Ringkasan orang tua" aria-live="polite"></button></div>
+        </div>
     </header>
+    <dialog id="panduan-alam" aria-labelledby="judul-alam">
+      <h2 id="judul-alam"></h2><p id="teks-alam"></p><ul id="rekap"></ul>
+      <button id="ulang-alam" hidden>Ulangi modul ini</button><button id="mulai-alam">Mulai</button>
+    </dialog>
 
     <!-- Banner Mode Kuis Cepat (Atas Tengah) -->
     <section id="quiz-panel" class="fixed top-28 xl:top-24 left-3 right-3 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 sm:w-[560px] z-30 nature-card rounded-3xl p-4 sm:p-5 transition-all duration-300 opacity-0 -translate-y-4 pointer-events-none">
@@ -333,6 +344,7 @@
             </button>
         </div>
 
+        <div id="jelajah-detail" hidden><p id="ringkas"></p><button id="baca">Selengkapnya</button><button id="lanjut">Lanjut ›</button></div>
         <div class="space-y-2.5 text-sm">
             <div class="bg-slate-50/90 rounded-2xl p-3.5">
                 <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-teal-600 mb-1">Penjelasan Singkat</h3>
@@ -783,6 +795,8 @@
                 buildModuleMetamorfosis();
                 buildModulePiramida();
                 botani();
+                alami();
+                jelajah.init();
                 tataLayar();
                 setupEventListeners();
                 switchModule('tumbuhan');
@@ -803,7 +817,7 @@
             camera = new THREE.PerspectiveCamera(44, container.clientWidth / container.clientHeight, 0.1, 120);
             camera.position.set(0.4, 2.6, 10.6);
 
-            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+            renderer = buatRenderer();
             renderer.setSize(container.clientWidth, container.clientHeight);
             renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
             renderer.shadowMap.enabled = true;
@@ -1964,6 +1978,7 @@
             updatePyramidStatusBadge(null);
 
             rebuildPins();
+            jelajah.render();
             resetCameraView();
         }
 
@@ -2016,6 +2031,8 @@
                 const pin = document.createElement('div');
                 pin.className = 'pin-marker';
                 pin.dataset.id = item.id;
+                pin.tabIndex=0;pin.setAttribute('role','button')
+                pin.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();pin.click()}}
                 pin.innerHTML = `
                     <div class="pin-tooltip">${item.name}</div>
                     <div class="pin-dot" style="background: ${item.color};">
@@ -2045,6 +2062,7 @@
 
         function selectItem(item) {
             selectedItemId = item.id;
+            jelajah.select(item);
 
             // Jika di modul Metamorfosis, sinkronkan slider tahap (perbandingan = 0)
             if (currentModuleKey === 'metamorfosis') {
@@ -2187,6 +2205,7 @@
          */
         function toggleQuizMode() {
             quizMode = !quizMode;
+            jelajah.render();
             clearTimeout(quizTimer);
 
             const panel = document.getElementById('quiz-panel');
@@ -2618,6 +2637,8 @@
             updatePinsScreenPositions();
         }
     </script>
+    <script src="assets/ringan.js"></script>
+    <script src="assets/jelajah.js"></script>
     <script src="assets/botani.js"></script>
     <script src="assets/lab-shared.js"></script>
 </body>

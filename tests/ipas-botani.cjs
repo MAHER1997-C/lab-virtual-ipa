@@ -7,7 +7,7 @@ const window={},document={},requestAnimationFrame=()=>{},html=[...h.matchAll(/<s
 let innerWidth,innerHeight
 eval(html+'\n'+fs.readFileSync('sd/assets/botani.js','utf8')+'\n'+`
 scene=new THREE.Scene()
-buildModuleTumbuhan();buildModuleMetamorfosis();buildModulePiramida();botani()
+buildModuleTumbuhan();buildModuleMetamorfosis();buildModulePiramida();botani();alami()
 assert.equal(interactiveMeshes.tumbuhan.filter(o=>o.geometry.type==='BufferGeometry'&&o.userData.itemId==='daun').length,4)
 scene.traverse(o=>{if(o.isMesh)assert(o.geometry.attributes.position.array.every(Number.isFinite))})
 for(const key of Object.keys(MODULES_DATA)){
