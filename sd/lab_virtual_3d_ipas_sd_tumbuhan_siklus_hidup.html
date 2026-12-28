@@ -209,6 +209,7 @@
             100% { transform: translate(var(--tx), var(--ty)) rotate(360deg) scale(0.4); opacity: 0; }
         }
     </style>
+    <link rel="stylesheet" href="assets/botani.css">
 </head>
 <body>
 
@@ -781,6 +782,8 @@
                 buildModuleTumbuhan();
                 buildModuleMetamorfosis();
                 buildModulePiramida();
+                botani();
+                tataLayar();
                 setupEventListeners();
                 switchModule('tumbuhan');
                 animate();
@@ -806,7 +809,7 @@
             renderer.shadowMap.enabled = true;
             renderer.shadowMap.type = THREE.PCFSoftShadowMap;
             renderer.toneMapping = THREE.ACESFilmicToneMapping;
-            renderer.toneMappingExposure = 1.06;
+            renderer.toneMappingExposure = 0.91;
             container.appendChild(renderer.domElement);
 
             // OrbitControls lengkap (putar 360, zoom, pan) dengan damping lembut
@@ -2601,18 +2604,21 @@
 
             // Transisi Kamera Halus
             if (cameraAnim.active) {
-                cameraAnim.progress += 0.05;
-                const ease = 1 - Math.pow(1 - Math.min(cameraAnim.progress, 1), 3);
+                cameraAnim.progress += Math.min(delta, 0.08) / 0.78;
+                const t = Math.min(cameraAnim.progress, 1);
+                const ease = t * t * (3 - 2 * t);
                 camera.position.lerpVectors(cameraAnim.startPos, cameraAnim.endPos, ease);
                 controls.target.lerpVectors(cameraAnim.startTarget, cameraAnim.endTarget, ease);
                 if (cameraAnim.progress >= 1) cameraAnim.active = false;
             }
 
             controls.update();
+            bingkaiKamera(delta);
             renderer.render(scene, camera);
             updatePinsScreenPositions();
         }
     </script>
+    <script src="assets/botani.js"></script>
     <script src="assets/lab-shared.js"></script>
 </body>
 </html>
