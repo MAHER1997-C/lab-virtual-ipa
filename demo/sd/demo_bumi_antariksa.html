@@ -704,7 +704,8 @@
                 buildModuleGerhana();
                 buildModuleSiklusAir();
                 setupEventListeners();
-                switchModule('tatasurya');
+                const requested = new URLSearchParams(location.search).get('modul');
+                switchModule(['tatasurya','gerhana','siklusair'].includes(requested) ? requested : 'tatasurya');
                 animate();
             } catch (err) {
                 console.error('WebGL Init Error:', err);
@@ -2193,6 +2194,6 @@
     </script>
     <script src="assets/lab-shared.js"></script>
     
-    <script src="assets/demo.js?v=portal2"></script>
+    <script src="assets/demo.js?v=portal3"></script>
 </body>
 </html>
