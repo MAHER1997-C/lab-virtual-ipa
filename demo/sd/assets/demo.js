@@ -9,3 +9,6 @@ document.querySelectorAll('[data-demo-module]').forEach(button => button.addEven
 catalog.addEventListener('click', event => { if (event.target === catalog) catalog.close(); });
 catalog.addEventListener('close', () => openCatalog.focus());
 
+
+openCatalog.textContent='Semua modul';
+if (!catalog.open) catalog.showModal();
