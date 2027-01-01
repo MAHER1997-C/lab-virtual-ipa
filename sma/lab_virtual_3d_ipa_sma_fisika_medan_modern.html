@@ -1363,6 +1363,7 @@
             for (let i = 0; i < 6; i++) {
                 const pGroup = createPhotonWavePacket(0xa855f7, 3.5);
                 pGroup.userData = {
+                    ...pGroup.userData,
                     t: i / 6,
                     offsetZ: (i % 3 - 1) * 0.32,
                     offsetY: ((i % 2) - 0.5) * 0.28
