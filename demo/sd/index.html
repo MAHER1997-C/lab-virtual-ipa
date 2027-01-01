@@ -478,17 +478,17 @@ function renderDashboard() {
                         ? `<span class="text-amber-500 font-bold text-xs" title="Skor Terbaik: ${p.bestScore}/${p.maxScore}">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</span>`
                         : visited
                             ? `<span class="text-[11px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">Dibuka</span>`
-                            : `<span class="text-[11px] font-semibold text-slate-400">Buka →</span>`;
+                            : `<span class="text-[11px] font-semibold text-slate-600">Buka →</span>`;
 
                     return `
                         <a href="${destination(series,m.key)}"
                            class="group flex items-center justify-between gap-2 p-3 rounded-2xl bg-slate-50/90 hover:bg-indigo-50/90 transition-all">
                             <div class="min-w-0">
                                 <div class="flex flex-wrap items-center gap-1.5">
-                                    <p class="text-xs sm:text-sm font-bold text-slate-800 group-hover:text-indigo-700 truncate">${m.name}</p>
+                                    <p class="text-xs sm:text-sm font-bold text-slate-800 group-hover:text-indigo-700 break-words">${m.name}</p>
                                     <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/70 text-[10px] font-bold">📖 ${m.surah}</span>
                                 </div>
-                                <p class="text-[11px] text-slate-500 truncate mt-0.5">${m.tag}</p>
+                                <p class="text-[11px] text-slate-500 break-words mt-0.5">${m.tag}</p>
                             </div>
                             <div class="shrink-0">${starStr}</div>
                         </a>
